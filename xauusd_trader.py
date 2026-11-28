@@ -602,6 +602,57 @@ def journal_service(user=None):
         return j
 
 
+_playbook_cache = {}
+
+
+def playbook_store(user=None):
+    """Prop accounts for the Playbook risk room, kept per user beside their journal."""
+    import northchart_accounts as na
+    import northchart_playbook as npb
+    u = user or na.current_user.get()
+    base = DATA_DIR if _is_owner(u) else accounts_service().user_dir(u)
+    return npb.Store(os.path.join(base, "playbook_accounts.json"))
+
+
+def playbook_data(user=None, fresh=False):
+    """Everything the Playbook page shows. Heavy parts (Monte Carlo) are cached for two minutes."""
+    import northchart_accounts as na
+    import northchart_playbook as npb
+    u = user or na.current_user.get()
+    key = (u or {}).get("uid", "owner")
+    hit = _playbook_cache.get(key)
+    if hit and not fresh and time.time() - hit[0] < 120:
+        return hit[1]
+    rs, src = [], "your journal"
+    try:
+        rows = journal_service(u).sheet().get("rows") or []
+        rs = [r["r"] for r in rows if r.get("status") == "Complete" and r.get("origin") != "Desk paper"
+              and isinstance(r.get("r"), (int, float))]
+    except Exception as e:
+        print(f"playbook: journal: {e}", file=sys.stderr)
+    if len(rs) < npb.MIN_TRADES:
+        with state_lock:
+            paper = [p["r"] for t in trackers.values() for p in t.resolved if isinstance(p.get("r"), (int, float))]
+        if len(paper) >= npb.MIN_TRADES:
+            rs_for_odds, src = paper, "the desk's own paper record"
+        else:
+            rs_for_odds = rs
+    else:
+        rs_for_odds = rs
+    closes = None
+    try:
+        closes = npb.fetch_daily(SYMBOLS["XAUUSD"].get("candles") or "GC=F")
+    except Exception as e:
+        print(f"playbook: daily closes: {e}", file=sys.stderr)
+    out = npb.payload(playbook_store(u).load(), rs_for_odds, src, closes)
+    out["edge"] = npb.edge_stats(rs)             # the lab always judges the trader's own trades
+    out["edge_source"] = "your journal"
+    if rs_for_odds is not rs and len(rs_for_odds) >= npb.MIN_TRADES:
+        out["desk_edge"] = npb.edge_stats(rs_for_odds)
+    _playbook_cache[key] = (time.time(), out)
+    return out
+
+
 def connect_service():
     global _connect
     with _connect_lock:
@@ -3086,6 +3137,16 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path.startswith("/api/agent/"):
             return self._agent_post(parsed)
+        if parsed.path == "/api/playbook/account":
+            ln = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(ln) or b"{}") if ln <= TRACKER_MAX_BODY else {}
+                fields = {k: v for k, v in (body.get("fields") or {}).items()}
+                playbook_store().update(str(body.get("id") or ""), fields)
+                return self._send(json.dumps(playbook_data(fresh=True), default=str).encode(), "application/json")
+            except Exception as e:
+                return self._send_full(400, "application/json",
+                                       json.dumps({"ok": False, "error": str(e)}).encode())
         if parsed.path in ("/api/journal/update", "/api/journal/sync", "/api/journal/review", "/api/journal/draft"):
             ln = int(self.headers.get("Content-Length", 0) or 0)
             try:
@@ -3276,6 +3337,14 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", "/journal")
             self.send_header("Content-Length", "0")
             self.end_headers()
+        elif parsed.path in ("/playbook", "/playbook/"):
+            import northchart_playbook_page
+            import northchart_ui
+            self._send(northchart_ui.inject(northchart_playbook_page.PAGE.encode("utf-8"), "playbook"),
+                       "text/html; charset=utf-8")
+        elif parsed.path == "/api/playbook":
+            fresh = (qs.get("fresh") or ["0"])[0] in ("1", "true")
+            self._send(json.dumps(playbook_data(fresh=fresh), default=str).encode(), "application/json")
         elif parsed.path in ("/screener", "/screener/"):
             import northchart_screener
             import northchart_ui

@@ -90,6 +90,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 PAGES = {
     "journal": ("Journal", "Every trade you take, journalled automatically"),
+    "playbook": ("Playbook", "Prop risk room, edge lab and the rules the best funds use"),
     "screener": ("Screener", "Rule-based ranking of US stocks, ETFs, gold and crypto"),
     "account": ("Account", "Settings"),
     "billing": ("Plan", "Plans, payments and receipts"),
@@ -105,7 +106,8 @@ def head() -> str:
 
 
 def nav(page: str) -> str:
-    links = [("/", "Desk", "home"), ("/screener", "Screener", "screener"), ("/journal", "Journal", "journal"),
+    links = [("/", "Desk", "home"), ("/screener", "Screener", "screener"), ("/playbook", "Playbook", "playbook"),
+             ("/journal", "Journal", "journal"),
              ("/#agents", "Agents", "agents")]
     cur = ' class="on" aria-current="page"'
     pills = "".join(f'<a href="{href}"{cur if key == page else ""}>{html.escape(label)}</a>' for href, label, key in links)

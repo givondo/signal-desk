@@ -23,7 +23,7 @@ REGISTRY = ROOT / "trading_os" / "14_Trader_Research" / "traders.json"
 CHAMPIONS = ROOT / "trading_os" / "05_Backtesting" / "gtos_backtest" / "champions.py"
 REQUIRED = ["id", "name", "category", "markets", "record", "verification", "record_period", "record_source",
             "method", "strategy_codes", "xauusd_relevance", "status", "last_checked"]
-NON_SETUP_CODES = {"P-01", "F-01"}
+NON_SETUP_CODES = {"P-01", "P-02", "P-03", "F-01", "F-02", "F-03"}
 COLUMNS = ["id", "name", "category", "markets", "record", "verification", "record_period", "method",
            "strategy_codes", "xauusd_relevance", "status", "last_checked", "record_source", "method_source", "notes"]
 
