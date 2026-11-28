@@ -3137,6 +3137,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path.startswith("/api/agent/"):
             return self._agent_post(parsed)
+        if parsed.path.startswith("/api/advisor/"):
+            import northcharts_advisor
+            ln = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(ln) or b"{}") if ln <= TRACKER_MAX_BODY else {}
+                code, out = northcharts_advisor.api("POST", parsed.path.rsplit("/", 1)[-1], body)
+            except Exception as e:
+                code, out = 400, {"ok": False, "error": str(e)}
+            return self._send_full(code, "application/json", json.dumps(out, default=str).encode())
         if parsed.path == "/api/playbook/account":
             ln = int(self.headers.get("Content-Length", 0) or 0)
             try:
@@ -3337,6 +3346,25 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", "/journal")
             self.send_header("Content-Length", "0")
             self.end_headers()
+        elif parsed.path in ("/advisor", "/advisor/"):
+            import northchart_advisor_page
+            import northchart_ui
+            self._send(northchart_ui.inject(northchart_advisor_page.PAGE.encode("utf-8"), "advisor"),
+                       "text/html; charset=utf-8")
+        elif parsed.path == "/advisor/install.cmd":
+            import northcharts_advisor
+            body = northcharts_advisor.install_cmd(str(PORT)).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Disposition", 'attachment; filename="Install Northcharts Advisor.cmd"')
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+        elif parsed.path.startswith("/api/advisor/"):
+            import northcharts_advisor
+            code, out = northcharts_advisor.api("GET", parsed.path.rsplit("/", 1)[-1])
+            self._send_full(code, "application/json", json.dumps(out, default=str).encode())
         elif parsed.path in ("/today", "/today/"):
             import northchart_today_page
             import northchart_ui

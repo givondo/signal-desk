@@ -474,3 +474,26 @@ class JournalAutofill(unittest.TestCase):
             st, out = post(s.port, "/api/journal/draft", {"id": r["id"]})
             self.assertEqual(out["by"], "template")
             self.assertIn("widened", out["draft"])
+
+
+class AdvisorRoutes(unittest.TestCase):
+    def test_page_state_and_installer(self):
+        with DeskServer() as s:
+            c = http.client.HTTPConnection("127.0.0.1", s.port, timeout=10)
+            c.request("GET", "/advisor", headers={"Authorization": AUTH, "Accept": "text/html"})
+            r = c.getresponse()
+            html = r.read().decode()
+            self.assertEqual(r.status, 200)
+            self.assertIn("Your always-on trading advisor", html)
+            self.assertIn('data-nc="advisor"', html)
+            c.close()
+            st = get(s.port, "/api/advisor/state")
+            self.assertIn("routines", st["config"])
+            code, out = post(s.port, "/api/advisor/decide", {"id": "x1", "status": "dismissed"})
+            self.assertEqual(code, 200)
+            c = http.client.HTTPConnection("127.0.0.1", s.port, timeout=10)
+            c.request("GET", "/advisor/install.cmd", headers={"Authorization": AUTH})
+            r = c.getresponse()
+            self.assertEqual(r.status, 200)
+            self.assertIn(b"EncodedCommand", r.read())
+            c.close()

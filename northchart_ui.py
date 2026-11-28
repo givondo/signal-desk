@@ -94,6 +94,7 @@ PAGES = {
     "journal": ("Journal", "Every trade you take, journalled automatically"),
     "playbook": ("Playbook", "Prop risk room, edge lab and the rules the best funds use"),
     "screener": ("Screener", "Rule-based ranking of US stocks, ETFs, gold and crypto"),
+    "advisor": ("Advisor", "Routines, alerts and trade proposals"),
     "account": ("Account", "Settings"),
     "billing": ("Plan", "Plans, payments and receipts"),
 }
@@ -189,6 +190,7 @@ ICONS = {
     "journal": '<svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M10 8h6M10 12h6M10 16h3"/></svg>',
     "playbook": '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
     "screener": '<svg viewBox="0 0 24 24"><path d="M4 5h16M7 12h10M10 19h4"/></svg>',
+    "advisor": '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6v3l-2 3h16l-2-3V9a6 6 0 0 0-6-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
     "agents": '<svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg>',
     "search": '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
     "more": '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>',
@@ -196,7 +198,8 @@ ICONS = {
 }
 
 RAIL = [("/today", "Today", "today"), ("/", "Desk", "home"), ("/journal", "Journal", "journal"),
-        ("/playbook", "Playbook", "playbook"), ("/screener", "Screener", "screener"), ("/#agents", "Agents", "agents")]
+        ("/playbook", "Playbook", "playbook"), ("/screener", "Screener", "screener"), ("/advisor", "Advisor", "advisor"),
+        ("/#agents", "Agents", "agents")]
 TABS = [("/today", "Today", "today"), ("/", "Desk", "home"), ("/journal", "Journal", "journal"),
         ("/playbook", "Playbook", "playbook")]
 
@@ -204,7 +207,7 @@ SHELL_JS = r"""<script>(function(){
 document.body.classList.add('nc-shell');
 var PAGES=[['Today','/today','Readiness, accounts and the best setup'],['Desk','/','Chart and the trade plan'],
 ['Journal','/journal','Every trade, review queue'],['Playbook','/playbook','Risk room, edge lab, pass odds'],
-['Screener','/screener','Stocks, ETFs, gold and crypto ranked'],['Agents','/#agents','Ask the specialist team'],
+['Screener','/screener','Stocks, ETFs, gold and crypto ranked'],['Advisor','/advisor','Briefs, alerts and proposals to approve'],['Agents','/#agents','Ask the specialist team'],
 ['Account','/account','Profile, brokers, security'],['Plans','/pricing','Free, Plus and Pro']];
 var pal=document.getElementById('nc-pal'),inp=document.getElementById('nc-palq'),list=document.getElementById('nc-pallist'),syms=null,sel=0,items=[];
 function go(h){ if(h==='/#agents'&&window.ncOpenAgents){ window.ncOpenAgents(); close(); return } location.href=h }
@@ -240,6 +243,8 @@ window.addEventListener('keydown',function(e){
 },true);
 fetch('/api/journal/queue').then(function(r){return r.ok?r.json():null}).then(function(j){ var n=j&&(j.count!=null?j.count:(j.items||j.queue||[]).length);
   if(n) document.querySelectorAll('[data-nc="journal"]').forEach(function(a){ var d=document.createElement('span'); d.className='nc-dot'; d.textContent=n>99?'99+':n; a.appendChild(d) }) }).catch(function(){});
+fetch('/api/advisor/unread').then(function(r){return r.ok?r.json():null}).then(function(j){ var n=j&&j.count;
+  if(n) document.querySelectorAll('[data-nc="advisor"]').forEach(function(a){ var d=document.createElement('span'); d.className='nc-dot'; d.textContent=n>99?'99+':n; a.appendChild(d) }) }).catch(function(){});
 fetch('/api/auth/me').then(function(r){return r.json()}).then(function(j){ var u=j&&j.user; var a=document.getElementById('nc-av'); if(!a||!u) return;
   var n=(u.name||'').trim(); a.textContent=n?n.charAt(0).toUpperCase():'N'; a.title=n?n+' · Account':'Account' }).catch(function(){});
 })();</script>"""
