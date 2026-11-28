@@ -1,9 +1,10 @@
 """The Playbook page. Markup and script only; the numbers come from /api/playbook."""
 
-PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Playbook · Northcharts</title><!--NC:HEAD-->
 <style>
-.pb{max-width:1440px;margin:0 auto;padding:20px 20px 70px}
+.pb{max-width:1440px;margin:0 auto;padding:24px 24px 70px}
+@media(max-width:700px){.pb{padding:16px 12px 48px}.pb-card{padding:14px}#odds-table{display:block;overflow-x:auto}}
 .pb h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .pb h2{font-size:16px;font-weight:700;margin:0;letter-spacing:-.01em}
 .pb-sub{font-size:12.5px;color:var(--dim);margin:4px 0 0;max-width:900px}
@@ -11,12 +12,12 @@ PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 .pb-sec{margin-top:22px}
 .pb-sechead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .pb-card{background:var(--p1);border:1px solid var(--bd);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
-.pb-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.pb-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-bottom:12px}
 .pb-kpi{background:var(--p1);border:1px solid var(--bd);border-radius:12px;padding:12px 14px}
 .pb-kpi .l{font-size:11.5px;color:var(--dim);font-weight:600}
 .pb-kpi .v{font:700 22px var(--nc-mono);margin-top:4px;letter-spacing:-.02em}
 .pb-kpi .s{font-size:11.5px;color:var(--dim);margin-top:2px}
-.pb-accts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.pb-accts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
 .pb-acct{background:var(--p1);border:1px solid var(--bd);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .pb-acct .t{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pb-acct .n{font-weight:700}
@@ -42,10 +43,10 @@ table.pb-t td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--bd)
 table.pb-t th:first-child,table.pb-t td:first-child{text-align:left;font-family:var(--nc-font)}
 table.pb-t tr:last-child td{border-bottom:0}
 .pb-chip{display:inline-block;min-width:46px;padding:3px 6px;border-radius:6px;font-weight:700}
-.pb-hz{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.pb-hz{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:8px;margin:12px 0}
 .pb-hz div{background:var(--p2);border:1px solid var(--bd);border-radius:10px;padding:10px;text-align:center}
 .pb-hz .l{font-size:11px;color:var(--dim);font-weight:600}.pb-hz .v{font:700 16px var(--nc-mono);margin-top:3px}
-.pb-rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.pb-rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
 .pb-rule{background:var(--p1);border:1px solid var(--bd);border-radius:14px;padding:14px;font-size:12.8px;display:flex;flex-direction:column;gap:6px}
 .pb-rule .who{font-weight:700;font-size:13.5px}.pb-rule .k{font-size:11px;color:var(--dim)}
 .pb-rule .idea{color:var(--dim)}.pb-rule .rl{border-left:3px solid var(--gold);padding-left:9px}

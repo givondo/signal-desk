@@ -3337,6 +3337,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", "/journal")
             self.send_header("Content-Length", "0")
             self.end_headers()
+        elif parsed.path in ("/today", "/today/"):
+            import northchart_today_page
+            import northchart_ui
+            self._send(northchart_ui.inject(northchart_today_page.PAGE.encode("utf-8"), "today"),
+                       "text/html; charset=utf-8")
         elif parsed.path in ("/playbook", "/playbook/"):
             import northchart_playbook_page
             import northchart_ui
@@ -3375,7 +3380,8 @@ class Handler(BaseHTTPRequestHandler):
                     body = f.read()
             except Exception:
                 body = b"<h3>dashboard.html missing</h3>"
-            self._send(body, "text/html; charset=utf-8")
+            import northchart_ui
+            self._send(northchart_ui.inject(body, "home"), "text/html; charset=utf-8")
         else:
             wants_json = parsed.path.startswith("/api/")
             self._send_full(404, "application/json" if wants_json else "text/html; charset=utf-8",

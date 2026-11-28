@@ -74,7 +74,7 @@ function drawPlans(current, onPick){
     const mine=current&&current===p.id;
     const label=p.id==="free"?(mine?"Your plan":current?"Included in every plan":"Start free"):(mine?"Your plan":"Choose "+p.name);
     const note=p.id==="free"?"No card needed":`About ${fmtKes(kes)} by M-Pesa`;
-    return `<div class="plan${p.id==="plus"?" hi":""}">${p.id==="plus"?'<span class="flag">Most traders pick this</span>':""}
+    return `<div class="plan${p.id==="plus"?" hi":""}">
       <h3>${escH(p.name)}</h3><div class="tag">${escH(p.tagline)}</div>
       <div class="price"><b>${usd?fmtUsd(usd):"$0"}</b><span>${usd?per:"forever"}</span></div><div class="kes">${note}</div>
       <ul>${p.features.map(f=>`<li>${escH(f)}</li>`).join("")}</ul>

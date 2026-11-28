@@ -7,6 +7,10 @@
 *{box-sizing:border-box;margin:0}
 body{min-height:100vh;line-height:1.45}
 .bar2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jh{padding:24px 20px 4px}.jhero{padding:12px 20px 0}.jhero .nc-banner{align-items:center}
+details.note summary{cursor:pointer;font-weight:600;color:var(--dim);margin-bottom:6px}
+@media(max-width:700px){.jh{padding:16px 12px 0}.jhero{padding:10px 12px 0}.jhero .nc-banner{flex-direction:column;align-items:stretch}
+.bar2{flex-wrap:nowrap;overflow-x:auto;padding:8px 12px}.bar2>*{flex:none}.strip{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 12px 0}.strip>div{min-width:0}}
 .seg{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--p2);border:1px solid var(--bd)}
 .seg button{border:0;background:none;color:var(--dim);font:600 12.5px var(--nc-font);padding:6px 12px;border-radius:7px;cursor:pointer}
 
@@ -131,6 +135,9 @@ background:var(--p1);color:var(--tx);cursor:pointer;text-decoration:none}
 </head>
 <body>
 <!--NC:NAV-->
+<header class="jh"><div><h1 class="nc-h1">Journal</h1><p class="nc-lede">Every trade you take arrives here by itself. Review each one so the statistics can count it.</p></div></header>
+<div class="jhero" id="jhero" hidden><div class="nc-banner a"><div style="flex:1"><b id="jheroT"></b><span id="jheroS">Statistics only count reviewed trades with a stop or marked "no stop". One at a time takes about a minute each.</span></div>
+<button class="nc-btn pri" id="jheroBtn" type="button">Start review</button></div></div>
 <div class="nc-sec bar2">
   <div class="seg" role="group" aria-label="Status">
     <button data-f="all" class="on">All</button><button data-f="To review">To review</button><button data-f="Complete">Complete</button><button data-f="Needs stop">Needs stop</button><button data-f="No stop used">No stop</button>
@@ -148,13 +155,13 @@ background:var(--p1);color:var(--tx);cursor:pointer;text-decoration:none}
 <div class="strip" id="stats" aria-label="Journal statistics"></div>
 <main>
   <div class="sheet" id="sheet"><div class="empty">Loading your journal…</div></div>
-  <p class="note">Trades arrive by themselves from TradingView trade sync and broker connections, matched to the desk's view
+  <details class="note"><summary>How the journal fills itself</summary>Trades arrive by themselves from TradingView trade sync and broker connections, matched to the desk's view
   when you entered. The coloured edge on a stop, emotion or note shows where it came from:
   <span class="edge" style="background:var(--b)"></span>your broker <span class="edge" style="background:var(--gold)"></span>the desk
   <span class="edge" style="background:var(--g)"></span>you. Grey italic text is a draft; ✓ accepts it. The ▾ next to a stop
   holds "No stop used". Your entry always
   wins and nothing automatic overwrites it. Emotion is only ever set by you; flags such as Revenge or FOMO suggest one for a
-  one-click confirm. Edits to journalled trades are saved as corrections, never overwrites.</p>
+  one-click confirm. Edits to journalled trades are saved as corrections, never overwrites.</details>
 </main>
 
 <div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="rvTitle">
@@ -256,7 +263,8 @@ function stats(){
     ["Losing streak",s.max_losing_streak??0,""],["With / against desk",(s.with_desk??0)+" / "+(s.against_desk??0),""],
     ["Discipline breaches",s.discipline_breaches??0,s.discipline_breaches?"neg":""],["Needs stop",s.needs_stop??0,s.needs_stop?"neg":""]];
   $("stats").innerHTML=cells.map(([l,v,c])=>`<div><span class="lb">${l}</span><span class="v ${c}">${esc(v)}</span></div>`).join("");
-  const n=s.to_review||0; $("reviewBtn").disabled=!n; $("reviewBtn").hidden=!(s.trades||n); $("reviewBtn").textContent=n?`Review ${n} trade${n>1?"s":""}`:"All reviewed";
+  const n=s.to_review||0; $("jhero").hidden=!n; if(n){ $("jheroT").textContent=`${n} trade${n>1?"s":""} waiting for review`; }
+  $("reviewBtn").disabled=!n; $("reviewBtn").hidden=!(s.trades||n); $("reviewBtn").textContent=n?`Review ${n} trade${n>1?"s":""}`:"All reviewed";
 }
 const COLS=[["status","Status"],["opened","Opened"],["instrument","Trade"],
   ["volume","Size","n"],["entry","Entry","n"],["stop","Stop","n"],["exit","Exit","n"],["risk","Risk","n"],["net","Net P/L","n"],
@@ -368,6 +376,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("menu").classLis
 $("sheet").addEventListener("scroll",closeMenu,{passive:true}); addEventListener("resize",closeMenu);
 
 /* ---------------- review card: one trade at a time ---------------- */
+$("jheroBtn").onclick=()=>$("reviewBtn").click();
 $("reviewBtn").onclick=()=>{ queue=data.rows.filter(r=>r.review==="To review").sort((a,b)=>(a.closed||a.opened).localeCompare(b.closed||b.opened)).map(r=>r.id); qi=0; if(queue.length) showCard() };
 function openReview(id){ queue=[id]; qi=0; showCard() }
 function showCard(){

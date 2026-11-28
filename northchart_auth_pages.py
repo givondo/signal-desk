@@ -415,7 +415,7 @@ const qs=new URLSearchParams(location.search);
 if(qs.get("welcome")) show($("welcome"),"Welcome to Northcharts. Connect your broker below and your trades will start arriving.",true);
 if(qs.get("google")==="linked") show($("welcome"),"Google connected. You can now sign in with it.",true);
 pick(location.hash.slice(1)||(qs.get("welcome")?"brokers":"profile"));
-const act=(id,fn)=>$(id).onclick=async()=>{ const b=$(id); b.disabled=true; try{ await fn() }catch(e){ flash(e.message) } finally{ b.disabled=false } };
+const act=(id,fn)=>{ if(!$(id)) return; $(id).onclick=async()=>{ const b=$(id); b.disabled=true; try{ await fn() }catch(e){ flash(e.message) } finally{ b.disabled=false } } };
 $("name").addEventListener("input",()=>$("saveName").disabled=!ME||$("name").value.trim()===(ME.name||""));
 act("saveName",async()=>{ await post("/api/auth/profile",{name:$("name").value}); flash("Saved",true); await load() });
 act("resend",async()=>{ await post("/api/auth/verify/resend"); flash("Confirmation email sent",true) });
@@ -522,8 +522,9 @@ document.addEventListener("click",async e=>{ const c=e.target.closest("[data-b]"
   const rm=e.target.closest("[data-rm]"); if(rm){ if(!confirm("Disconnect this broker? Trades already in your journal stay.")) return;
     try{ await post("/api/brokers/remove",{id:rm.dataset.rm}); loadBrokers() }catch(err){ flash(err.message) } return }
   const sy=e.target.closest("[data-sync]"); if(sy){ try{ const j=await post("/api/brokers/sync",{id:sy.dataset.sync}); flash(`${j.added} new trade(s)`,true); loadBrokers() }catch(err){ flash(err.message) } } });
-loadBrokers();
-load();
+loadBrokers().catch(()=>{});
+load().catch(e=>{ if($("meName")&&/Loading/.test($("meName").textContent)) $("meName").textContent=(ME&&ME.name)||"Your account";
+  flash("Some account details could not load: "+e.message) });
 </script>"""
     return page("Account", inner, script, nav="account")
 

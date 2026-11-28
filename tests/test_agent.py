@@ -289,7 +289,7 @@ class SharedDesign(unittest.TestCase):
             page = r.read().decode()
             self.assertEqual(r.status, 200)
             self.assertNotIn("<!--NC:", page)
-            self.assertIn('href="/journal" class="on" aria-current="page">Journal<', page)
+            self.assertIn('class="nc-ri on" aria-current="page" href="/journal"', page)
             self.assertIn("sd-theme-v2", page)
             for old in ("/tracker", "/router"):
                 c.request("GET", old, headers={"Authorization": AUTH})
