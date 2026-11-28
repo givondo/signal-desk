@@ -298,3 +298,12 @@ class AppServer(Base):
         na.save_secrets(sec)
         h.headers = {"Cookie": "nc_adv=tok123"}
         self.assertTrue(h._paired())
+
+
+class PlainText(unittest.TestCase):
+    def test_markdown_becomes_chat_text(self):
+        out = na.plain("**No trade.** Closed.\n#### Why\n- Break below 3620\n_Research only._")
+        self.assertNotIn("**", out)
+        self.assertNotIn("#", out)
+        self.assertIn("• Break below 3620", out)
+        self.assertIn("Research only.", out)

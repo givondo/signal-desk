@@ -236,6 +236,15 @@ def clean(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
+def plain(text: str) -> str:
+    """Chat text, not markdown: no bold marks, headings or italics."""
+    text = re.sub(r"^#{1,6}\s*", "", text or "", flags=re.M)
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+    text = re.sub(r"(?<![\w*])_(.+?)_(?![\w*])", r"\1", text)
+    text = re.sub(r"^\s*[-*]\s+", "• ", text, flags=re.M)
+    return clean(text)
+
+
 def fmt(x, dp=2):
     try:
         return f"{float(x):,.{dp}f}"
@@ -889,12 +898,12 @@ class Advisor:
                 "\n\nRECENT CONVERSATION:\n" + "\n".join(f"{m['who']}: {m['text']}" for m in self.thread()) +
                 "\n\nFACTS:\n" + json.dumps(facts, default=str)[:22000] + "\n\nHIS MESSAGE: " + text)
             try:
-                return clean(self.brain._run(prompt, timeout=180)), "claude"
+                return plain(self.brain._run(prompt, timeout=180)), "claude"
             except Exception as e:
                 self.brain.mode, self.brain.note = "rules", "Claude Code failed on the last reply: " + str(e)[:160]
         out = desk_agent_answer(self.desk, text, sym)
         if out:
-            return clean(out), "desk"
+            return plain(out), "desk"
         return rules_brief("chat", facts, []), "rules"
 
     def handle_message(self, text, source="app"):
