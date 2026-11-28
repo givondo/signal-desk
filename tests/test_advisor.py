@@ -306,4 +306,4 @@ class PlainText(unittest.TestCase):
         self.assertNotIn("**", out)
         self.assertNotIn("#", out)
         self.assertIn("• Break below 3620", out)
-        self.assertIn("Research only.", out)
+        self.assertNotIn("Research only", out)             # boilerplate is dropped

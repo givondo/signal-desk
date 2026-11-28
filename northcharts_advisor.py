@@ -83,7 +83,6 @@ DEFAULT_CONFIG = {
         {"id": "w-grade", "type": "grade", "grade": "A", "on": True},
         {"id": "w-gold", "type": "call_change", "sym": "XAUUSD", "on": True},
         {"id": "w-regime", "type": "regime", "on": True},
-        {"id": "w-journal", "type": "journal", "count": 5, "on": True},
         {"id": "w-risk", "type": "risk", "on": True},
     ],
     "proposals": {"on": True, "min_grade": "B", "valid_hours": 3},
@@ -242,6 +241,7 @@ def plain(text: str) -> str:
     text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
     text = re.sub(r"(?<![\w*])_(.+?)_(?![\w*])", r"\1", text)
     text = re.sub(r"^\s*[-*]\s+", "• ", text, flags=re.M)
+    text = "\n".join(ln for ln in text.split("\n") if not re.search(r"not personali[sz]ed advice|^Research (only|from the desk)", ln.strip(), re.I))
     return clean(text)
 
 
@@ -433,7 +433,6 @@ def proposal_text(p):
              "Size: " + "; ".join(f"{s['name']} {s['lots']:.2f} lots (${s['risk_usd']:.0f})" for s in p["sizes"])
              + f". Total risk ${p['total_risk_usd']:.0f}."]
     lines += p["notes"]
-    lines.append("Approve to have me watch the entry. You place the orders by hand.")
     return "\n".join(lines)
 
 
@@ -452,7 +451,7 @@ def rules_brief(kind, facts, proposals):
         for r in rows[:8]:
             out.append(f"{r['ticker']} ({r['name']}): score {fmt(r['score'], 0)}, {fmt(r['perf3m'], 1)}% over "
                        f"3 months. {'; '.join((r.get('reasons') or [])[:2])}.")
-        out.append("Ideas to research, not orders. Check earnings dates and size each one before buying.")
+        out.append("Check earnings dates and size each one before buying.")
         return "\n".join(out)
     if rr.get("stopped"):
         out.append("Stand aside: the risk room says stop for today.")
@@ -468,12 +467,8 @@ def rules_brief(kind, facts, proposals):
                                               for s in live[:5]) + ".")
     else:
         out.append("No live setups right now.")
-    if proposals:
-        out.append(f"{len(proposals)} proposal{'s' if len(proposals) > 1 else ''} below for your approval.")
     if rr.get("combined_risk_usd") is not None:
-        out.append(f"Risk per idea across the accounts: ${fmt(rr['combined_risk_usd'], 0)}.")
-    if kind == "chat":
-        out = [x for x in out if not x.startswith("Research only")]
+        out.append(f"Risk per idea: ${fmt(rr['combined_risk_usd'], 0)} across the accounts.")
     if kind in ("evening", "weekly"):
         tr = facts.get("trades") or []
         rs = [t["r"] for t in tr if isinstance(t.get("r"), (int, float))]
@@ -482,9 +477,6 @@ def rules_brief(kind, facts, proposals):
         flags = sorted({f for t in tr for f in (t.get("flags") or [])})
         if flags:
             out.append("Flags to look at: " + ", ".join(flags) + ".")
-    if facts.get("journal_queue"):
-        out.append(f"{facts['journal_queue']} trades are waiting for review in the journal.")
-    out.append("Research only. You place every order by hand.")
     return "\n".join(out)
 
 
