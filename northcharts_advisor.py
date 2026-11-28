@@ -245,6 +245,21 @@ def plain(text: str) -> str:
     return clean(text)
 
 
+def condense_desk(text: str) -> str:
+    """The desk team's report, cut to what a chat needs: the call, the risk view and what would change it."""
+    keep = []
+    for para in plain(text).split("\n\n"):
+        head = para.strip().split("\n")[0]
+        if not para.strip():
+            continue
+        if "MTF" in para and "Bias" in para:                 # the raw statistics line
+            continue
+        if head.lower().startswith("what the specialists found"):
+            continue
+        keep.append(para.strip())
+    return "\n\n".join(keep)
+
+
 def fmt(x, dp=2):
     try:
         return f"{float(x):,.{dp}f}"
@@ -895,7 +910,7 @@ class Advisor:
                 self.brain.mode, self.brain.note = "rules", "Claude Code failed on the last reply: " + str(e)[:160]
         out = desk_agent_answer(self.desk, text, sym)
         if out:
-            return plain(out), "desk"
+            return condense_desk(out), "desk"
         return rules_brief("chat", facts, []), "rules"
 
     def handle_message(self, text, source="app"):

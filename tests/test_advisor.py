@@ -307,3 +307,16 @@ class PlainText(unittest.TestCase):
         self.assertNotIn("#", out)
         self.assertIn("• Break below 3620", out)
         self.assertNotIn("Research only", out)             # boilerplate is dropped
+
+
+class DeskReplies(unittest.TestCase):
+    def test_condensed_for_chat(self):
+        raw = ("**No bias.**\n**Risk manager: no trade.** Market closed.\n\nGOLD SPOT: 3652. Bias NEUTRAL 6%, grade -. MTF 0% aligned.\n\n"
+               "#### What the specialists found\n- **Market, bullish:** score 0.23\n\n#### What would change the view\n- Break below 3620\n\n"
+               "_Research from the desk team, not personalised advice._")
+        out = na.condense_desk(raw)
+        self.assertIn("Risk manager: no trade.", out)
+        self.assertIn("• Break below 3620", out)
+        self.assertNotIn("MTF", out)
+        self.assertNotIn("specialists", out)
+        self.assertNotIn("personalised advice", out)
