@@ -21,7 +21,7 @@ The individual traders (Williams, Unger, Davey, Raschke, Crabel, the Turtles, Pa
 
 A Monte Carlo of each firm's phase 1 (5 firms x 3 risk levels). Trades are drawn from the trader's own closed trades once there are 20, from the desk's paper record before that, or from the plan's assumptions (45% wins, 2R winners) when neither exists. Each simulated day stops at the plan's 0.5% daily stop, as the rules say.
 
-What it shows on the plan's assumptions: at 0.25% risk, FundingPips phase 1 passes in almost every run, but it takes a median of about 70 trades. Raising risk shortens the phase and raises the breach rate. The table is there so that choice is made with numbers.
+What it shows on the plan's assumptions: at 0.25% risk, FundingPips phase 1 passes in almost every run but takes a median of about 60 trades (about 10 weeks); at 1% risk it takes about 11 trades but about one run in eight breaches. The assumptions (0.35R a trade) are a strong edge, so treat these odds as the ceiling until the journal replaces them.
 
 ## What was deliberately not copied
 
