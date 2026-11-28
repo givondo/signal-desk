@@ -57,6 +57,8 @@ CSS = """
 .rcpt{max-width:620px;margin:30px auto;background:var(--p1);border:1px solid var(--bd);border-radius:12px;padding:30px}
 .rcpt h1{font:700 22px var(--nc-font)}.rcpt table{width:100%;border-collapse:collapse;margin-top:18px;font-size:13.5px}
 .rcpt td{padding:8px 0;border-bottom:1px solid var(--bd)}.rcpt td:last-child{text-align:right}
+.beta{max-width:620px;margin:18px auto 0;padding:12px 16px;border-radius:12px;background:var(--gt);border:1px solid rgba(47,211,143,.3);font-size:14px;line-height:1.5}
+.beta b{color:var(--g)}
 .paid{font:700 11px var(--nc-font);letter-spacing:.8px;color:var(--g);background:var(--gt);padding:3px 9px;border-radius:999px}
 @media print{.nc-head,.noprint{display:none!important}body{background:#fff}.rcpt{border:0;margin:0}}
 </style>"""
@@ -106,7 +108,9 @@ def pricing(signed_in: bool, catalogue: dict):
     inner = f"""<main class="wrap3">{CSS}
 <div class="hero"><h1>Trade with a desk behind you</h1>
 <p>Desk calls and the chart are free for everyone. Plus and Pro add the tools that save you hours: a journal that fills
-itself from your broker, the agent desk, and Northcharts inside ChatGPT and Claude.</p>{SEG}</div>
+itself from your broker, the agent desk, and Northcharts inside ChatGPT and Claude.</p>{SEG}
+<div class="beta" id="beta" hidden><b>Free during the beta.</b> Every feature on every plan is open while Northcharts is in beta.
+Paid plans start later, and you will hear from us before anything is charged.</div></div>
 <div class="plans" id="plans"></div>
 <div class="pay"><span><i class="dot"></i>Lipa na M-Pesa</span><span><i class="dot"></i>Visa and Mastercard</span>
 <span><i class="dot"></i>Cancel any time</span></div>{FAQ}</main>"""
@@ -115,7 +119,11 @@ CAT={json.dumps(catalogue)};
 const SIGNED={json.dumps(bool(signed_in))};
 function pick(p){{ if(p==="free"){{ location.href=SIGNED?"/":"/signup"; return }}
   const to="/billing?plan="+p; location.href=SIGNED?to:"/signup?next="+encodeURIComponent(to) }}
-const redraw=()=>drawPlans(null,pick); redraw();
+const BETA=CAT.mode==="off";
+if(BETA){{ $("beta").hidden=false; document.querySelectorAll(".pay").forEach(e=>e.hidden=true) }}
+const redraw=()=>{{ drawPlans(null,BETA?()=>{{location.href=SIGNED?"/":"/signup"}}:pick);
+  if(BETA) document.querySelectorAll("#plans button[data-plan]").forEach(b=>{{ b.disabled=false; b.textContent=SIGNED?"Included in the beta":(b.dataset.plan==="free"?"Start free":"Free in the beta") }}) }};
+redraw();
 </script>"""
     return ap.page("Pricing", inner, script, nav="billing" if signed_in else None)
 

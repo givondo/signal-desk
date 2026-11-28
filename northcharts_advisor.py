@@ -1140,6 +1140,8 @@ def api(method, name, body=None):
             pass
         return 200, {"ok": True, **found}
     if name == "install":
+        if os.environ.get("NORTHCHART_LOCAL") != "1":
+            return 200, {"ok": False, "error": "Install from the desk running on your own computer, or use the installer."}
         return 200, install_local()
     return 404, {"ok": False, "error": "not found"}
 

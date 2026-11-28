@@ -417,7 +417,7 @@ def _candles(sym, limit=96):
 _journal = None
 _accounts = None
 _user_journals = {}
-OWNER_ONLY_PREFIXES = ("/api/router/", "/api/tv_login", "/api/agent/revoke")
+OWNER_ONLY_PREFIXES = ("/api/router/", "/api/tv_login", "/api/agent/revoke", "/api/advisor/", "/advisor/install.cmd")
 INGEST_PATHS = ("/api/tracker/import/fills", "/api/ingest/")
 
 
@@ -610,8 +610,9 @@ def playbook_store(user=None):
     import northchart_accounts as na
     import northchart_playbook as npb
     u = user or na.current_user.get()
-    base = DATA_DIR if _is_owner(u) else accounts_service().user_dir(u)
-    return npb.Store(os.path.join(base, "playbook_accounts.json"))
+    if _is_owner(u):
+        return npb.Store(os.path.join(DATA_DIR, "playbook_accounts.json"))
+    return npb.Store(os.path.join(accounts_service().user_dir(u), "playbook_accounts.json"), defaults=[])
 
 
 def playbook_data(user=None, fresh=False):
@@ -2325,7 +2326,8 @@ def poller():
 # ---------------------------------------------------------------- http
 
 SECURITY_HEADERS = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin",
-                    "X-Frame-Options": "SAMEORIGIN", "Permissions-Policy": "camera=(), geolocation=(), payment=()"}
+                    "X-Frame-Options": "SAMEORIGIN", "Permissions-Policy": "camera=(), geolocation=(), payment=()",
+                    "Content-Security-Policy": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"}
 GZIP_TYPES = ("text/", "application/json", "application/javascript", "image/svg+xml", "application/manifest+json")
 NOT_FOUND_PAGE = (b'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
                   b'content="width=device-width,initial-scale=1"><title>Page not found - Northcharts</title><style>'
@@ -2358,6 +2360,11 @@ class Handler(BaseHTTPRequestHandler):
         for k, v in SECURITY_HEADERS.items():
             if k.lower() not in sent:
                 super().send_header(k, v)
+        try:
+            if self._is_https() and "strict-transport-security" not in sent:
+                super().send_header("Strict-Transport-Security", "max-age=15552000")
+        except Exception:
+            pass
         super().end_headers()
 
     def _safe(self, fn):
@@ -2408,9 +2415,14 @@ class Handler(BaseHTTPRequestHandler):
             return None
 
     def _client_ip(self):
+        """The visitor's address. Forwarding headers are believed only from a proxy on this machine
+        (Cloudflare tunnel, nginx) or when NORTHCHART_TRUST_PROXY=1; anyone else could fake them
+        to dodge the sign-in lockout."""
         peer = self.client_address[0] if self.client_address else ""
-        fwd = self.headers.get("CF-Connecting-IP") or (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-        return fwd or peer
+        if peer in ("127.0.0.1", "::1") or os.environ.get("NORTHCHART_TRUST_PROXY") == "1":
+            fwd = self.headers.get("CF-Connecting-IP") or (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            return fwd or peer
+        return peer
 
     def _is_https(self):
         return (self.headers.get("X-Forwarded-Proto") == "https"
@@ -2491,7 +2503,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_full(302, "text/plain", b"", {"Location": to + "?gerr=" + urllib.parse.quote(msg[:200])})
         if not ng.enabled():
             return bad("Google sign-in is not switched on for this desk yet. Sign in with email and password.")
-        nxt = q("next") if q("next").startswith("/") and not q("next").startswith("//") else "/"
+        nxt = safe_next(q("next"))
         if path == "/auth/google/start":
             mode = "link" if q("mode") == "link" else "signin"
             if mode == "link" and via != "session":
@@ -3150,8 +3162,14 @@ class Handler(BaseHTTPRequestHandler):
             ln = int(self.headers.get("Content-Length", 0) or 0)
             try:
                 body = json.loads(self.rfile.read(ln) or b"{}") if ln <= TRACKER_MAX_BODY else {}
-                fields = {k: v for k, v in (body.get("fields") or {}).items()}
-                playbook_store().update(str(body.get("id") or ""), fields)
+                act = str(body.get("action") or "update")
+                if act == "add":
+                    playbook_store().add(str(body.get("firm") or ""), body.get("size"), str(body.get("name") or ""))
+                elif act == "remove":
+                    playbook_store().remove(str(body.get("id") or ""))
+                else:
+                    fields = {k: v for k, v in (body.get("fields") or {}).items()}
+                    playbook_store().update(str(body.get("id") or ""), fields)
                 return self._send(json.dumps(playbook_data(fresh=True), default=str).encode(), "application/json")
             except Exception as e:
                 return self._send_full(400, "application/json",
@@ -3414,6 +3432,14 @@ class Handler(BaseHTTPRequestHandler):
             wants_json = parsed.path.startswith("/api/")
             self._send_full(404, "application/json" if wants_json else "text/html; charset=utf-8",
                             b'{"ok": false, "error": "not found"}' if wants_json else NOT_FOUND_PAGE)
+
+
+def safe_next(n) -> str:
+    """Only same-site paths: never //host, /\\host or a scheme, so sign-in cannot bounce you elsewhere."""
+    n = str(n or "")
+    if not n.startswith("/") or n.startswith("//") or "\\" in n or any(ord(c) < 32 for c in n):
+        return "/"
+    return n
 
 
 def main():

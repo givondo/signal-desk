@@ -74,7 +74,7 @@ var url='http://localhost:8897/';
 function openApp(hash){window.open(url+(hash||''),'northcharts-advisor','width=480,height=880')}
 function install(btn){btn.disabled=true;btn.textContent='Installing…';J('/api/advisor/install',{}).then(function(r){
   $('st').innerHTML='<i></i>'+(r.ok?'Installed. Starting the Advisor…':(r.error||'Could not install here. Use the installer.'));setTimeout(load,8000)})}
-function load(){J('/api/advisor/state').then(function(d){var on=d.status&&d.status.running,c=d.config||{},ch=c.channels||{},tg=ch.telegram||{},ph=c.phone||{};
+function load(){J('/api/advisor/state').then(function(d){if(d&&d.ok===false&&!d.config)return preview();var on=d.status&&d.status.running,c=d.config||{},ch=c.channels||{},tg=ch.telegram||{},ph=c.phone||{};
   url='http://localhost:'+(c.app_port||8897)+'/';
   $('acts').innerHTML=on?'<button class="nc-btn pri" id="open">Open the Advisor</button>':'<button class="nc-btn pri" id="inst">Install on this PC</button><a class="nc-btn" href="/advisor/install.cmd">Download installer</a>';
   $('st').innerHTML=on?'<i class="g"></i>Running on this computer · <a href="/advisor/install.cmd">Download installer</a>':'<i></i>Not installed on this computer yet';
@@ -88,7 +88,10 @@ function load(){J('/api/advisor/state').then(function(d){var on=d.status&&d.stat
   pill('phSt',!!ph.on,ph.on?'On':'Off');
   $('phBtn').innerHTML=on?'<button class="nc-btn" id="phGo">'+(ph.on?'Settings':'Set up')+'</button>':'';
   if($('phGo'))$('phGo').onclick=function(){openApp('#settings-phone')};
-}).catch(function(){$('st').textContent='Could not check this computer.'})}
+}).catch(function(){preview()})}
+function preview(){$('acts').innerHTML='<a class="nc-btn pri" href="/pricing">See what is included</a>';
+  $('st').innerHTML='<i></i>In private preview. It opens to every trader soon.';
+  ['pc','tg','ph'].forEach(function(k){pill(k+'St',false,'Coming soon');$(k+'Btn').innerHTML=''})}
 load();
 })();
 </script></body></html>"""

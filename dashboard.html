@@ -699,7 +699,7 @@ body{font-size:13.5px;letter-spacing:-.005em;background:var(--bg)}
 .nx-dir.LONG{color:var(--g);background:var(--gt)}.nx-dir.SHORT{color:var(--r);background:var(--rt)}
 /* main */
 .nx-main{display:flex;flex-direction:column;gap:16px;min-width:0}
-.nx-loading,.nx-err{padding:40px;text-align:center;color:var(--dim)}.nx-err{color:var(--r)}
+.nx-loading,.nx-err{padding:40px;text-align:center;color:var(--dim)}.nx-err{color:var(--dim);line-height:1.5}.nx-err b{display:block;color:var(--tx);font-size:15px;margin-bottom:4px}
 .nx-hero{display:grid;grid-template-columns:auto minmax(200px,1fr);gap:8px 32px;align-items:end;padding:6px 4px 0}
 .nx-id h1{font-size:15px;font-weight:600;color:var(--dim);display:flex;align-items:center;gap:8px}
 .nx-id h1 .nx-tag{font-size:11px;letter-spacing:0}.nx-tag{font-size:10.5px;font-weight:650;padding:2px 7px;border-radius:5px;background:var(--p3);color:var(--dim);text-transform:none}
@@ -825,7 +825,7 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
 
     <main class="nx-main">
       <div v-if="d.status!=='ok' && d.status!=='error'" class="nx-card nx-loading">Connecting to the signal engine…</div>
-      <div v-else-if="d.status==='error'" class="nx-card nx-err">Feed error: {{ d.error||'unknown' }}. Retrying every 15 seconds.</div>
+      <div v-else-if="d.status==='error'" class="nx-card nx-err" :title="d.error||''"><b>Market data is catching up.</b> The price feed for {{ sym }} did not answer, so the desk is retrying every 15 seconds. Calls and the chart come back by themselves.</div>
 
       <template v-if="d.status==='ok'">
         <div class="nx-closed" v-if="marketClosed"><span aria-hidden="true">☾</span><div><b>Market closed.</b> Prices and calls below are from the last session; new tickets start when the market reopens.</div></div>
@@ -1024,8 +1024,8 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
         <div class="row" v-if="pb.regime&&pb.regime.favoured"><span>Gold trend</span><b :class="pb.regime.favoured==='LONG'?'up':pb.regime.favoured==='SHORT'?'dn':''">{{ pb.regime.verdict }}</b></div>
         <div class="row" v-if="pbAlign"><span>This call</span><b :class="pbAlign.ok?'up':'warn'">{{ pbAlign.text }}</b></div>
         <div class="row" v-if="pb.regime&&pb.regime.vol_mult!=null"><span>Volatility</span><b :class="pb.regime.vol_mult<1?'warn':''">{{ pb.regime.vol_mult<1?'High: half size':'Normal: full size' }}</b></div>
-        <div class="row" v-if="pb.risk_room"><span>Risk a trade, all accounts</span><b class="num">${{ pb.risk_room.combined_risk_usd }}</b></div>
-        <div class="row" v-if="pb.risk_room"><span>Tightest account</span><b>{{ pb.risk_room.tightest }} · {{ pb.risk_room.losses_before_first_breach }} losses left</b></div>
+        <div class="row" v-if="pb.risk_room&&pb.risk_room.accounts.length"><span>Risk a trade, all accounts</span><b class="num">${{ pb.risk_room.combined_risk_usd }}</b></div>
+        <div class="row" v-if="pb.risk_room&&pb.risk_room.accounts.length"><span>Tightest account</span><b>{{ pb.risk_room.tightest }} · {{ pb.risk_room.losses_before_first_breach }} losses left</b></div>
       </section>
 
       <section class="nx-card">
@@ -1327,14 +1327,14 @@ const app=createApp({
     agentTiles(){ const s=this.sym;
       return [['Can I trade today?','Session, regime, your daily risk and accounts','✓'],
         ['Analyse '+s,'The plan first: bias, entry, stop and targets','▲'],
-        ['Size it for my five accounts','Risk per account under each firm\'s rules','$'],
+        ['Size it for my accounts','Risk per account under each firm\'s rules','$'],
         ['Review my journal','Win rate, R, discipline flags and what to fix','✎'],
         ['Scan all markets','Which instrument has the strongest setup','◎'],
         ['What would change the view on '+s+'?','The levels and events that would flip it','↺']] },
     agentCtx(){ const out=[], d=this.d||{}, pb=this.pb;
       if(d.direction){ out.push({k:'sym',t:this.sym+' · '+(d.direction==='NEUTRAL'?'Wait':this.title(d.direction.toLowerCase())),q:'Analyse '+this.sym,tone:d.direction==='LONG'?'g':d.direction==='SHORT'?'r':'a'}) }
       if(pb&&pb.regime&&pb.regime.favoured){ out.push({k:'reg',t:'Gold: '+pb.regime.verdict.toLowerCase()+(pb.regime.vol_mult<1?' · half size':''),q:'Should I trade gold today, given the trend and volatility?',tone:pb.regime.vol_mult<1?'a':''}) }
-      if(pb&&pb.risk_room){ out.push({k:'acc',t:'$'+Math.round(pb.risk_room.combined_risk_usd)+' a trade across '+pb.risk_room.accounts.length+' accounts',q:'Size the current gold setup for my five prop accounts',tone:''}) }
+      if(pb&&pb.risk_room&&pb.risk_room.accounts.length){ out.push({k:'acc',t:'$'+Math.round(pb.risk_room.combined_risk_usd)+' a trade across '+pb.risk_room.accounts.length+' accounts',q:'Size the current gold setup for my prop accounts',tone:''}) }
       if(this.inboxN){ out.push({k:'jr',t:this.inboxN+' trade'+(this.inboxN>1?'s':'')+' to review',q:'Review my journal',tone:'a'}) }
       return out },
     heroTiles(){ const n=(this.d.sym_name||this.sym), s=this.sym;

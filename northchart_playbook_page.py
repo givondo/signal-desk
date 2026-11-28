@@ -27,6 +27,9 @@ PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 .pb-meter i{position:absolute;inset:0 auto 0 0;border-radius:99px}
 .pb-meter .tick{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--bd2)}
 .pb-row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim)}.pb-row b{color:var(--tx);font:600 12.5px var(--nc-mono)}
+.pb-add{border-style:dashed}.pb-add label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
+.pb-add select,.pb-add input{background:var(--p2);border:1px solid var(--bd);color:var(--tx);border-radius:8px;padding:7px 9px;font:500 13px var(--nc-font)}
+.pb-link{background:none;border:0;color:var(--r);font:600 12px var(--nc-font);cursor:pointer;padding:6px 0 0}
 .pb-acct details{font-size:12.5px}.pb-acct summary{cursor:pointer;color:var(--dim);font-weight:600}
 .pb-form{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .pb-form label{font-size:11px;color:var(--dim);display:flex;flex-direction:column;gap:3px}
@@ -94,12 +97,19 @@ let D=null;
 function riskRoom(){
  const R=D.risk_room;
  $('rr-kpis').innerHTML=
-  kpi('Accounts trading',`${R.trading}/${R.accounts.length}`,R.trading?'':'Phase 0: none bought yet')+
-  kpi('Combined risk per trade',usd(R.combined_risk_usd),`${n2(R.combined_risk_pct_of_capital,3)}% of ${usd(R.capital)}; all five take the same trade`)+
+  kpi('Accounts trading',`${R.trading}/${R.accounts.length}`,R.trading?'':(R.accounts.length?'None bought yet':'No accounts yet'))+
+  kpi('Combined risk per trade',usd(R.combined_risk_usd),R.accounts.length>1?`${n2(R.combined_risk_pct_of_capital,3)}% of ${usd(R.capital)}; all ${R.accounts.length} take the same trade`:R.accounts.length?`${n2(R.combined_risk_pct_of_capital,3)}% of ${usd(R.capital)}`:'Add an account to start')+
   kpi('Losses before first breach',R.losses_before_first_breach??'n/a',R.tightest?`Tightest: ${esc(R.tightest)}`:'')+
   kpi('Your limits',`${R.plan.risk_pct}% · ${R.plan.daily_stop_pct}% · ${R.plan.weekly_stop_pct}%`,'Per trade · day · week');
  const flags=[];if(R.prebuy.length)flags.push('Pre-buy a replacement for '+R.prebuy.join(', '));if(R.stopped.length)flags.push('Stopped: '+R.stopped.join(', '));
  $('rr-note').textContent=flags.join(' · ')||'No account near its limits.';
+ const firms=Object.keys(D.firms||{}), sizes=[5000,10000,25000,50000,100000,200000];
+ const addCard=`<form class="pb-acct pb-add" id="pb-add"><div class="t"><span class="n">${R.accounts.length?'Add an account':'Add your first prop account'}</span></div>
+  <p class="pb-note" style="margin:0">${R.accounts.length?'Another evaluation or funded account.':'The risk room sizes every trade from each firm\'s own loss rules.'}</p>
+  <label>Firm<select name="firm">${firms.map(f=>`<option>${esc(f)}</option>`).join('')}</select></label>
+  <label>Size<select name="size">${sizes.map(z=>`<option value="${z}"${z===25000?' selected':''}>$${z/1000}K</option>`).join('')}</select></label>
+  <label>Name (optional)<input name="name" maxlength="40" placeholder="For example FTMO Swing"></label>
+  <button class="pb-btn" type="submit">Add account</button><div class="pb-err"></div></form>`;
  $('rr-accts').innerHTML=R.accounts.map(a=>{
   const used=a.max_loss_used, L=a.ladder, col=L.mult>=1?'var(--g)':L.mult>0?'var(--a)':'var(--r)';
   const ph={'Planned':'','Phase 1':'b','Phase 2':'b','Funded':'g','Breached':'r'}[a.phase]||'';
@@ -118,7 +128,8 @@ function riskRoom(){
    <label>Equity<input name="equity" type="number" step="0.01" value="${a.equity}"></label>
    <label>Start-of-day balance<input name="day_start" type="number" step="0.01" value="${a.day_start}"></label>
    <button class="pb-btn" type="submit">Save</button><div class="pb-err"></div></form>
-   <p class="pb-note">${esc(a.role)}. ${esc(a.rules.note)} Payouts: ${esc(a.rules.payout)}.</p></details></div>`}).join('');
+   <p class="pb-note">${esc(a.role)}. ${esc(a.rules.note)} Payouts: ${esc(a.rules.payout)}.</p>
+   <button class="pb-link" type="button" data-remove="${esc(a.id)}" data-name="${esc(a.name)}">Remove this account</button></details></div>`}).join('')+addCard;
 }
 
 function edgeLab(){
@@ -177,6 +188,12 @@ function rules(){
 
 function draw(){riskRoom();edgeLab();odds();regime();rules();$('asof').textContent='Updated '+new Date(D.asof*1000).toLocaleString('en-GB')}
 function load(fresh){return fetch('/api/playbook'+(fresh?'?fresh=1':'')).then(r=>r.json()).then(d=>{D=d;draw()}).catch(()=>{$('asof').textContent='The playbook could not be loaded.'})}
+function post(body,errEl){return fetch('/api/playbook/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  .then(r=>r.json()).then(d=>{if(d.ok===false){if(errEl)errEl.textContent=d.error;return}D=d;draw()}).catch(()=>{if(errEl)errEl.textContent='Could not save.'})}
+document.addEventListener('submit',e=>{const a=e.target.closest('form.pb-add');if(!a)return;e.preventDefault();
+ const v={};new FormData(a).forEach((x,k)=>v[k]=x);post({action:'add',firm:v.firm,size:+v.size,name:v.name},a.querySelector('.pb-err'))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;
+ if(confirm('Remove '+b.dataset.name+' from the risk room?'))post({action:'remove',id:b.dataset.remove})});
 document.addEventListener('submit',e=>{const f=e.target.closest('form.pb-form');if(!f)return;e.preventDefault();
  const fields={};new FormData(f).forEach((v,k)=>fields[k]=v);
  fetch('/api/playbook/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:f.dataset.id,fields})})

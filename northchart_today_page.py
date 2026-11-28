@@ -91,7 +91,7 @@ async function load(){
   else if(gov.daily_stop_r!=null) checks.push([gov.risk_left_r!=null&&gov.risk_left_r<gov.daily_stop_r?'a':'g','Daily risk left',(gov.risk_left_r??'n/a')+'R of '+(gov.daily_stop_r??'n/a')+'R'+(gov.loss_streak?' · loss streak '+gov.loss_streak:'')]);
   if(G&&G.horizons&&G.horizons.length) checks.push([G.vol_mult<1?'a':'g','Gold regime',`${G.verdict}. ${G.vol_mult<1?'Volatility is high: half size.':'Volatility is normal.'}`,'/playbook']);
   if(R){ const st=R.stopped.length?'r':R.prebuy.length?'a':'g';
-    checks.push([R.trading?st:'n','Prop accounts',R.trading?`${R.trading} of ${R.accounts.length} trading · ${R.losses_before_first_breach} losses before the first breach`:'Phase 0: no evaluations bought yet','/playbook']) }
+    checks.push([R.trading?st:'n','Prop accounts',R.trading?`${R.trading} of ${R.accounts.length} trading · ${R.losses_before_first_breach} losses before the first breach`:(R.accounts.length?'No evaluations bought yet':'No prop accounts yet: add them in the Playbook'),'/playbook']) }
   checks.push(qn?['a',`${qn} trade${qn>1?'s':''} to review`,'Statistics only count reviewed trades with a stop.','/journal']:['g','Journal is clear','Nothing waiting for review.']);
   if(E) checks.push([E.n>=E.gate?'g':'a','Edge validation',`${E.n} of ${E.gate} trades · ${E.verdict}`,'/playbook']);
   $('checks').innerHTML=checks.map(c=>`<li><span class="ic ${c[0]}">${{g:'✓',a:'!',r:'✕',n:'·'}[c[0]]}</span><span class="t"><b>${esc(c[1])}</b><span>${esc(c[2])}</span></span>${c[3]?`<a href="${c[3]}">Open</a>`:''}</li>`).join('');
@@ -118,7 +118,8 @@ async function load(){
   } else $('gold').innerHTML='<p class="td-empty">The signal engine is starting. This fills in within a minute.</p>';
 
   // accounts
-  if(R){ $('accts').innerHTML=R.accounts.map(a=>{const L=a.ladder, c=L.mult>=1?'g':L.mult>0?'a':'r';
+  if(R&&!R.accounts.length){ $('accts').innerHTML='<p class="nc-label" style="margin:2px">No prop accounts yet. <a href="/playbook" style="color:var(--b);text-decoration:none;font-weight:600">Add them in the Playbook</a> and every setup is sized for each firm\'s rules.</p>' }
+  else if(R){ $('accts').innerHTML=R.accounts.map(a=>{const L=a.ladder, c=L.mult>=1?'g':L.mult>0?'a':'r';
       return `<div class="td-acct"><div><b>${esc(a.name)}</b><small>${esc(a.phase)} · ${a.rules.daily_pct}% day, ${a.rules.max_pct}% max</small></div>
        <div style="text-align:right"><span class="m">${usd(a.risk_per_trade_usd,2)}</span><small>a trade</small></div><span class="nc-badge ${c}">${esc(L.label)}</span></div>`}).join('')+
      `<p class="nc-label" style="margin:6px 2px 0">Same trade on every account: ${usd(R.combined_risk_usd)} at risk in total.</p>` }

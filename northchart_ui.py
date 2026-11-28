@@ -197,15 +197,15 @@ ICONS = {
     "theme": '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
 }
 
-RAIL = [("/today", "Today", "today"), ("/", "Desk", "home"), ("/journal", "Journal", "journal"),
+RAIL = [("/", "Desk", "home"), ("/today", "Today", "today"), ("/journal", "Journal", "journal"),
         ("/playbook", "Playbook", "playbook"), ("/screener", "Screener", "screener"), ("/advisor", "Advisor", "advisor"),
         ("/#agents", "Agents", "agents")]
-TABS = [("/today", "Today", "today"), ("/", "Desk", "home"), ("/journal", "Journal", "journal"),
+TABS = [("/", "Desk", "home"), ("/today", "Today", "today"), ("/journal", "Journal", "journal"),
         ("/playbook", "Playbook", "playbook")]
 
 SHELL_JS = r"""<script>(function(){
 document.body.classList.add('nc-shell');
-var PAGES=[['Today','/today','Readiness, accounts and the best setup'],['Desk','/','Chart and the trade plan'],
+var PAGES=[['Desk','/','Chart and the trade plan'],['Today','/today','Readiness, accounts and the best setup'],
 ['Journal','/journal','Every trade, review queue'],['Playbook','/playbook','Risk room, edge lab, pass odds'],
 ['Screener','/screener','Stocks, ETFs, gold and crypto ranked'],['Advisor','/advisor','Briefs, alerts and proposals to approve'],['Agents','/#agents','Ask the specialist team'],
 ['Account','/account','Profile, brokers, security'],['Plans','/pricing','Free, Plus and Pro']];
@@ -259,7 +259,7 @@ def nav(page: str) -> str:
     tabs = "".join(item(h, l, k) for h, l, k in TABS)
     return (
         '<nav class="nc-rail" aria-label="Main">'
-        '<a class="nc-mark" href="/today" aria-label="Northcharts, Today">' + MARK + '</a>' + rail +
+        '<a class="nc-mark" href="/" aria-label="Northcharts, the Desk">' + MARK + '</a>' + rail +
         '<span class="nc-sp"></span>'
         f'<button type="button" class="nc-ri" onclick="ncPalette()" title="Search (Ctrl+K)">{ICONS["search"]}<span>Search</span></button>'
         f'<button type="button" class="nc-ri" id="nc-theme" onclick="ncToggleTheme()">{ICONS["theme"]}<span>Theme</span></button>'

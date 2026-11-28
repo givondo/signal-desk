@@ -118,7 +118,7 @@ function show(el,text,ok){ el.innerHTML=String(text).replace(/[&<>"']/g,c=>({"&"
   .replace(/(?:at )?(\\/billing(?:\\?plan=\\w+)?)/,'<a href="$1" style="color:inherit;font-weight:700">on the Plan page</a>');
   el.className="msg "+(ok?"ok":"err") }
 function nextUrl(){ const n=new URLSearchParams(location.search).get("next")||"/";
-  return n.startsWith("/")&&!n.startsWith("//")?n:"/" }
+  return n.startsWith("/")&&!n.startsWith("//")&&n.indexOf("\\\\")<0&&!/[\\u0000-\\u001f]/.test(n)?n:"/" }
 function wire(formId,fn){ const f=$(formId); f.addEventListener("submit",async e=>{ e.preventDefault();
   const b=f.querySelector("button[type=submit]"); b.disabled=true;
   try{ await fn(Object.fromEntries(new FormData(f))) }catch(err){ show($("msg"),err.message) } finally{ b.disabled=false } }) }

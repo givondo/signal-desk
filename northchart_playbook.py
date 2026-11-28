@@ -35,7 +35,7 @@ import urllib.request
 FIRMS = {
     "FundingPips": {"programme": "2 Step Pro", "daily_pct": 3.0, "max_pct": 6.0, "targets": [6.0, 6.0],
                     "daily_basis": "max_balance_equity", "payout": "Weekly, 80%", "min_days": 0,
-                    "note": "Tightest limits of the five. Swing add-on needed to hold overnight."},
+                    "note": "Tightest daily limit on this list. Swing add-on needed to hold overnight."},
     "FTMO": {"programme": "2-Step, Swing", "daily_pct": 5.0, "max_pct": 10.0, "targets": [10.0, 5.0],
              "daily_basis": "balance", "payout": "From day 14, then every 14 days, 80%", "min_days": 4,
              "note": "Daily limit resets from the midnight (CET) balance. Fee refunded with the first payout."},
@@ -163,22 +163,62 @@ def risk_room(accounts: list, risk_pct: float = PLAN_RISK_PCT) -> dict:
     }
 
 
-class Store:
-    """Accounts on disk, per user. A missing or broken file falls back to the five-account plan."""
+SIZES = [5000, 10000, 25000, 50000, 100000, 200000]
+MAX_ACCOUNTS = 20
 
-    def __init__(self, path: str):
+
+class Store:
+    """Accounts on disk, per user. Before the first save the owner sees the five-account plan and
+    everyone else starts with no accounts."""
+
+    def __init__(self, path: str, defaults=None):
         self.path = path
+        self.defaults = DEFAULT_ACCOUNTS if defaults is None else defaults
         self.lock = threading.Lock()
 
     def load(self) -> list:
         try:
             with open(self.path, encoding="utf-8") as f:
                 data = json.load(f)
-            if isinstance(data, list) and data:
+            if isinstance(data, list):
                 return data
         except (OSError, ValueError):
             pass
-        return [dict(a) for a in DEFAULT_ACCOUNTS]
+        return [dict(a) for a in self.defaults]
+
+    def add(self, firm: str, size, name: str = "") -> list:
+        if firm not in FIRMS:
+            raise ValueError("choose one of " + ", ".join(FIRMS))
+        try:
+            size = int(float(size))
+        except (TypeError, ValueError):
+            raise ValueError("size must be a number")
+        if size not in SIZES:
+            raise ValueError("size must be one of " + ", ".join(f"{s // 1000}K" for s in SIZES))
+        with self.lock:
+            accts = self.load()
+            if len(accts) >= MAX_ACCOUNTS:
+                raise ValueError(f"at most {MAX_ACCOUNTS} accounts")
+            n = sum(1 for a in accts if a.get("firm") == firm) + 1
+            ids = {a.get("id") for a in accts}
+            i, aid = 1, ""
+            while not aid or aid in ids:
+                aid = "".join(w[0] for w in firm.split()).upper() + str(i)
+                i += 1
+            name = (str(name or "").strip()[:40]) or (firm if n == 1 else f"{firm} {n}")
+            accts.append({"id": aid, "name": name, "firm": firm, "size": size, "role": "Added by you",
+                          "phase": "Planned", "balance": size, "equity": size, "day_start": size})
+            self._save(accts)
+            return accts
+
+    def remove(self, acct_id: str) -> list:
+        with self.lock:
+            accts = self.load()
+            left = [a for a in accts if a.get("id") != acct_id]
+            if len(left) == len(accts):
+                raise ValueError("unknown account")
+            self._save(left)
+            return left
 
     def update(self, acct_id: str, fields: dict) -> list:
         allowed = {"balance", "equity", "day_start", "phase", "size"}
@@ -199,12 +239,15 @@ class Store:
                     if n is None or n < 0 or n > 10_000_000:
                         raise ValueError(f"{k} must be a number")
                     hit[k] = round(n, 2)
-            os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
-            tmp = self.path + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(accts, f, indent=1)
-            os.replace(tmp, self.path)
+            self._save(accts)
             return accts
+
+    def _save(self, accts):
+        os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
+        tmp = self.path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(accts, f, indent=1)
+        os.replace(tmp, self.path)
 
 
 # ------------------------------------------------------------------ edge lab
