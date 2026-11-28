@@ -777,7 +777,7 @@ class Advisor:
                 cur = f"{s.get('direction')}:{s.get('grade')}"
                 prev = ws.get(wid)
                 ws[wid] = cur
-                if prev and prev.split(":")[0] != cur.split(":")[0]:
+                if prev and prev.split(":")[0] != cur.split(":")[0] and s.get("mode") != "CLOSED":
                     self.deliver("alert", f"{s['sym']} call changed to {side_word(s.get('direction'))}",
                                  f"Was {side_word(prev.split(':')[0])}. Now {side_word(s.get('direction'))}, grade "
                                  f"{s.get('grade')}, confidence {s.get('confidence')}.", {"watch": wid, "sym": s["sym"]})
