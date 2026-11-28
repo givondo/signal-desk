@@ -2367,6 +2367,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def _identify(self):
         acc = accounts_service()
+        if os.environ.get("NORTHCHART_LOCAL") == "1":          # local desktop mode: no sign-in
+            own = acc.owner()
+            if own:
+                return own, "basic"
+            return {"uid": "owner", "email": "", "name": "", "role": "owner", "verified": True}, "open"
         tok = self._cookie("nc_s")
         if tok:
             u = acc.session_user(tok)
@@ -3271,6 +3276,14 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", "/journal")
             self.send_header("Content-Length", "0")
             self.end_headers()
+        elif parsed.path in ("/screener", "/screener/"):
+            import northchart_screener
+            import northchart_ui
+            self._send(northchart_ui.inject(northchart_screener.PAGE.encode("utf-8"), "screener"),
+                       "text/html; charset=utf-8")
+        elif parsed.path == "/api/screener":
+            import northchart_screener
+            self._send(json.dumps(northchart_screener.cached_screen()).encode(), "application/json")
         elif parsed.path in ("/journal", "/journal/"):
             try:
                 with open(JOURNAL_FILE, "rb") as f:
@@ -3304,7 +3317,7 @@ def main():
     try:
         # 0.0.0.0 so the dashboard is reachable over Tailscale / LAN.
         # The Windows Firewall rule limits inbound to the Tailscale range.
-        srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+        srv = ThreadingHTTPServer(("127.0.0.1" if os.environ.get("NORTHCHART_LOCAL") == "1" else "0.0.0.0", PORT), Handler)
     except OSError as e:
         print(f"FATAL: cannot bind 0.0.0.0:{PORT} — {e}", file=sys.stderr)
         sys.exit(1)

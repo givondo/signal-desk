@@ -40,6 +40,7 @@ def manifest() -> bytes:
         "shortcuts": [
             {"name": "Agent desk", "url": "/?source=desktop#agents"},
             {"name": "Journal", "url": "/journal"},
+            {"name": "Screener", "url": "/screener"},
         ],
     }).encode()
 

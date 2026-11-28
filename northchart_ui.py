@@ -21,46 +21,44 @@ FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
 
 # Same values as dashboard.html :root and html[data-theme="dark"].
 CSS = """
-:root{--bg:#ffffff;--p1:#ffffff;--p2:#F9FAFB;--p3:#F3F4F6;--bd:#E5E7EB;--bd2:#D1D5DB;--tx:#111827;--dim:#6B7280;--dim2:#9CA3AF;
+:root{--bg:#f4f5f7;--p1:#ffffff;--p2:#F9FAFB;--p3:#F3F4F6;--bd:#E5E7EB;--bd2:#D1D5DB;--tx:#111827;--dim:#6B7280;--dim2:#9CA3AF;
 --g:#0d9b6e;--r:#d04438;--a:#b8860b;--gold:#c9a227;--b:#2563eb;
 --gt:rgba(13,155,110,.12);--rt:rgba(208,68,56,.12);--at:rgba(184,134,11,.14);--bt:rgba(37,99,235,.12);
 --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);--shadow-lg:0 8px 32px rgba(16,24,40,.12);
 --radius:10px;--radius-sm:6px;--header-bg:rgba(255,255,255,.94);
 --nc-font:'DM Sans',system-ui,-apple-system,sans-serif;--nc-mono:'JetBrains Mono',Consolas,monospace}
-html[data-theme="dark"]{--bg:#0b0d10;--p1:#12161d;--p2:#181e28;--p3:#222a36;--bd:rgba(255,255,255,.08);--bd2:rgba(255,255,255,.14);
---tx:#f0f2f5;--dim:#98a2b3;--dim2:#667085;--g:#34d399;--r:#f87171;--a:#fbbf24;--gold:#e4c04a;--b:#60a5fa;
---gt:rgba(52,211,153,.14);--rt:rgba(248,113,113,.14);--at:rgba(251,191,36,.16);--bt:rgba(96,165,250,.14);
---shadow:0 1px 2px rgba(0,0,0,.25),0 4px 20px rgba(0,0,0,.35);--shadow-lg:0 12px 40px rgba(0,0,0,.5);--header-bg:rgba(18,22,29,.92)}
+html[data-theme="dark"]{--bg:#090b0f;--p1:#10141a;--p2:#161b23;--p3:#1e2530;--bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.12);
+--tx:#eef1f5;--dim:#8d97a7;--dim2:#5f6878;--g:#2fd38f;--r:#ff6b6b;--a:#f5b942;--gold:#e4c04a;--b:#5aa2ff;
+--gt:rgba(47,211,143,.13);--rt:rgba(255,107,107,.13);--at:rgba(245,185,66,.14);--bt:rgba(90,162,255,.14);
+--shadow:0 1px 2px rgba(0,0,0,.25),0 4px 20px rgba(0,0,0,.35);--shadow-lg:0 12px 40px rgba(0,0,0,.5);--header-bg:rgba(9,11,15,.82)}
 /* older page variables, mapped onto the shared tokens (tracker and router) */
 :root,html[data-theme="dark"]{--font:var(--nc-font);--mono:var(--nc-mono);
 --card:var(--p1);--soft:var(--p2);--soft2:var(--p3);--line:var(--bd);--line2:var(--bd2);--ink:var(--tx);--ink2:var(--tx);
 --mute:var(--dim);--mute2:var(--dim2);--brand:var(--b);--brand2:var(--bt);--good:var(--g);--goodbg:var(--gt);
 --warn:var(--a);--warnbg:var(--at);--bad:var(--r);--badbg:var(--rt);--info:var(--b);--infobg:var(--bt)}
 html{background:var(--bg)}
+body{margin:0}
 body{background:var(--bg)!important;color:var(--tx)!important;font-family:var(--nc-font)!important;font-size:13.5px}
 .mono,.num,td.n{font-family:var(--nc-mono);font-variant-numeric:tabular-nums}
 ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:99px}
 :focus-visible{outline:2px solid var(--b);outline-offset:2px}
 
 /* app bar, same as the home page */
-.nc-head{position:sticky;top:0;z-index:40;background:var(--header-bg);backdrop-filter:blur(12px) saturate(1.2);
-border-bottom:1px solid var(--bd)}
-.nc-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;flex-wrap:wrap;max-width:1920px;margin:0 auto}
-.nc-brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:var(--tx)}
-.nc-mark{width:36px;height:36px;border-radius:8px;background:#0b0d10;display:flex;align-items:center;justify-content:center;
-font:800 13px var(--nc-mono);color:var(--gold);flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(201,162,39,.35)}
-.nc-name{font-size:15px;font-weight:800;letter-spacing:.6px;line-height:1.1}
-.nc-sub{font-size:10px;color:var(--dim);letter-spacing:.3px;margin-top:1px}
-.nc-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
-.nc-pill{font:500 11px var(--nc-font);color:var(--dim);padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--bd);
-background:var(--p2);cursor:pointer;transition:all .15s;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
-.nc-pill:hover{color:var(--tx);border-color:var(--bd2)}
-.nc-pill.on{color:var(--tx);border-color:var(--bd2);background:var(--p3);font-weight:600}
-.nc-icon{background:var(--p2);border:1px solid var(--bd2);color:var(--dim);width:36px;height:36px;border-radius:var(--radius-sm);
-cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px}
-.nc-icon:hover{color:var(--tx);background:var(--p3)}
-.nc-sec{display:flex;align-items:center;gap:6px;padding:8px 14px;border-top:1px solid var(--bd);overflow-x:auto;scrollbar-width:thin}
-@media(max-width:700px){.nc-bar{padding:8px 10px}.nc-sub{display:none}}
+.nc-head{position:sticky;top:0;z-index:40;background:var(--header-bg);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-bottom:1px solid var(--bd)}
+.nc-bar{display:flex;align-items:center;gap:20px;height:56px;padding:0 20px}
+.nc-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--tx);text-decoration:none;letter-spacing:-.01em}
+.nc-mark{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;color:#0b0d10;background:linear-gradient(140deg,#f3d774,#c9a227)}
+.nc-nav{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--p2);border:1px solid var(--bd)}
+.nc-nav a{color:var(--dim);font:600 13px var(--nc-font);padding:6px 14px;border-radius:7px;text-decoration:none}
+.nc-nav a:hover{color:var(--tx)}
+.nc-nav a.on{background:var(--p1);color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.nc-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+.nc-icon{width:32px;height:32px;border-radius:8px;border:1px solid var(--bd);background:var(--p1);color:var(--dim);cursor:pointer;font-size:14px}
+.nc-icon:hover{color:var(--tx);border-color:var(--bd2)}
+.nc-pill{font:600 12.5px var(--nc-font);color:var(--tx);padding:7px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--p1);cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.nc-pill:hover{border-color:var(--bd2);background:var(--p2)}
+.nc-sec{display:flex;align-items:center;gap:6px;padding:8px 20px;border-top:1px solid var(--bd);overflow-x:auto;scrollbar-width:thin}
+@media(max-width:700px){.nc-bar{padding:0 12px;gap:10px}.nc-nav a{padding:6px 9px}}
 
 /* shared components so older page markup matches the home page */
 .btn{font-family:var(--nc-font)!important;background:var(--p2)!important;color:var(--tx)!important;border:1px solid var(--bd2)!important;
@@ -76,22 +74,23 @@ table{color:var(--tx)}th{color:var(--dim)}
 h1{font-weight:800;letter-spacing:-.2px}
 """
 
-THEME_BOOT = """<script>(function(){try{var t=localStorage.getItem('sd-theme-v2')==='dark'?'dark':'light';
+THEME_BOOT = """<script>(function(){try{var t=localStorage.getItem('sd-theme-v2')==='light'?'light':'dark';
 document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>"""
 
 THEME_SWITCH = """<script>(function(){
 function cur(){return document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light'}
 function paint(){var b=document.getElementById('nc-theme');if(b){var d=cur()==='dark';b.textContent=d?'\\u2600':'\\u263E';
 b.title=d?'Light mode':'Dark mode';b.setAttribute('aria-label',b.title)}
-var m=document.querySelector('meta[name=theme-color]');if(m)m.content=cur()==='dark'?'#0b0d10':'#ffffff'}
+var m=document.querySelector('meta[name=theme-color]');if(m)m.content=cur()==='dark'?'#090b0f':'#f4f5f7'}
 window.ncToggleTheme=function(){var t=cur()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',t);
 try{localStorage.setItem('sd-theme-v2',t)}catch(e){}paint();window.dispatchEvent(new CustomEvent('nc-theme',{detail:t}))};
 window.addEventListener('storage',function(e){if(e.key==='sd-theme-v2'){document.documentElement.setAttribute('data-theme',
-e.newValue==='dark'?'dark':'light');paint()}});
+e.newValue==='light'?'light':'dark');paint()}});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',paint);else paint();})();</script>"""
 
 PAGES = {
     "journal": ("Journal", "Every trade you take, journalled automatically"),
+    "screener": ("Screener", "Rule-based ranking of US stocks, ETFs, gold and crypto"),
     "account": ("Account", "Settings"),
     "billing": ("Plan", "Plans, payments and receipts"),
 }
@@ -106,19 +105,14 @@ def head() -> str:
 
 
 def nav(page: str) -> str:
-    title, sub = PAGES.get(page, ("", ""))
-    links = [("/", "Desk", "home"), ("/journal", "Journal", "journal"), ("/#agents", "Agents", "agents"),
-             ("/billing", "Plan", "billing"), ("/account", "Account", "account")]
-    current = ' aria-current="page"'
-    pills = "".join(
-        f'<a class="nc-pill{" on" if key == page else ""}" href="{href}"'
-        f'{current if key == page else ""}>{html.escape(label)}</a>'
-        for href, label, key in links)
+    links = [("/", "Desk", "home"), ("/screener", "Screener", "screener"), ("/journal", "Journal", "journal"),
+             ("/#agents", "Agents", "agents")]
+    cur = ' class="on" aria-current="page"'
+    pills = "".join(f'<a href="{href}"{cur if key == page else ""}>{html.escape(label)}</a>' for href, label, key in links)
     return (f'<header class="nc-head"><div class="nc-bar">'
-            f'<a class="nc-brand" href="/" aria-label="Northcharts home"><div class="nc-mark" aria-hidden="true">N</div>'
-            f'<div><div class="nc-name">Northcharts</div><div class="nc-sub">{html.escape(title)} · {html.escape(sub)}</div></div></a>'
-            f'<nav class="nc-actions" aria-label="Main">{pills}'
-            f'<button type="button" class="nc-icon" id="nc-theme" onclick="ncToggleTheme()">☾</button></nav>'
+            f'<a class="nc-brand" href="/" aria-label="Northcharts home"><span class="nc-mark" aria-hidden="true">N</span>Northcharts</a>'
+            f'<nav class="nc-nav" aria-label="Main">{pills}</nav>'
+            f'<div class="nc-actions"><button type="button" class="nc-icon" id="nc-theme" onclick="ncToggleTheme()">☾</button></div>'
             f'</div></header>' + THEME_SWITCH)
 
 
