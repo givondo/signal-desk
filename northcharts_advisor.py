@@ -450,7 +450,8 @@ def rules_brief(kind, facts, proposals):
                    f"{side_word(reg.get('favoured'))}." + (" Half size: volatility is high." if (reg.get('vol_mult') or 1) < 1 else ""))
     if gold:
         out.append(f"Gold desk call: {side_word(gold.get('direction'))} at {fmt(gold.get('price'))}, "
-                   f"grade {gold.get('grade')}. {(gold.get('desk_action') or {}).get('detail', '')}".strip())
+                   + (f"grade {gold.get('grade')}. " if gold.get('grade') in GRADES else "")
+                   + f"{(gold.get('desk_action') or {}).get('detail', '')}".strip())
     if live:
         out.append("Best setups: " + "; ".join(f"{s['sym']} {side_word(s['direction'])} ({s.get('grade')})"
                                               for s in live[:5]) + ".")
