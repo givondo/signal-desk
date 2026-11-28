@@ -84,7 +84,7 @@ svg text{font-family:var(--nc-font);fill:var(--dim);font-size:10.5px}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const usd=(v,d=0)=>v==null?'n/a':'$'+Number(v).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
-const pct=(v,d=1)=>v==null?'n/a':(100*v).toFixed(d)+'%';
+const pct=(v,d=1)=>v==null?'n/a':(v>0.995&&v<1&&d===0)?'>99%':(v>0&&v<0.005&&d===0)?'<1%':(100*v).toFixed(d)+'%';
 const n2=(v,d=2)=>v==null?'n/a':Number(v).toFixed(d);
 const tone=m=>m>=1?'g':m>=0.5?'a':m>0?'a':'r';
 const kpi=(l,v,s,cls='')=>`<div class="pb-kpi"><div class="l">${esc(l)}</div><div class="v ${cls}">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
@@ -132,7 +132,7 @@ function edgeLab(){
   kpi('Profit factor',n2(E.profit_factor),`SQN ${n2(E.sqn)}`)+
   kpi('Kelly',E.kelly==null?'n/a':pct(E.kelly),E.kelly_quarter_pct!=null?`Quarter Kelly ${n2(E.kelly_quarter_pct,2)}% · you risk 0.25%`:'')+
   kpi('Progress to validation',`${E.n}/${E.gate}`,`Plan: judge at ${E.min_trades}, buy at ${E.gate}`)
- ):kpi('Closed trades','0','Journal trades appear here automatically');
+ ):kpi('Closed trades','0','Journal trades appear here automatically')+(D.plan_edge?kpi('Plan: win rate',pct(D.plan_edge.win_rate),'Assumed until real trades')+kpi('Plan: expectancy',`${n2(D.plan_edge.expectancy_r,2)}R`,`Payoff ${n2(D.plan_edge.payoff)} · Kelly ${pct(D.plan_edge.kelly)}`)+kpi('Plan: chance the edge is real',pct(D.plan_edge.p_edge_positive,0),'If 100 trades matched the plan'):'');
  const de=D.desk_edge;
  $('desk-edge').innerHTML=de?`<p class="pb-note">The desk's own paper record (${de.n} trades): win rate ${pct(de.win_rate)}, expectancy ${n2(de.expectancy_r,3)}R, chance the edge is real ${pct(de.p_edge_positive,0)}. The pass odds use it until your journal has ${E.min_trades} trades.</p>`:'';
 }
@@ -145,7 +145,7 @@ function odds(){
  const lines=P.map(p=>{const last=p[p.length-1],c=last>=tgt?'var(--g)':last<=-mx+0.001||p.some(v=>v<=-mx)?'var(--r)':'var(--dim2)';
   return `<polyline fill="none" stroke="${c}" stroke-opacity=".35" stroke-width="1.2" points="${p.map((v,i)=>x(i).toFixed(1)+','+y(Math.max(-mx,Math.min(tgt,v))).toFixed(1)).join(' ')}"/>`}).join('');
  $('odds-chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Simulated FundingPips phase 1 paths">
-  <line x1="${pad}" x2="${W-8}" y1="${y(tgt)}" y2="${y(tgt)}" stroke="var(--g)" stroke-dasharray="4 3"/><text x="${pad}" y="${y(tgt)-4}">Target +6%</text>
+  <line x1="${pad}" x2="${W-8}" y1="${y(tgt)}" y2="${y(tgt)}" stroke="var(--g)" stroke-dasharray="4 3"/><text x="${pad}" y="${y(tgt)+13}">Target +6%</text>
   <line x1="${pad}" x2="${W-8}" y1="${y(0)}" y2="${y(0)}" stroke="var(--bd2)"/><text x="2" y="${y(0)+3}">0%</text>
   <line x1="${pad}" x2="${W-8}" y1="${y(-mx)}" y2="${y(-mx)}" stroke="var(--r)" stroke-dasharray="4 3"/><text x="${pad}" y="${y(-mx)-4}">Maximum loss −6%</text>
   ${lines}<text x="${W-150}" y="${H-4}">trades →</text></svg>

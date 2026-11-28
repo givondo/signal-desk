@@ -508,4 +508,5 @@ def payload(accounts: list, rs: list, rs_source: str, closes: list | None, risk_
     reg = regime(closes or [])
     return {"risk_room": room, "edge": lab, "edge_sample": src, "pass_odds": odds,
             "pass_table": pass_table(sample, risk_pct), "regime": reg, "principles": PRINCIPLES,
+            "plan_edge": edge_stats(plan_rs()),
             "firms": FIRMS, "phases": PHASES, "asof": int(time.time())}
