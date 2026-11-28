@@ -204,8 +204,97 @@ class Api(Base):
         ps = na.install_ps("8899")
         self.assertIn("Startup", ps)
         self.assertIn("Northcharts Advisor.lnk", ps)
-        self.assertIn("/advisor", ps)
+        self.assertIn("--app=http://localhost:$app/", ps)        # opens the standalone app
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Conversation(Base):
+    def test_commands_and_answers(self):
+        a = self.advisor(datetime(2026, 11, 30, 15, 0))
+        a.answer = lambda text: ("Short gold on a pullback to 3,660.", "rules")
+        r = a.handle_message("watch gold above 3700", "app")
+        self.assertIn("Watching XAUUSD above 3700", r["body"])
+        self.assertTrue(any(w.get("sym") == "XAUUSD" and w.get("level") == 3700 for w in na.load_config()["watches"]))
+        r = a.handle_message("remember that FTMO is in phase 2", "telegram")
+        self.assertIn("FTMO is in phase 2", na.load_config()["memory"]["notes"])
+        r = a.handle_message("can I trade gold today?", "app")
+        self.assertEqual(r["body"], "Short gold on a pullback to 3,660.")
+        kinds = [i["kind"] for i in reversed(na.inbox())]
+        self.assertEqual(kinds, ["you", "reply", "you", "reply", "you", "reply"])
+        self.assertTrue(all(i["read"] for i in na.inbox()))
+        a.handle_message("brief me", "app")             # a manual brief keeps the scheduled slot
+        self.assertTrue(any(i["kind"] == "brief" for i in na.inbox()))
+        self.assertNotIn("newyork", na.load_state().get("last_runs", {}))
+
+    def test_symbol_detection(self):
+        a = self.advisor()
+        syms = ["XAUUSD", "BTCUSD", "EURUSD"]
+        self.assertEqual(a.symbol_in("what about bitcoin?", syms), "BTCUSD")
+        self.assertEqual(a.symbol_in("EUR/USD view", syms), "EURUSD")
+        self.assertIsNone(a.symbol_in("hello", syms))
+
+    def test_rules_answer_without_claude(self):
+        a = self.advisor()
+        na.desk_agent_answer = lambda desk, q, sym: ""      # desk agent unreachable
+        text, by = a.answer("can I trade today?")
+        self.assertEqual(by, "rules")
+        self.assertIn("Gold regime", text)
+
+
+class AppServer(Base):
+    def test_app_pages_pairing_and_chat(self):
+        import http.client
+        import northcharts_advisor_app as app
+        adv = self.advisor()
+        srv = app.serve(adv, "127.0.0.1", 0)
+        port = srv.server_address[1]
+        try:
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            c.request("GET", "/")
+            r = c.getresponse()
+            html = r.read().decode()
+            self.assertEqual(r.status, 200)
+            self.assertIn("Message your Advisor", html)
+            c.request("GET", "/manifest.webmanifest")
+            m = json.loads(c.getresponse().read())
+            self.assertEqual(m["name"], "Northcharts Advisor")
+            c.request("POST", "/api/chat", body=json.dumps({"text": "status"}), headers={"Content-Type": "application/json"})
+            self.assertTrue(json.loads(c.getresponse().read())["ok"])
+            text, src = app.CHAT.get(timeout=2)
+            self.assertEqual((text, src), ("status", "app"))
+            c.request("GET", "/api/thread?since=0")
+            d = json.loads(c.getresponse().read())
+            self.assertIn("context", d)
+            # phone pairing: wrong PIN refused, right PIN gives a cookie
+            c.request("POST", "/api/phone", body=json.dumps({"on": True}), headers={"Content-Type": "application/json"})
+            pin = json.loads(c.getresponse().read())["pin"]
+            self.assertEqual(len(pin), 6)
+            c.request("POST", "/api/pair", body=json.dumps({"pin": "000000" if pin != "000000" else "111111"}),
+                      headers={"Content-Type": "application/json"})
+            self.assertEqual(c.getresponse().status, 403)
+            c.request("POST", "/api/pair", body=json.dumps({"pin": pin}), headers={"Content-Type": "application/json"})
+            r = c.getresponse()
+            r.read()
+            self.assertIn("nc_adv=", r.getheader("Set-Cookie"))
+            c.close()
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_remote_needs_pairing(self):
+        import northcharts_advisor_app as app
+
+        class Fake(app.Handler):
+            def __init__(self):
+                self.client_address = ("192.168.1.20", 5000)
+                self.headers = {}
+        h = Fake()
+        self.assertFalse(h._paired())
+        sec = na.load_secrets()
+        sec["pair_tokens"] = ["tok123"]
+        na.save_secrets(sec)
+        h.headers = {"Cookie": "nc_adv=tok123"}
+        self.assertTrue(h._paired())

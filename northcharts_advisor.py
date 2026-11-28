@@ -90,6 +90,8 @@ DEFAULT_CONFIG = {
     "channels": {"windows": True, "telegram": {"on": False, "chat_id": ""},
                  "email": {"on": False, "address": "", "briefs_only": True}},
     "brain": {"use_claude": True, "claude_path": ""},
+    "phone": {"on": False, "pin": ""},
+    "app_port": 8897,
 }
 
 
@@ -461,6 +463,8 @@ def rules_brief(kind, facts, proposals):
         out.append(f"{len(proposals)} proposal{'s' if len(proposals) > 1 else ''} below for your approval.")
     if rr.get("combined_risk_usd") is not None:
         out.append(f"Risk per idea across the accounts: ${fmt(rr['combined_risk_usd'], 0)}.")
+    if kind == "chat":
+        out = [x for x in out if not x.startswith("Research only")]
     if kind in ("evening", "weekly"):
         tr = facts.get("trades") or []
         rs = [t["r"] for t in tr if isinstance(t.get("r"), (int, float))]
@@ -591,6 +595,13 @@ def register_app_id(icon_path=""):
         return False
 
 
+def telegram_call(token, method, params, timeout=20):
+    data = urllib.parse.urlencode({k: (json.dumps(v) if isinstance(v, (dict, list)) else v)
+                                   for k, v in params.items()}).encode()
+    with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/{method}", data, timeout=timeout) as r:
+        return json.loads(r.read().decode())
+
+
 def telegram_send(token, chat_id, text):
     data = urllib.parse.urlencode({"chat_id": chat_id, "text": text[:4000],
                                    "disable_web_page_preview": "true"}).encode()
@@ -634,6 +645,31 @@ def gmail_draft(address, app_password, subject, body):
             pass
 
 
+def desk_agent_answer(desk, question, sym):
+    """Ask the desk's specialist team (rules engine, or Claude if the desk has an API key)."""
+    try:
+        req = urllib.request.Request(desk.base + "/api/agent/stream", method="POST",
+                                     data=json.dumps({"question": question, "symbol": sym}).encode(),
+                                     headers={"Content-Type": "application/json"})
+        parts = []
+        with urllib.request.urlopen(req, timeout=150) as r:
+            for raw in r:
+                line = raw.decode("utf-8", "replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                try:
+                    ev = json.loads(line[5:])
+                except Exception:
+                    continue
+                if ev.get("type") == "text":
+                    parts.append(ev.get("delta", ""))
+                elif ev.get("type") == "done":
+                    break
+        return "".join(parts).strip()
+    except Exception:
+        return ""
+
+
 # ------------------------------------------------------------------ the service
 class Advisor:
     def __init__(self, desk=None, clock=None):
@@ -647,6 +683,8 @@ class Advisor:
         self.state.setdefault("recent", {})
         self.state.setdefault("done_cmds", [])
         self.state.setdefault("armed", {})
+        self.thinking = 0
+        self.save_lock = threading.Lock()
 
     # -- delivery
     def deliver(self, kind, title, body, data=None, routine=None, push=True, expires=None, email=False):
@@ -662,7 +700,12 @@ class Advisor:
         tok = load_secrets().get("telegram_token")
         if push and tg.get("on") and tg.get("chat_id") and tok:
             try:
-                telegram_send(tok, tg["chat_id"], f"{item['title']}\n\n{item['body']}")
+                params = {"chat_id": tg["chat_id"], "text": f"{item['title']}\n\n{item['body']}"[:4000]}
+                if kind == "proposal":
+                    params["reply_markup"] = {"inline_keyboard": [[
+                        {"text": "Approve and watch", "callback_data": "ap:" + item["id"]},
+                        {"text": "Dismiss", "callback_data": "dm:" + item["id"]}]]}
+                telegram_call(tok, "sendMessage", params)
             except Exception as e:
                 self._log("telegram", str(e))
         em = ch.get("email") or {}
@@ -680,7 +723,7 @@ class Advisor:
         del errs[:-20]
 
     # -- routines
-    def run_routine(self, key):
+    def run_routine(self, key, manual=False):
         facts = gather(self.desk, key)
         recent = {k for k, t in self.state["recent"].items() if time.time() - t < 6 * 3600}
         props = make_proposals(facts, self.cfg, recent) if key in ("morning", "london", "newyork") else []
@@ -692,7 +735,8 @@ class Advisor:
             self.state["recent"][p["key"]] = time.time()
             self.deliver("proposal", f"Proposal: {side_word(p['direction'])} {p['sym']} ({p['grade']})",
                          proposal_text(p), p, routine=key, expires=time.time() + valid)
-        self.state["last_runs"][key] = self.clock().strftime("%Y-%m-%d %H:%M")
+        if not manual:
+            self.state["last_runs"][key] = self.clock().strftime("%Y-%m-%d %H:%M")
 
     # -- watches
     def check_watches(self):
@@ -797,6 +841,113 @@ class Advisor:
                              f"target {fmt(p['tp2'], p['dp'])}. Place it by hand if it still looks right.",
                              {"proposal": iid})
 
+    # -- conversation
+    ALIASES = {"gold": "XAUUSD", "xau": "XAUUSD", "silver": "XAGUSD", "bitcoin": "BTCUSD", "btc": "BTCUSD",
+               "ether": "ETHUSD", "ethereum": "ETHUSD", "eth": "ETHUSD", "solana": "SOLUSD", "sol": "SOLUSD",
+               "xrp": "XRPUSD", "euro": "EURUSD", "eur": "EURUSD", "pound": "GBPUSD", "cable": "GBPUSD",
+               "gbp": "GBPUSD", "yen": "USDJPY", "jpy": "USDJPY", "aussie": "AUDUSD", "kiwi": "NZDUSD",
+               "loonie": "USDCAD", "cad": "USDCAD"}
+
+    def symbol_in(self, text, syms):
+        t = text.upper()
+        for s in sorted(syms, key=len, reverse=True):
+            if s and s in t.replace("/", ""):
+                return s
+        words = re.findall(r"[a-z]+", text.lower())
+        for w in words:
+            if w in self.ALIASES and self.ALIASES[w] in syms:
+                return self.ALIASES[w]
+        return None
+
+    def thread(self, n=12):
+        items = list(reversed(inbox(80)))[-n:]
+        return [{"who": "David" if i["kind"] == "you" else "Advisor", "kind": i["kind"],
+                 "text": (i["title"] + ": " if i["kind"] not in ("you", "reply") else "") + i["body"][:600]}
+                for i in items]
+
+    def answer(self, text):
+        """Reply to a message, like a head trader would. Returns (text, by)."""
+        roster = self.desk.safe("/api/roster", {}) or {}
+        syms = [s.get("sym") for s in roster.get("symbols") or [] if s.get("sym")]
+        sym = self.symbol_in(text, syms) or "XAUUSD"
+        facts = gather(self.desk, "chat")
+        if sym not in facts["signals"]:
+            sg = self.desk.safe("/api/signal?sym=" + urllib.parse.quote(sym), None)
+            if sg and sg.get("status") == "ok":
+                facts["signals"][sym] = sg
+        facts["focus"] = sym
+        if self.brain.check() == "claude":
+            mem = self.cfg.get("memory", {})
+            prompt = (
+                "You are the Northcharts Advisor, David's personal trading advisor, talking to him like a trusted "
+                "head trader over messages. Answer his latest message directly and briefly (under 150 words unless he "
+                "asks for detail). Lead with the answer or the decision, then the reasons. Use only the facts given; "
+                "never invent prices or news. To size a trade, lots = risk per account in dollars / (stop distance in "
+                "points * per_point). You never place orders: he places them by hand. British English, no em dashes "
+                "or en dashes, no markdown headings.\n\nHIS RULES:\n- " + "\n- ".join(mem.get("rules") or []) +
+                ("\nHIS NOTES:\n" + mem["notes"] if mem.get("notes") else "") +
+                "\n\nRECENT CONVERSATION:\n" + "\n".join(f"{m['who']}: {m['text']}" for m in self.thread()) +
+                "\n\nFACTS:\n" + json.dumps(facts, default=str)[:22000] + "\n\nHIS MESSAGE: " + text)
+            try:
+                return clean(self.brain._run(prompt, timeout=180)), "claude"
+            except Exception as e:
+                self.brain.mode, self.brain.note = "rules", "Claude Code failed on the last reply: " + str(e)[:160]
+        out = desk_agent_answer(self.desk, text, sym)
+        if out:
+            return clean(out), "desk"
+        return rules_brief("chat", facts, []), "rules"
+
+    def handle_message(self, text, source="app"):
+        """A message from you (app or Telegram). Commands first, then a real answer."""
+        text = (text or "").strip()[:2000]
+        if not text:
+            return None
+        you = {"id": uuid.uuid4().hex[:12], "ts": time.time(), "kind": "you", "title": "", "body": text,
+               "data": {"source": source}}
+        _append_jsonl("inbox.jsonl", you)
+        decide(you["id"], "read")
+        low = text.lower().strip(" .!?")
+        m = re.match(r"^(?:/)?watch\s+([a-z/]+)\s+(above|below|over|under)\s+([\d.,]+)$", low)
+        if low in ("/brief", "brief", "brief me", "brief me now", "give me a brief"):
+            h = self.clock().hour
+            key = "morning" if h < 10 else "london" if h < 14 else "newyork" if h < 19 else "evening"
+            self.run_routine(key, manual=True)
+            return None
+        if low in ("/status", "status"):
+            st = status()
+            reply = (f"Running. Brain: {'Claude Code' if self.brain.mode == 'claude' else 'desk rules engine'}. "
+                     + ("Next: " + ", ".join(f"{n['name']} {n['at']}" for n in st.get("next", [])[:3]) + "." if st.get("next") else ""))
+        elif m:
+            sym = self.ALIASES.get(m.group(1), m.group(1).upper().replace("/", ""))
+            side = "price_above" if m.group(2) in ("above", "over") else "price_below"
+            lvl = float(m.group(3).replace(",", ""))
+            cfg = load_config()
+            cfg["watches"].append({"id": "w-" + uuid.uuid4().hex[:6], "type": side, "sym": sym, "level": lvl, "on": True})
+            save_config(cfg)
+            self.cfg = cfg
+            reply = f"Watching {sym} {'above' if side == 'price_above' else 'below'} {lvl:g}. I'll message you when it gets there."
+        elif low.startswith("remember ") or low.startswith("note that "):
+            note = text.split(" ", 1)[1].strip()
+            if note.lower().startswith("that "):
+                note = note[5:]
+            cfg = load_config()
+            cfg["memory"]["notes"] = (cfg["memory"].get("notes", "").rstrip() + "\n" + note).strip()
+            save_config(cfg)
+            self.cfg = cfg
+            reply = "Noted. I'll keep that in mind in every brief and proposal."
+        else:
+            self.thinking = time.time()
+            try:
+                reply, by = self.answer(text)
+            finally:
+                self.thinking = 0
+            item = self.deliver("reply", "", reply, {"by": by, "source": source}, push=False)
+            decide(item["id"], "read")
+            return item
+        item = self.deliver("reply", "", reply, {"by": "rules", "source": source}, push=False)
+        decide(item["id"], "read")
+        return item
+
     # -- commands from the app
     def check_commands(self):
         done = list(self.state["done_cmds"])
@@ -807,10 +958,12 @@ class Advisor:
             self.state["done_cmds"] = done[-200:]
             try:
                 if c["cmd"] == "run" and c.get("routine") in ROUTINES:
-                    self.run_routine(c["routine"])
+                    self.run_routine(c["routine"], manual=True)
                 elif c["cmd"] == "test":
                     self.deliver("note", "Test from the Advisor", "If you can read this here, this channel works.",
                                  email=True)
+                elif c["cmd"] == "chat":
+                    self.handle_message(c.get("text", ""), "app")
                 elif c["cmd"] == "brain":
                     self.brain.check(force=True)
             except Exception as e:
@@ -818,6 +971,10 @@ class Advisor:
             self.save()
 
     def save(self):
+        with self.save_lock:
+            self._save()
+
+    def _save(self):
         self.state["heartbeat"] = time.time()
         self.state["brain"], self.state["brain_note"] = self.brain.mode, self.brain.note
         self.state["version"] = VERSION
@@ -858,7 +1015,7 @@ def install_ps(port=None):
     data = os.environ.get("DATA_DIR", BASE_DIR)
     q = lambda s: str(s).replace("'", "''")
     return f"""$ErrorActionPreference='Stop'
-$base='{q(BASE_DIR)}'; $data='{q(data)}'; $port='{q(port)}'; $pyw='{q(_pythonw())}'
+$base='{q(BASE_DIR)}'; $data='{q(data)}'; $port='{q(port)}'; $pyw='{q(_pythonw())}'; $app='{int(load_config().get("app_port", 8897))}'
 $run=Join-Path $base 'start-northcharts-advisor.cmd'
 @"
 @echo off
@@ -873,8 +1030,8 @@ $open=Join-Path $base 'open-northcharts-advisor.cmd'
 @"
 @echo off
 call "$run"
-powershell -NoProfile -Command "for(`$i=0;`$i -lt 40;`$i++){{ if(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue){{break}}; Start-Sleep -Milliseconds 500 }}"
-start "" "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" --profile-directory=Default --app=http://localhost:$port/advisor
+powershell -NoProfile -Command "for(`$i=0;`$i -lt 60;`$i++){{ if(Get-NetTCPConnection -LocalPort $app -State Listen -ErrorAction SilentlyContinue){{break}}; Start-Sleep -Milliseconds 500 }}"
+start "" "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" --profile-directory=Default --app=http://localhost:$app/
 "@ | Set-Content -Encoding ASCII $open
 $sh=New-Object -ComObject WScript.Shell
 $ico=Join-Path $base 'northcharts.ico'
@@ -949,19 +1106,107 @@ def api(method, name, body=None):
         tok = load_secrets().get("telegram_token")
         if not tok:
             return 200, {"ok": False, "error": "Save your bot token first."}
-        try:
-            found = telegram_find_chat(tok)
-        except Exception as e:
-            return 200, {"ok": False, "error": "Telegram did not answer: " + str(e)[:120]}
+        found = _read_json("telegram.json", {}).get("last_chat")
+        if not found:
+            try:
+                found = telegram_find_chat(tok)
+            except Exception as e:
+                return 200, {"ok": False, "error": "Telegram did not answer: " + str(e)[:120]}
         if not found:
             return 200, {"ok": False, "error": "No message found. Send your bot any message, then try again."}
         cfg = load_config()
         cfg["channels"]["telegram"].update({"chat_id": found["chat_id"], "name": found["name"], "on": True})
         save_config(cfg)
+        try:
+            telegram_send(tok, found["chat_id"], "Linked. I am your Northcharts Advisor. Ask me anything, send /brief, "
+                          "or tap Approve on a proposal. I never place orders.")
+        except Exception:
+            pass
         return 200, {"ok": True, **found}
     if name == "install":
         return 200, install_local()
     return 404, {"ok": False, "error": "not found"}
+
+
+def allow_phones_firewall(port=8897):
+    """Opens the Advisor's port to your own Wi-Fi and Tailscale only. Windows asks you to approve it."""
+    if os.name != "nt":
+        return {"ok": False, "error": "Needs Windows."}
+    rule = (f"Remove-NetFirewallRule -DisplayName 'Northcharts Advisor' -ErrorAction SilentlyContinue; "
+            f"New-NetFirewallRule -DisplayName 'Northcharts Advisor' -Direction Inbound -Protocol TCP "
+            f"-LocalPort {int(port)} -RemoteAddress LocalSubnet,100.64.0.0/10 -Action Allow -Profile Any")
+    import base64
+    enc = base64.b64encode(rule.encode("utf-16-le")).decode()
+    try:
+        subprocess.Popen(["powershell", "-NoProfile", "-Command",
+                          f"Start-Process powershell -Verb RunAs -WindowStyle Hidden "
+                          f"-ArgumentList '-NoProfile','-EncodedCommand','{enc}'"],
+                         creationflags=0x08000000)
+        return {"ok": True}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def telegram_loop(adv):
+    """Two-way Telegram: you text the Advisor like a person, and tap to approve proposals."""
+    tg_state = _read_json("telegram.json", {})
+    offset = tg_state.get("offset", 0)
+    while True:
+        tok = load_secrets().get("telegram_token")
+        if not tok:
+            time.sleep(20)
+            continue
+        try:
+            res = telegram_call(tok, "getUpdates", {"offset": offset, "timeout": 25,
+                                                   "allowed_updates": ["message", "callback_query"]}, timeout=40)
+        except Exception:
+            time.sleep(15)
+            continue
+        for u in res.get("result") or []:
+            offset = u["update_id"] + 1
+            tg = load_config()["channels"]["telegram"]
+            try:
+                if "callback_query" in u:
+                    cq = u["callback_query"]
+                    msg = cq.get("message") or {}
+                    chat = str((msg.get("chat") or {}).get("id", ""))
+                    if not tg.get("chat_id") or chat != str(tg["chat_id"]):
+                        continue
+                    act, _, iid = (cq.get("data") or "").partition(":")
+                    st = {"ap": "approved", "dm": "dismissed"}.get(act)
+                    if st:
+                        decide(iid, st)
+                        telegram_call(tok, "answerCallbackQuery", {"callback_query_id": cq["id"],
+                                      "text": "Approved. I will tell you at the entry." if st == "approved" else "Dismissed"})
+                        telegram_call(tok, "editMessageReplyMarkup", {"chat_id": chat, "message_id": msg.get("message_id"),
+                                      "reply_markup": {"inline_keyboard": [[{"text": "Approved" if st == "approved" else "Dismissed",
+                                                                             "callback_data": "noop:" + iid}]]}})
+                    continue
+                m = u.get("message") or {}
+                chat = m.get("chat") or {}
+                text = (m.get("text") or "").strip()
+                if not chat.get("id") or not text:
+                    continue
+                if not tg.get("chat_id") or str(chat["id"]) != str(tg["chat_id"]):
+                    tg_state["last_chat"] = {"chat_id": str(chat["id"]), "name": chat.get("first_name") or chat.get("title") or ""}
+                    continue
+                if text.startswith("/start"):
+                    telegram_call(tok, "sendMessage", {"chat_id": chat["id"], "text":
+                                  "Hello David. Ask me anything about the markets, send /brief for a brief now, or "
+                                  "\"watch gold above 3700\". I never place orders."})
+                    continue
+                telegram_call(tok, "sendChatAction", {"chat_id": chat["id"], "action": "typing"})
+                item = adv.handle_message(text, "telegram")
+                if item:
+                    telegram_call(tok, "sendMessage", {"chat_id": chat["id"], "text": item["body"][:4000]})
+                elif not tg.get("on"):
+                    telegram_call(tok, "sendMessage", {"chat_id": chat["id"], "text":
+                                  "Done. Switch on Send to Telegram in Settings to get briefs here."})
+            except Exception as e:
+                adv._log("telegram", str(e))
+            finally:
+                tg_state["offset"] = offset
+                _write_json("telegram.json", tg_state)
 
 
 def ensure_desk(desk: Desk):
@@ -983,27 +1228,38 @@ def ensure_desk(desk: Desk):
 
 
 def main():
-    guard = socket.socket()
+    import northcharts_advisor_app as app
+    adv = Advisor()
+    cfg = load_config()
+    port = int(cfg.get("app_port", 8897))
+    host = "0.0.0.0" if cfg["phone"].get("on") else "127.0.0.1"
     try:
-        guard.bind(("127.0.0.1", 8897))                 # one Advisor per computer
+        srv = app.serve(adv, host, port)                # also the one-Advisor-per-computer guard
     except OSError:
         print("The Advisor is already running.")
         return
     register_app_id(os.path.join(BASE_DIR, "northcharts.ico"))
-    adv = Advisor()
     ensure_desk(adv.desk)
     adv.brain.check(force=True)
     first = not os.path.exists(_p("inbox.jsonl"))
     adv.save()
+    threading.Thread(target=app.chat_worker, daemon=True).start()
+    threading.Thread(target=telegram_loop, args=(adv,), daemon=True).start()
     if first:
         adv.deliver("note", "Your Advisor is running",
                     "I run in the background on this computer, even with the app closed. Routines, watches and "
                     "proposals land here. I never place orders: you approve ideas and place them by hand.", push=True)
-    print(f"Northcharts Advisor {VERSION} running. Brain: {adv.brain.mode}.")
+    print(f"Northcharts Advisor {VERSION} on http://localhost:{port}. Brain: {adv.brain.mode}.")
     n = 0
     while True:
         try:
             adv.tick(n)
+            want = "0.0.0.0" if adv.cfg["phone"].get("on") else "127.0.0.1"
+            if want != host:                            # phone access switched on or off
+                srv.shutdown()
+                srv.server_close()
+                host = want
+                srv = app.serve(adv, host, port)
         except Exception as e:
             adv._log("tick", str(e))
         n += 1

@@ -1,0 +1,493 @@
+"""The Northcharts Advisor app: a chat-first app of its own, separate from the desk website.
+
+The Advisor service serves it on port 8897. On this computer it opens in its own window
+(and can be installed as its own app). Phones can use it too, over your Wi-Fi or Tailscale,
+after pairing with a PIN; Telegram is the other way to text it from a phone.
+Standard library only.
+"""
+
+from __future__ import annotations
+
+import hmac
+import ipaddress
+import json
+import os
+import secrets
+import socket
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import northcharts_advisor as na
+
+ADV = None                      # the running Advisor, set by serve()
+_ctx = {"ts": 0, "data": {}}
+_fails = {}
+
+
+def local_ips():
+    ips = set()
+    try:
+        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+            ips.add(ip)
+    except Exception:
+        pass
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ips.add(s.getsockname()[0])
+        s.close()
+    except Exception:
+        pass
+    out = []
+    for ip in sorted(ips):
+        a = ipaddress.ip_address(ip)
+        if a.is_loopback:
+            continue
+        kind = "Tailscale" if a in ipaddress.ip_network("100.64.0.0/10") else "Wi-Fi" if a.is_private else ""
+        if kind:
+            out.append({"ip": ip, "kind": kind})
+    return out
+
+
+def context():
+    """The strip at the top of the app: regime, risk, review queue, next routine."""
+    if time.time() - _ctx["ts"] < 60 and _ctx["data"]:
+        d = dict(_ctx["data"])
+    else:
+        desk = ADV.desk if ADV else na.Desk()
+        pb = desk.safe("/api/playbook", {}, timeout=20) or {}
+        q = (desk.safe("/api/journal/queue", {}, timeout=10) or {}).get("count", 0)
+        reg, rr = pb.get("regime") or {}, pb.get("risk_room") or {}
+        d = {"regime": reg.get("verdict"), "favoured": reg.get("favoured"), "half": (reg.get("vol_mult") or 1) < 1,
+             "risk_usd": rr.get("combined_risk_usd"), "accounts": len(rr.get("accounts") or []),
+             "stopped": bool(rr.get("stopped")), "queue": q, "desk": bool(pb)}
+        _ctx.update(ts=time.time(), data=d)
+    st = na.status()
+    d.update({"next": (st.get("next") or [None])[0], "brain": ADV.brain.mode if ADV else st["brain"],
+              "brain_note": ADV.brain.note if ADV else st["brain_note"], "thinking": bool(ADV and ADV.thinking)})
+    return d
+
+
+def manifest():
+    return json.dumps({
+        "name": "Northcharts Advisor", "short_name": "Advisor",
+        "description": "Your always-on trading advisor: briefs, alerts and sized ideas you approve.",
+        "id": "/advisor-app", "start_url": "/?source=app", "scope": "/", "display": "standalone",
+        "background_color": "#0b0d10", "theme_color": "#0b0d10",
+        "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                  {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                  {"src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
+    }).encode()
+
+
+SW = b"""// Northcharts Advisor: network first; the last copy of the app shows if the PC is unreachable.
+self.addEventListener('install', e => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET' || r.mode !== 'navigate') return;
+  e.respondWith(fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open('advisor-v1').then(x => x.put('/', c)); } return res; })
+    .catch(() => caches.match('/')));
+});
+"""
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "NorthchartsAdvisor/" + na.VERSION
+
+    def log_message(self, *a):
+        pass
+
+    # -------------------------------------------------------- helpers
+    def _send(self, code, ctype, body, headers=None):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _json(self, obj, code=200, headers=None):
+        self._send(code, "application/json", json.dumps(obj, default=str).encode(), headers)
+
+    def _body(self):
+        n = int(self.headers.get("Content-Length", 0) or 0)
+        if n > 200_000:
+            return {}
+        try:
+            return json.loads(self.rfile.read(n) or b"{}")
+        except Exception:
+            return {}
+
+    def _local(self):
+        try:
+            return ipaddress.ip_address(self.client_address[0]).is_loopback
+        except ValueError:
+            return False
+
+    def _paired(self):
+        if self._local():
+            return True
+        cookie = self.headers.get("Cookie", "")
+        tok = next((c.split("=", 1)[1] for c in cookie.split("; ") if c.startswith("nc_adv=")), "")
+        return bool(tok) and any(hmac.compare_digest(tok, t) for t in na.load_secrets().get("pair_tokens", []))
+
+    # -------------------------------------------------------- routes
+    def do_GET(self):
+        u = urlparse(self.path)
+        p = u.path
+        if p == "/manifest.webmanifest":
+            return self._send(200, "application/manifest+json", manifest())
+        if p == "/sw.js":
+            return self._send(200, "text/javascript", SW)
+        if p.startswith("/icons/") or p == "/favicon.ico":
+            import northchart_pwa
+            got = northchart_pwa.serve(p)
+            return self._send(200, got[0], got[1]) if got else self._send(404, "text/plain", b"not found")
+        if not self._paired():
+            if p.startswith("/api/"):
+                return self._json({"ok": False, "error": "pair this phone first"}, 401)
+            return self._send(200, "text/html; charset=utf-8", page(PAIR_PAGE))
+        if p in ("/", "/index.html"):
+            return self._send(200, "text/html; charset=utf-8", page(APP_PAGE))
+        if p == "/api/thread":
+            since = float((parse_qs(u.query).get("since") or ["0"])[0] or 0)
+            items = [i for i in reversed(na.inbox(200)) if i["ts"] > since]
+            return self._json({"items": items, "context": context()})
+        if p == "/api/context":
+            return self._json(context())
+        if p == "/api/phone":
+            cfg = na.load_config()
+            return self._json({"on": cfg["phone"]["on"], "pin": cfg["phone"]["pin"] if self._local() else "",
+                               "port": cfg.get("app_port", 8897), "ips": local_ips(), "local": self._local()})
+        if p.startswith("/api/advisor/"):
+            code, out = na.api("GET", p.rsplit("/", 1)[-1])
+            if code == 200 and "status" in out and ADV:
+                out["status"].update(brain=ADV.brain.mode, brain_note=ADV.brain.note, running=True)
+            return self._json(out, code)
+        return self._send(404, "text/plain", b"not found")
+
+    def do_POST(self):
+        p = urlparse(self.path).path
+        body = self._body()
+        if p == "/api/pair":
+            ip = self.client_address[0]
+            f = [t for t in _fails.get(ip, []) if time.time() - t < 600]
+            if len(f) >= 5:
+                return self._json({"ok": False, "error": "Too many tries. Wait ten minutes."}, 429)
+            cfg = na.load_config()
+            pin = cfg["phone"].get("pin") or ""
+            if cfg["phone"].get("on") and pin and hmac.compare_digest(str(body.get("pin", "")).strip(), pin):
+                tok = secrets.token_urlsafe(32)
+                sec = na.load_secrets()
+                sec["pair_tokens"] = (sec.get("pair_tokens") or [])[-9:] + [tok]
+                na.save_secrets(sec)
+                return self._json({"ok": True}, headers={
+                    "Set-Cookie": f"nc_adv={tok}; Max-Age=31536000; Path=/; HttpOnly; SameSite=Strict"})
+            _fails[ip] = f + [time.time()]
+            return self._json({"ok": False, "error": "That PIN is not right."}, 403)
+        if not self._paired():
+            return self._json({"ok": False, "error": "pair this phone first"}, 401)
+        if p == "/api/chat":
+            text = str(body.get("text") or "").strip()
+            if not text:
+                return self._json({"ok": False, "error": "empty"}, 400)
+            CHAT.put((text, "phone" if not self._local() else "app"))
+            return self._json({"ok": True})
+        if p == "/api/phone":
+            if not self._local():
+                return self._json({"ok": False, "error": "Change phone access on the computer itself."}, 403)
+            cfg = na.load_config()
+            if "on" in body:
+                cfg["phone"]["on"] = bool(body["on"])
+                if cfg["phone"]["on"] and not cfg["phone"].get("pin"):
+                    cfg["phone"]["pin"] = f"{secrets.randbelow(10**6):06d}"
+            if body.get("new_pin"):
+                cfg["phone"]["pin"] = f"{secrets.randbelow(10**6):06d}"
+                sec = na.load_secrets()
+                sec["pair_tokens"] = []              # a new PIN signs out every paired phone
+                na.save_secrets(sec)
+            na.save_config(cfg)
+            return self._json({"ok": True, "on": cfg["phone"]["on"], "pin": cfg["phone"]["pin"]})
+        if p == "/api/firewall":
+            if not self._local():
+                return self._json({"ok": False, "error": "Only on the computer itself."}, 403)
+            return self._json(na.allow_phones_firewall(na.load_config().get("app_port", 8897)))
+        if p.startswith("/api/advisor/"):
+            name = p.rsplit("/", 1)[-1]
+            if name == "install":
+                return self._json({"ok": False, "error": "Already installed."}, 400)
+            if name == "run" and ADV:
+                if body.get("routine") not in na.ROUTINES:
+                    return self._json({"ok": False, "error": "unknown routine"}, 400)
+                CHAT.put(("__run__:" + body["routine"], "app"))
+                return self._json({"ok": True})
+            code, out = na.api("POST", name, body)
+            return self._json(out, code)
+        return self._json({"ok": False, "error": "not found"}, 404)
+
+    do_HEAD = do_GET
+
+
+# ------------------------------------------------------------------ chat worker
+import queue  # noqa: E402
+
+CHAT: "queue.Queue[tuple[str, str]]" = queue.Queue()
+
+
+def chat_worker():
+    while True:
+        text, source = CHAT.get()
+        try:
+            if text.startswith("__run__:"):
+                ADV.run_routine(text.split(":", 1)[1], manual=True)
+            else:
+                ADV.handle_message(text, source)
+        except Exception as e:
+            ADV._log("chat", str(e))
+            ADV.deliver("reply", "", "Something went wrong answering that: " + str(e)[:200], push=False)
+
+
+def serve(adv, host="127.0.0.1", port=8897):
+    global ADV
+    ADV = adv
+    srv = ThreadingHTTPServer((host, port), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+def page(body: str) -> bytes:
+    import northchart_ui
+    head = northchart_ui.head()
+    return body.replace("<!--NC:HEAD-->", head).encode("utf-8")
+
+
+PAIR_PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pair · Northcharts Advisor</title><!--NC:HEAD--><style>
+body{display:grid;place-items:center;min-height:100vh;margin:0;background:var(--bg)}
+.pc{width:min(360px,92vw);text-align:center}.pc svg{width:56px;height:56px;margin-bottom:12px}
+.pc h1{font:700 22px var(--nc-font);margin:0 0 6px}.pc p{color:var(--dim);font-size:14px;line-height:1.5;margin:0 0 18px}
+.pc input{width:100%;box-sizing:border-box;text-align:center;font:700 28px var(--nc-mono);letter-spacing:.3em;padding:12px;border-radius:12px;border:1px solid var(--bd2);background:var(--p2);color:var(--tx)}
+.pc button{margin-top:12px;width:100%}.pc .e{color:var(--r);font-size:13px;min-height:18px;margin-top:8px}
+</style></head><body><div class="pc">
+<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b0d10"/><g fill="none" stroke="#e4c04a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 52.5 L12.5 26.5 L42.5 48.5 L42.5 13.5"/><path d="M33.5 20.5 L42.5 11.5 L51.5 20.5"/></g></svg>
+<h1>Pair this phone</h1><p>Enter the six-digit PIN shown in the Advisor on your computer, under Settings, Phone.</p>
+<input id="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••">
+<button class="nc-btn pri" id="go">Pair</button><div class="e" id="e"></div></div>
+<script>document.getElementById('go').onclick=function(){fetch('/api/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:document.getElementById('pin').value})})
+.then(function(r){return r.json()}).then(function(j){if(j.ok)location.href='/';else document.getElementById('e').textContent=j.error||'Try again'})}</script></body></html>"""
+
+
+APP_PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Northcharts Advisor</title><!--NC:HEAD-->
+<style>
+html,body{height:100%}body{margin:0;background:var(--bg);overflow:hidden}
+.ap{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;height:100dvh;max-width:860px;margin:0 auto;border-left:1px solid var(--bd);border-right:1px solid var(--bd);background:var(--bg)}
+@media(max-width:860px){.ap{border:0}}
+.ap>*{min-width:0}
+.hd{display:flex;align-items:center;gap:12px;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid var(--bd)}
+.hd .mk{width:38px;height:38px;border-radius:11px;background:#0b0d10;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);flex:none}
+.hd .mk svg{width:24px;height:24px}
+.hd .nm{flex:1;min-width:0}.hd .nm b{display:block;font:700 16px var(--nc-font);letter-spacing:-.01em}
+.hd .nm span{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--g);margin-right:5px;vertical-align:1px}
+.ib{width:38px;height:38px;border-radius:10px;border:1px solid var(--bd);background:var(--p2);color:var(--tx);display:grid;place-items:center;cursor:pointer;flex:none}
+.ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cx{display:flex;gap:6px;padding:8px 16px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--bd)}.cx::-webkit-scrollbar{display:none}
+.cx span{flex:none;display:inline-flex;align-items:center;gap:6px;font:600 12px var(--nc-font);padding:5px 10px;border-radius:99px;background:var(--p2);border:1px solid var(--bd);white-space:nowrap}
+.cx i{width:7px;height:7px;border-radius:50%;background:var(--dim2)}.cx .a i{background:var(--a)}.cx .r i{background:var(--r)}.cx .g i{background:var(--g)}
+.th{overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.day{align-self:center;font:600 11px var(--nc-font);color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:8px 0 2px}
+.m{max-width:min(620px,88%);font-size:14.5px;line-height:1.5}
+.m.you{align-self:flex-end;background:var(--b);color:#fff;padding:9px 14px;border-radius:18px 18px 5px 18px;white-space:pre-wrap}
+.m.ai{align-self:flex-start;background:var(--p1);border:1px solid var(--bd);padding:10px 14px;border-radius:18px 18px 18px 5px;white-space:pre-wrap}
+.m .tm{display:block;font-size:11px;color:var(--dim);margin-top:4px}.m.you .tm{color:rgba(255,255,255,.75);text-align:right}
+.card{align-self:flex-start;width:min(620px,92%);background:var(--p1);border:1px solid var(--bd);border-radius:18px;padding:12px 14px}
+.card.alert{border-left:3px solid var(--a)}.card.proposal{border-color:rgba(228,192,74,.45)}
+.card .h{display:flex;align-items:center;gap:8px;margin-bottom:6px}.card .h b{font:700 14.5px var(--nc-font);flex:1}
+.card .h small{color:var(--dim);font-size:11px}
+.card .bd{white-space:pre-wrap;font-size:14px;line-height:1.5}.card .bd.clip{max-height:7.5em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent)}
+.more{background:none;border:0;color:var(--b);font:600 12px var(--nc-font);padding:6px 0 0;cursor:pointer}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--bd);border-radius:12px;overflow:hidden;margin:8px 0}
+.lv div{background:var(--p2);padding:7px 10px}.lv span{display:block;font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}.lv b{font:700 14px var(--nc-mono)}
+.sz{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}.sz td{padding:5px 2px;border-top:1px solid var(--bd)}.sz td:last-child,.sz td:nth-child(2){text-align:right;font-family:var(--nc-mono)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.acts .nc-btn{padding:8px 14px}
+.typing{align-self:flex-start;background:var(--p1);border:1px solid var(--bd);border-radius:18px;padding:12px 16px;display:flex;gap:4px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--dim);animation:bl 1.2s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.qk{display:flex;gap:6px;overflow-x:auto;padding:0 16px 8px;scrollbar-width:none}.qk::-webkit-scrollbar{display:none}
+.qk button{flex:none;border:1px solid var(--bd);background:var(--p2);color:var(--tx);font:600 12.5px var(--nc-font);padding:7px 12px;border-radius:99px;cursor:pointer}
+.cp{border-top:1px solid var(--bd);padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--bg)}
+.cpr{display:flex;align-items:flex-end;gap:8px}
+.cp textarea{flex:1;resize:none;max-height:140px;min-height:22px;border:1px solid var(--bd2);background:var(--p1);color:var(--tx);border-radius:22px;padding:10px 16px;font:500 15px/1.4 var(--nc-font);outline:none}
+.cp textarea:focus{border-color:var(--b)}
+.sb{width:42px;height:42px;border-radius:50%;border:0;background:var(--tx);color:var(--p1);display:grid;place-items:center;cursor:pointer;flex:none}
+.sb svg,.mic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mic{width:42px;height:42px;border-radius:50%;border:1px solid var(--bd2);background:var(--p1);color:var(--tx);display:grid;place-items:center;cursor:pointer;flex:none}
+.mic.on{background:var(--r);border-color:var(--r);color:#fff}
+.hint{font-size:11px;color:var(--dim);text-align:center;margin-top:6px}
+.sh{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:40}.sh.on{display:block}
+.pn{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--bg);border-left:1px solid var(--bd);transform:translateX(100%);transition:transform .22s;z-index:41;display:flex;flex-direction:column}
+.pn.on{transform:none}
+.pnh{display:flex;align-items:center;gap:10px;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));border-bottom:1px solid var(--bd)}.pnh b{flex:1;font:700 16px var(--nc-font)}
+.seg{display:flex;gap:2px;padding:3px;margin:12px 16px 0;border-radius:10px;background:var(--p2);border:1px solid var(--bd);overflow-x:auto}
+.seg button{flex:1;border:0;background:none;color:var(--dim);font:600 12.5px var(--nc-font);padding:7px 8px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--p1);color:var(--tx)}
+.pb{overflow-y:auto;padding:12px 16px 40px;flex:1}
+.row{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--bd);flex-wrap:wrap}.row:first-child{border-top:0}
+.row .t{flex:1;min-width:160px}.row .t b{display:block;font-weight:600;font-size:14px}.row .t span{color:var(--dim);font-size:12px}
+.sw{position:relative;width:40px;height:24px;flex:none}.sw input{opacity:0;width:0;height:0}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--p3);border:1px solid var(--bd2);cursor:pointer}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--dim);transition:.15s}
+.sw input:checked+i{background:var(--g);border-color:var(--g)}.sw input:checked+i::after{left:19px;background:#fff}
+.in{background:var(--p2);border:1px solid var(--bd);color:var(--tx);border-radius:9px;padding:8px 10px;font:500 13px var(--nc-font);min-width:0}
+.days{display:flex;gap:3px}.days button{width:28px;height:26px;border-radius:7px;border:1px solid var(--bd);background:var(--p2);color:var(--dim);font:600 10.5px var(--nc-font);cursor:pointer}
+.days button.on{background:var(--p3);color:var(--tx);border-color:var(--bd2)}
+.sub{color:var(--dim);font-size:13px;line-height:1.5;margin:0 0 10px}
+.h2{font:700 15px var(--nc-font);margin:16px 0 4px}
+ol.st{margin:4px 0 10px;padding-left:18px;color:var(--dim);font-size:13px;line-height:1.6}
+.pin{font:700 30px var(--nc-mono);letter-spacing:.25em}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--tx);color:var(--p1);padding:9px 15px;border-radius:10px;font:600 13px var(--nc-font);opacity:0;transition:.2s;pointer-events:none;z-index:60}.toast.on{opacity:1}
+</style></head><body>
+<div class="ap">
+  <header class="hd"><div class="mk"><svg viewBox="0 0 64 64"><g fill="none" stroke="#e4c04a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 52.5 L12.5 26.5 L42.5 48.5 L42.5 13.5"/><path d="M33.5 20.5 L42.5 11.5 L51.5 20.5"/></g></svg></div>
+    <div class="nm"><b>Advisor</b><span id="sub"><span class="dot"></span>Online</span></div>
+    <button class="ib" id="say" title="Read replies aloud" aria-label="Read replies aloud"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+    <button class="ib" id="gear" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+  <div class="cx" id="cx"></div>
+  <main class="th" id="th" aria-live="polite"></main>
+  <div class="cp"><div class="qk" id="qk"></div>
+    <div class="cpr"><button class="mic" id="mic" title="Speak" aria-label="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <textarea id="q" rows="1" placeholder="Message your Advisor"></textarea>
+      <button class="sb" id="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+    <div class="hint">Research only. The Advisor never places orders: you approve ideas and place them by hand.</div></div>
+</div>
+<div class="sh" id="sh"></div>
+<aside class="pn" id="pn" aria-label="Settings"><div class="pnh"><b>Settings</b><button class="ib" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="seg" id="seg"><button data-t="routines" class="on">Routines</button><button data-t="watches">Watches</button><button data-t="memory">Memory</button><button data-t="channels">Channels</button><button data-t="phone">Phone</button></div>
+  <div class="pb" id="pb"></div></aside>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};var S={items:[],last:0,cfg:null,meta:null,sec:{},speak:false,tab:'routines',busy:false};
+try{S.speak=localStorage.getItem('adv-speak')==='1'}catch(e){}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},2400)}
+function J(u,b){return fetch(u,b!==undefined?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}).then(function(r){return r.json()})}
+function fx(v,dp){return v==null?'-':Number(v).toLocaleString('en-GB',{minimumFractionDigits:dp,maximumFractionDigits:dp})}
+function tm(ts){return new Date(ts*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+function dayOf(ts){var d=new Date(ts*1000),t=new Date();if(d.toDateString()===t.toDateString())return'Today';var y=new Date(t-864e5);if(d.toDateString()===y.toDateString())return'Yesterday';return d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}
+var SIDE={LONG:'Long',SHORT:'Short'};
+function prop(it){var p=it.data||{},dp=p.dp||2,st=it.status;
+  var lv='<div class="lv"><div><span>Entry</span><b>'+fx(p.entry,dp)+'</b></div><div><span>Stop</span><b style="color:var(--r)">'+fx(p.sl,dp)+'</b></div><div><span>Target</span><b style="color:var(--g)">'+fx(p.tp2,dp)+'</b></div></div>';
+  var sz='<table class="sz">'+(p.sizes||[]).map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+fx(s.lots,2)+' lots</td><td>$'+fx(s.risk_usd,0)+'</td></tr>'}).join('')+'<tr><td><b>Total risk</b></td><td></td><td><b>$'+fx(p.total_risk_usd,0)+'</b></td></tr></table>';
+  var notes=(p.notes||[]).map(function(n){return '<div class="bd" style="color:var(--a)">'+esc(n)+'</div>'}).join('');
+  var why=(p.reasons||[]).length?'<div class="bd" style="color:var(--dim);font-size:13px">'+esc(p.reasons.join(' · '))+'</div>':'';
+  var acts=st==='new'?'<div class="acts"><button class="nc-btn pri" data-dec="approved" data-id="'+it.id+'">Approve</button><button class="nc-btn" data-dec="dismissed" data-id="'+it.id+'">Dismiss</button></div>':
+    '<div class="acts"><span class="nc-badge '+(st==='approved'?'g':'')+'">'+({approved:'Approved: watching the entry',dismissed:'Dismissed',expired:'Expired'}[st]||st)+'</span></div>';
+  return '<div class="card proposal"><div class="h"><b>'+(SIDE[p.direction]||'')+' '+esc(p.sym)+' · grade '+esc(p.grade)+'</b><small>'+tm(it.ts)+'</small></div>'+lv+sz+notes+why+acts+'</div>'}
+function bubble(it){
+  if(it.kind==='you')return '<div class="m you">'+esc(it.body)+'<span class="tm">'+tm(it.ts)+'</span></div>';
+  if(it.kind==='reply')return '<div class="m ai">'+esc(it.body)+'<span class="tm">'+tm(it.ts)+(it.data&&it.data.by==='claude'?' · Claude':'')+'</span></div>';
+  if(it.kind==='proposal')return prop(it);
+  var long=(it.body||'').length>360;
+  return '<div class="card '+it.kind+'"><div class="h"><b>'+esc(it.title)+'</b><small>'+tm(it.ts)+'</small></div><div class="bd'+(long?' clip':'')+'">'+esc(it.body)+'</div>'+(long?'<button class="more">Show all</button>':'')+'</div>'}
+function render(stick){var th=$('th'),atEnd=th.scrollHeight-th.scrollTop-th.clientHeight<80,h='',lastDay='';
+  if(!S.items.length)h='<div class="m ai">Hello David. I watch the desk for you all day: briefs before each session, alerts when something you care about happens, and sized ideas for your five accounts that you approve. Ask me anything, like "can I trade gold today?"</div>';
+  S.items.forEach(function(it){var d=dayOf(it.ts);if(d!==lastDay){h+='<div class="day">'+d+'</div>';lastDay=d}h+=bubble(it)});
+  if(S.busy)h+='<div class="typing"><i></i><i></i><i></i></div>';
+  th.innerHTML=h;
+  th.querySelectorAll('[data-dec]').forEach(function(b){b.onclick=function(){J('/api/advisor/decide',{id:b.dataset.id,status:b.dataset.dec}).then(function(){toast(b.dataset.dec==='approved'?'Approved. I will tell you when price reaches the entry.':'Dismissed');poll(true)})}});
+  th.querySelectorAll('.more').forEach(function(b){b.onclick=function(){var x=b.previousElementSibling;x.classList.toggle('clip');b.textContent=x.classList.contains('clip')?'Show all':'Show less'}});
+  if(stick||atEnd){th.scrollTop=th.scrollHeight;requestAnimationFrame(function(){th.scrollTop=th.scrollHeight})}}
+function ctx(c){var o=[];if(c.regime)o.push(['Gold: '+c.regime.toLowerCase()+(c.half?' · half size':''),c.half?'a':'']);
+  if(c.stopped)o.push(['Risk room: stop for today','r']);else if(c.risk_usd!=null)o.push(['$'+Math.round(c.risk_usd)+' a trade across '+c.accounts+' accounts','']);
+  if(c.queue)o.push([c.queue+' trades to review','a']);if(c.next)o.push(['Next: '+c.next.name+' '+c.next.at,'']);if(!c.desk)o.push(['Desk data unavailable','r']);
+  $('cx').innerHTML=o.map(function(x){return '<span class="'+x[1]+'"><i></i>'+esc(x[0])+'</span>'}).join('');
+  $('sub').innerHTML='<span class="dot"></span>'+(c.brain==='claude'?'Online · Claude':'Online · desk rules engine');S.busy=c.thinking}
+var QK=['Can I trade today?','Brief me','What is the best setup right now?','Size the gold setup for my accounts','What would change your view on gold?','Watch gold above 3700'];
+$('qk').innerHTML=QK.map(function(q){return '<button>'+esc(q)+'</button>'}).join('');
+$('qk').querySelectorAll('button').forEach(function(b){b.onclick=function(){if(b.textContent.indexOf('Watch ')===0){$('q').value=b.textContent;$('q').focus();return}send(b.textContent)}});
+function speakNew(items){if(!S.speak||!window.speechSynthesis)return;items.filter(function(i){return i.kind==='reply'||i.kind==='alert'}).slice(-1).forEach(function(i){var u=new SpeechSynthesisUtterance((i.title?i.title+'. ':'')+i.body);u.lang='en-GB';speechSynthesis.speak(u)})}
+function poll(stick){return J('/api/thread?since=0').then(function(d){var fresh=d.items.filter(function(i){return i.ts>S.last});var first=!S.last;S.items=d.items;if(d.items.length)S.last=d.items[d.items.length-1].ts;ctx(d.context);render(stick||first||fresh.length>0);if(!first)speakNew(fresh)})}
+function send(t){t=(t||$('q').value).trim();if(!t)return;$('q').value='';grow();S.items.push({kind:'you',body:t,ts:Date.now()/1000,id:'tmp'});S.busy=true;render(true);
+  J('/api/chat',{text:t}).then(function(r){if(!r.ok)toast(r.error||'Not sent');setTimeout(function(){poll(true)},800)})}
+$('send').onclick=function(){send()};
+var q=$('q');function grow(){q.style.height='auto';q.style.height=Math.min(140,q.scrollHeight)+'px'}
+q.addEventListener('input',grow);q.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null;
+$('mic').onclick=function(){if(!SR)return toast('Voice input needs Chrome or Edge');if(rec){rec.stop();return}
+  rec=new SR();rec.lang='en-GB';rec.interimResults=true;var base=q.value;
+  rec.onresult=function(e){var t='';for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;q.value=(base?base+' ':'')+t;grow()};
+  rec.onend=function(){$('mic').classList.remove('on');rec=null;if(q.value.trim())send()};rec.start();$('mic').classList.add('on')};
+$('say').style.color=S.speak?'var(--g)':'';
+$('say').onclick=function(){S.speak=!S.speak;try{localStorage.setItem('adv-speak',S.speak?'1':'0')}catch(e){}this.style.color=S.speak?'var(--g)':'';toast(S.speak?'I will read new replies aloud':'Reading aloud is off')};
+// ---------- settings
+function open(v){$('pn').classList.toggle('on',v);$('sh').classList.toggle('on',v);if(v)loadSettings()}
+$('gear').onclick=function(){open(true)};$('close').onclick=function(){open(false)};$('sh').onclick=function(){open(false)};
+$('seg').querySelectorAll('button').forEach(function(b){b.onclick=function(){S.tab=b.dataset.t;$('seg').querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});tab()}});
+function save(m){return J('/api/advisor/config',S.cfg).then(function(){if(m)toast(m)})}
+function loadSettings(){return J('/api/advisor/state').then(function(d){S.cfg=d.config;S.meta=d.meta;S.sec=d.secrets||{};S.st=d.status;tab()})}
+var DN=['Mo','Tu','We','Th','Fr','Sa','Su'];
+function sw(id,on){return '<label class="sw"><input type="checkbox" id="'+id+'" '+(on?'checked':'')+'><i></i></label>'}
+function tab(){var pb=$('pb'),c=S.cfg,t=S.tab;if(!c)return;
+ if(t==='routines'){var m=S.meta.routines,last=(S.st||{}).last_runs||{};
+  pb.innerHTML='<p class="sub">Scheduled work in Nairobi time. A routine missed while the computer was off runs if it is under three hours late.</p>'+Object.keys(m).map(function(k){var r=c.routines[k];
+   return '<div class="row" data-r="'+k+'"><div class="t"><b>'+esc(m[k].name)+'</b><span>'+esc(m[k].about)+(last[k]?' · Last '+esc(last[k]):'')+'</span></div><div class="days">'+DN.map(function(d,i){return '<button class="'+(r.days.indexOf(i)>=0?'on':'')+'" data-d="'+i+'">'+d+'</button>'}).join('')+'</div><input class="in" type="time" value="'+esc(r.time)+'">'+sw('r-'+k,r.on)+'<button class="nc-btn" data-run>Run</button></div>'}).join('');
+  pb.querySelectorAll('[data-r]').forEach(function(row){var k=row.dataset.r,r=c.routines[k];row.querySelector('input[type=time]').onchange=function(){r.time=this.value;save('Saved')};
+   row.querySelector('input[type=checkbox]').onchange=function(){r.on=this.checked;save('Saved')};
+   row.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){var d=+b.dataset.d,i=r.days.indexOf(d);if(i>=0)r.days.splice(i,1);else r.days.push(d);r.days.sort();b.classList.toggle('on');save('Saved')}});
+   row.querySelector('[data-run]').onclick=function(){J('/api/advisor/run',{routine:k}).then(function(){toast('Running. It will appear in the chat.');open(false);S.busy=true;render(true)})}})}
+ else if(t==='watches'){var WT=S.meta.watch_types;
+  pb.innerHTML='<p class="sub">Checked every minute. You can also type "watch gold above 3700" in the chat.</p>'+c.watches.map(function(w,i){var l=WT[w.type]+(w.sym?' · '+w.sym:'')+(w.level!=null?' '+w.level:'')+(w.grade?' · '+w.grade+' or better':'')+(w.count?' · '+w.count+'+':'');
+   return '<div class="row"><div class="t"><b>'+esc(l)+'</b></div>'+sw('w'+i,w.on)+'<button class="nc-btn" data-del="'+i+'">Remove</button></div>'}).join('');
+  c.watches.forEach(function(w,i){$('w'+i).onchange=function(){w.on=this.checked;save('Saved')}});
+  pb.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){c.watches.splice(+b.dataset.del,1);save('Removed');tab()}})}
+ else if(t==='memory'){pb.innerHTML='<div class="h2">Your rules</div><p class="sub">One per line. Read before every brief, answer and proposal.</p><textarea class="in" id="rules" style="width:100%;min-height:180px;box-sizing:border-box"></textarea>'+
+  '<div class="h2">Notes</div><p class="sub">Things that change week to week. You can also say "remember that FTMO is in phase 2".</p><textarea class="in" id="notes" style="width:100%;min-height:110px;box-sizing:border-box"></textarea>'+
+  '<div class="row"><div class="t"><b>Make proposals</b><span>Sized ideas at the morning, London and New York checks</span></div>'+sw('pOn',c.proposals.on)+'</div>'+
+  '<div class="row"><div class="t"><b>Lowest grade</b></div><select class="in" id="pGrade"><option>A+</option><option>A</option><option>B</option></select></div><button class="nc-btn pri" id="saveMem" style="margin-top:12px">Save</button>';
+  $('rules').value=(c.memory.rules||[]).join('\n');$('notes').value=c.memory.notes||'';$('pGrade').value=c.proposals.min_grade||'B';
+  $('saveMem').onclick=function(){c.memory.rules=$('rules').value.split('\n').map(function(s){return s.trim()}).filter(Boolean);c.memory.notes=$('notes').value.trim();c.proposals.on=$('pOn').checked;c.proposals.min_grade=$('pGrade').value;save('Memory saved')}}
+ else if(t==='channels'){var ch=c.channels,st=S.st||{};
+  pb.innerHTML='<div class="h2">Brain</div><p class="sub">'+(st.brain==='claude'?'Claude Code on this computer, through your Claude subscription.':esc(st.brain_note||'The desk rules engine answers until Claude Code is signed in.'))+'</p>'+
+   (st.brain==='claude'?'':'<ol class="st"><li>Open PowerShell on the computer.</li><li>Type <span class="nc-kbd">claude</span>, press Enter, then type <span class="nc-kbd">/login</span>.</li><li>Sign in, then press Check again.</li></ol>')+'<button class="nc-btn" id="bc">Check again</button>'+
+   '<div class="h2">Windows notifications</div><div class="row"><div class="t"><b>Pop-ups on this computer</b><span>Even with this window closed</span></div>'+sw('cWin',ch.windows)+'</div>'+
+   '<div class="h2">Telegram</div><p class="sub">Text the Advisor from your phone like a person: ask questions, send /brief, approve proposals with a tap.</p><ol class="st"><li>In Telegram, message @BotFather, send /newbot and copy the token.</li><li>Paste it below and save.</li><li>Send your new bot any message, then press Link my chat.</li></ol>'+
+   '<div class="row"><input class="in" id="tgTok" type="password" placeholder="'+(S.sec.telegram?'Token saved':'Bot token')+'" style="flex:1"><button class="nc-btn" id="tgSave">Save</button></div>'+
+   '<div class="row"><div class="t"><b>Chat</b><span>'+(ch.telegram.chat_id?'Linked'+(ch.telegram.name?' to '+esc(ch.telegram.name):''):'Not linked')+'</span></div><button class="nc-btn" id="tgFind">Link my chat</button>'+sw('cTg',ch.telegram.on)+'</div>'+
+   '<div class="h2">Gmail drafts</div><p class="sub">Briefs saved as drafts. Nothing is ever sent. Needs a Google app password (myaccount.google.com/apppasswords).</p>'+
+   '<div class="row"><input class="in" id="emA" placeholder="Gmail address" value="'+esc(ch.email.address||'')+'" style="flex:1"><input class="in" id="emP" type="password" placeholder="'+(S.sec.email?'Saved':'App password')+'" style="width:130px"><button class="nc-btn" id="emS">Save</button></div>'+
+   '<div class="row"><div class="t"><b>Save briefs as drafts</b></div>'+sw('cEm',ch.email.on)+'</div><button class="nc-btn" id="test" style="margin-top:8px">Send a test to every channel</button>';
+  $('bc').onclick=function(){J('/api/advisor/brain',{}).then(function(){toast('Checking…');setTimeout(loadSettings,8000)})};
+  $('cWin').onchange=function(){ch.windows=this.checked;save('Saved')};
+  $('tgSave').onclick=function(){var v=$('tgTok').value.trim();if(v)J('/api/advisor/secret',{telegram_token:v}).then(function(){toast('Token saved');loadSettings()})};
+  $('tgFind').onclick=function(){J('/api/advisor/telegram_find',{}).then(function(r){toast(r.ok?'Linked':(r.error||'Not found'));loadSettings()})};
+  $('cTg').onchange=function(){if(this.checked&&!ch.telegram.chat_id){this.checked=false;return toast('Link your chat first')}ch.telegram.on=this.checked;save('Saved')};
+  $('emS').onclick=function(){ch.email.address=$('emA').value.trim();var pw=$('emP').value.replace(/\s/g,'');(pw?J('/api/advisor/secret',{email_app_password:pw}):Promise.resolve()).then(function(){return save('Saved')}).then(loadSettings)};
+  $('cEm').onchange=function(){if(this.checked&&!(ch.email.address&&S.sec.email)){this.checked=false;return toast('Save the address and app password first')}ch.email.on=this.checked;save('Saved')};
+  $('test').onclick=function(){J('/api/advisor/test',{}).then(function(){toast('Test sent')})}}
+ else if(t==='phone'){J('/api/phone').then(function(p){
+  if(!p.local){pb.innerHTML='<p class="sub">This phone is paired. To change phone access, use the Advisor on your computer.</p>';return}
+  var urls=p.ips.map(function(x){return '<div class="row"><div class="t"><b>http://'+esc(x.ip)+':'+p.port+'</b><span>'+esc(x.kind)+'</span></div></div>'}).join('')||'<p class="sub">No Wi-Fi or Tailscale address found on this computer.</p>';
+  pb.innerHTML='<p class="sub">Use the Advisor app on your phone. On the same Wi-Fi it works at home; with Tailscale on both devices it works anywhere. Telegram works everywhere without this.</p>'+
+   '<div class="row"><div class="t"><b>Allow my phone</b><span>Phones must enter the PIN once</span></div>'+sw('ph',p.on)+'</div>'+
+   (p.on?'<div class="h2">PIN</div><div class="pin">'+esc(p.pin)+'</div><button class="nc-btn" id="np" style="margin-top:8px">New PIN (signs out paired phones)</button>'+
+   '<div class="h2">Open on your phone</div>'+urls+'<ol class="st"><li>Open one of these addresses in Chrome or Safari on your phone.</li><li>Enter the PIN.</li><li>Use Add to Home Screen to install it as an app.</li></ol>'+
+   '<div class="h2">Windows firewall</div><p class="sub">Windows blocks phones until you allow the Advisor on private networks. This asks for your approval once.</p><button class="nc-btn" id="fw">Allow phones on my network</button>':'');
+  $('ph').onchange=function(){J('/api/phone',{on:this.checked}).then(function(){toast('Saved. Phone access changes within a minute.');tab()})};
+  if($('np'))$('np').onclick=function(){J('/api/phone',{new_pin:true}).then(function(){tab()})};
+  if($('fw'))$('fw').onclick=function(){J('/api/firewall',{}).then(function(r){toast(r.ok?'Approve the Windows prompt to finish':(r.error||'Could not start'))})}})}
+}
+poll(true);setInterval(function(){poll(false)},S.busy?2000:4000);setInterval(function(){if(S.busy)poll(false)},1500);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
+})();
+</script></body></html>"""
