@@ -132,7 +132,7 @@ FOOT = ('<p class="fine">Northcharts is research software. It does not place tra
 
 def _bare_head(title):
     return ('<header class="nc-head"><div class="nc-bar">'
-            '<a class="nc-brand" href="/" aria-label="Northcharts home"><div class="nc-mark" aria-hidden="true">N</div>'
+            '<a class="nc-brand" href="/" aria-label="Northcharts home"><div class="nc-mark" aria-hidden="true">' + ui.MARK + '</div>'
             f'<div><div class="nc-name">Northcharts</div><div class="nc-sub">{html.escape(title)}</div></div></a>'
             '<nav class="nc-actions"><button type="button" class="nc-icon" id="nc-theme" onclick="ncToggleTheme()">☾</button></nav>'
             '</div></header>' + ui.THEME_SWITCH)

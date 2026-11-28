@@ -47,7 +47,8 @@ body{background:var(--bg)!important;color:var(--tx)!important;font-family:var(--
 .nc-head{position:sticky;top:0;z-index:40;background:var(--header-bg);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-bottom:1px solid var(--bd)}
 .nc-bar{display:flex;align-items:center;gap:20px;height:56px;padding:0 20px}
 .nc-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--tx);text-decoration:none;letter-spacing:-.01em}
-.nc-mark{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;color:#0b0d10;background:linear-gradient(140deg,#f3d774,#c9a227)}
+.nc-mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:#0b0d10;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.nc-mark svg{width:24px;height:24px;display:block}
 .nc-nav{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--p2);border:1px solid var(--bd)}
 .nc-nav a{color:var(--dim);font:600 13px var(--nc-font);padding:6px 14px;border-radius:7px;text-decoration:none}
 .nc-nav a:hover{color:var(--tx)}
@@ -98,11 +99,16 @@ PAGES = {
 }
 
 
+
+import northchart_pwa as _pwa  # noqa: E402
+MARK = _pwa.mark_svg()
+
 def head() -> str:
     return (FONTS + '<meta name="theme-color" content="#ffffff">'
             '<link rel="manifest" href="/manifest.webmanifest">'
             '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">'
-            '<link rel="icon" type="image/png" href="/icons/icon-192.png">'
+            '<link rel="icon" type="image/svg+xml" href="/icons/mark.svg">'
+            '<link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="16x16 32x32 48x48">'
             + THEME_BOOT + "<style>" + CSS + SYSTEM_CSS + "</style>")
 
 
@@ -248,7 +254,7 @@ def nav(page: str) -> str:
     tabs = "".join(item(h, l, k) for h, l, k in TABS)
     return (
         '<nav class="nc-rail" aria-label="Main">'
-        '<a class="nc-mark" href="/today" aria-label="Northcharts, Today">N</a>' + rail +
+        '<a class="nc-mark" href="/today" aria-label="Northcharts, Today">' + MARK + '</a>' + rail +
         '<span class="nc-sp"></span>'
         f'<button type="button" class="nc-ri" onclick="ncPalette()" title="Search (Ctrl+K)">{ICONS["search"]}<span>Search</span></button>'
         f'<button type="button" class="nc-ri" id="nc-theme" onclick="ncToggleTheme()">{ICONS["theme"]}<span>Theme</span></button>'

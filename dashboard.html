@@ -522,6 +522,7 @@ font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);fon
 .turn-u{align-self:flex-end;max-width:85%;background:var(--p3);color:var(--tx);padding:9px 13px;border-radius:16px 16px 4px 16px;
 font-size:13.5px;white-space:pre-wrap}
 .turn-a{display:flex;gap:10px;align-items:flex-start}
+.turn-a .av svg{width:15px;height:15px;display:block}
 .turn-a .av{width:26px;height:26px;border-radius:8px;background:#0b0d10;color:var(--gold);font:800 11px var(--mono);
 display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(201,162,39,.35);margin-top:1px}
 .turn-a .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
@@ -1064,7 +1065,7 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
   <div class="overlay" v-if="authOpen" @click.self="closeAuth">
     <div class="modal">
       <button class="x" @click="closeAuth">✕</button>
-      <div class="mhead"><div class="brand-mark" style="width:30px;height:30px;font-size:11px" aria-hidden="true">N</div><h2>Connect TradingView</h2></div>
+      <div class="mhead"><div class="brand-mark" style="width:30px;height:30px;color:var(--gold)" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 52.5 L12.5 26.5 L42.5 48.5 L42.5 13.5"/><path d="M33.5 20.5 L42.5 11.5 L51.5 20.5"/></g></svg></div><h2>Connect TradingView</h2></div>
       <p class="msub">Links your TradingView session so the desk can read TradingView data and sync your trades.</p>
       <div v-if="d.tv_user" class="mconn"><span class="tvdot on"></span><span style="flex:1">Connected as <b>{{ d.tv_user }}</b></span>
         <button class="blink" style="padding:0;color:var(--r)" @click="tvLogout">Disconnect</button></div>
@@ -1124,7 +1125,7 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
         <template v-for="t in chat" :key="t.id">
           <div v-if="t.role==='user'" class="turn-u">{{ t.text }}</div>
           <div v-else class="turn-a">
-            <div class="av">N</div>
+            <div class="av" aria-hidden="true"><svg viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 52.5 L12.5 26.5 L42.5 48.5 L42.5 13.5"/><path d="M33.5 20.5 L42.5 11.5 L51.5 20.5"/></g></svg></div>
             <div class="col">
               <div v-if="t.streaming" class="astage"><span class="spin-s"></span>{{ agentStage(t) }}<span class="anote" v-if="t.symbol"> · {{ t.symbol }}</span></div>
               <div v-if="t.notice" class="noticebar">{{ t.notice }}</div>
