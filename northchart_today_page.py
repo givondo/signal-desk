@@ -45,18 +45,18 @@ PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 </style></head><body><!--NC:NAV-->
 <main class="nc-page">
  <div class="td-top"><div><div class="td-date" id="date"></div><h1 class="nc-h1" id="hello">Today</h1></div>
-  <div class="nc-row"><span class="nc-label" id="upd"></span><a class="nc-btn" href="/">Open the desk</a></div></div>
+  <div class="nc-row"><span class="nc-label" id="upd"></span></div></div>
 
  <section class="td-ready" id="ready"><div class="td-ring" style="background:var(--p3)"></div><div style="flex:1"><div class="td-skel" style="width:40%"></div><div class="td-skel" style="width:70%;margin-top:10px"></div></div></section>
 
  <div class="td-grid">
   <div class="td-col">
-   <section class="nc-card"><div class="td-sec"><h2 class="nc-h2">Gold, from the desk</h2><a href="/?sym=XAUUSD">Chart and full plan</a></div><div class="td-hero" id="gold"><div class="td-skel"></div></div></section>
-   <section class="nc-card"><div class="td-sec"><h2 class="nc-h2">Before you trade</h2><span class="nc-label">Checked every 30 seconds</span></div><ul class="td-checks" id="checks"></ul></section>
+   <section class="nc-card"><div class="td-sec"><h2 class="nc-h2">Gold</h2><a href="/?sym=XAUUSD">Chart</a></div><div class="td-hero" id="gold"><div class="td-skel"></div></div></section>
+   <section class="nc-card"><div class="td-sec"><h2 class="nc-h2">Before you trade</h2></div><ul class="td-checks" id="checks"></ul></section>
   </div>
   <div class="td-col">
-   <section class="nc-card"><div class="td-sec"><h2 class="nc-h2">Your accounts</h2><a href="/playbook">Risk room</a></div><div id="accts" class="td-accts"></div></section>
-   <section class="nc-card"><div class="td-sec"><h2 class="nc-h2">Best setups now</h2><a href="/screener">Screener</a></div><div id="setups" class="td-setups"></div></section>
+   <section class="nc-card"><div class="td-sec"><h2 class="nc-h2">Accounts</h2><a href="/playbook">Playbook</a></div><div id="accts" class="td-accts"></div></section>
+   <section class="nc-card"><div class="td-sec"><h2 class="nc-h2">Best setups</h2><a href="/screener">Screener</a></div><div id="setups" class="td-setups"></div></section>
   </div>
  </div>
 </main>
@@ -84,9 +84,7 @@ async function load(){
 
   // checks: each is [state g|a|r|n, title, detail, link]
   const checks=[];
-  if(!sig||!sig.session) checks.push(['n','Waiting for the signal engine','Market status appears within a minute.']);
-  else checks.push(closed?['n','Market closed',sig.desk_action&&sig.desk_action.detail?sig.desk_action.detail:'Gold reopens Sunday 17:00 New York.']
-                    :['g','Market open',sig&&sig.session?title(sig.session.name)+(sig.session.liq==='high'?', high liquidity':sig.session.liq==='low'?', thin liquidity':''):'']);
+  if(sig&&sig.session&&!closed) checks.push(['g','Market open',title(sig.session.name)+(sig.session.liq==='high'?', high liquidity':sig.session.liq==='low'?', thin liquidity':'')]);
   if(gov.halted) checks.push(['r','Daily stop hit','The desk is halted for today. No new trades.']);
   else if(gov.daily_stop_r!=null) checks.push([gov.risk_left_r!=null&&gov.risk_left_r<gov.daily_stop_r?'a':'g','Daily risk left',(gov.risk_left_r??'n/a')+'R of '+(gov.daily_stop_r??'n/a')+'R'+(gov.loss_streak?' · loss streak '+gov.loss_streak:'')]);
   if(G&&G.horizons&&G.horizons.length) checks.push([G.vol_mult<1?'a':'g','Gold regime',`${G.verdict}. ${G.vol_mult<1?'Volatility is high: half size.':'Volatility is normal.'}`,'/playbook']);
@@ -98,8 +96,8 @@ async function load(){
 
   // overall readiness
   let st,head,sub;
-  if(!sig||!sig.session){st='n';head='Starting up';sub='The desk is reading the markets. This page fills in within a minute.'}
-  else if(closed){st='n';head='Market closed';sub='Use the time to review your journal and plan the week.'}
+  if(!sig||!sig.session){st='n';head='Starting up';sub='Reading the markets. Back in a minute.'}
+  else if(closed){st='n';head='Market closed';sub=(sig.desk_action&&sig.desk_action.detail)||'Review the journal and plan the week.'}
   else if(gov.halted||(R&&R.stopped.length&&R.stopped.length===R.trading&&R.trading)){st='r';head='Stand aside';sub='A hard stop is hit. Write the review; no new trades today.'}
   else if(checks.some(c=>c[0]==='a')){st='a';head='Trade small';sub='You can trade, but something calls for care: '+checks.filter(c=>c[0]==='a').map(c=>c[1].toLowerCase()).join(', ')+'.'}
   else{st='g';head='Ready to trade';sub='Every check is green. Take only the desk\'s graded setups.'}
@@ -112,10 +110,10 @@ async function load(){
     const align=!fav||d==='NEUTRAL'?'':fav===d?['g','With the trend on every horizon']:fav==='NEUTRAL'?['a','No time-series trend']:['a','Against the trend: A+ only, half size'];
     $('gold').innerHTML=`<div class="td-sym"><span class="px">${fx(sig.price)}</span><span class="${sig.change_pct>0?'up':sig.change_pct<0?'dn':''}">${sig.change_pct>0?'+':''}${sig.change_pct}%</span><span class="nc-badge">${esc(title(sig.regime&&sig.regime.state))}</span></div>
      <div class="td-call"><span class="dir" style="color:${dirCol(d)}">${arrow(d)} ${dirWord(d)}</span>${sig.grade?`<span class="nc-badge">Grade ${esc(sig.grade)}</span>`:''}${align?`<span class="nc-badge ${align[0]}">${esc(align[1])}</span>`:''}</div>
-     ${sig.desk_action?`<p class="nc-lede" style="margin:0"><b style="color:var(--tx)">${esc(sig.desk_action.title)}.</b> ${esc(sig.desk_action.detail)}</p>`:''}
+     ${sig.desk_action&&!closed?`<p class="nc-lede" style="margin:0"><b style="color:var(--tx)">${esc(sig.desk_action.title)}.</b> ${esc(sig.desk_action.detail)}</p>`:''}
      <div><div class="td-meter"><i style="width:${sig.confidence||0}%;background:${dirCol(d)}"></i></div><div class="nc-label" style="margin-top:6px">Confidence ${sig.confidence??0}%</div></div>
      ${lv.entry!=null&&d!=='NEUTRAL'?`<div class="td-lv"><div><span>Entry</span><b>${fx(lv.entry)}</b></div><div><span>Stop</span><b class="dn">${fx(lv.sl)}</b></div><div><span>Target</span><b class="up">${fx(lv.tp2)}</b></div></div>`:''}`;
-  } else $('gold').innerHTML='<p class="td-empty">The signal engine is starting. This fills in within a minute.</p>';
+  } else $('gold').innerHTML='<div class="td-skel"></div>';
 
   // accounts
   if(R&&!R.accounts.length){ $('accts').innerHTML='<p class="nc-label" style="margin:2px">No prop accounts yet. <a href="/playbook" style="color:var(--b);text-decoration:none;font-weight:600">Add them in the Playbook</a> and every setup is sized for each firm\'s rules.</p>' }
@@ -123,14 +121,14 @@ async function load(){
       return `<div class="td-acct"><div><b>${esc(a.name)}</b><small>${esc(a.phase)} · ${a.rules.daily_pct}% day, ${a.rules.max_pct}% max</small></div>
        <div style="text-align:right"><span class="m">${usd(a.risk_per_trade_usd,2)}</span><small>a trade</small></div><span class="nc-badge ${c}">${esc(L.label)}</span></div>`}).join('')+
      `<p class="nc-label" style="margin:6px 2px 0">Same trade on every account: ${usd(R.combined_risk_usd)} at risk in total.</p>` }
-  else $('accts').innerHTML='<p class="td-empty">Risk room unavailable.</p>';
+  else $('accts').innerHTML='<p class="td-empty">No accounts yet.</p>';
 
   // setups
   const rows=((roster&&roster.symbols)||[]).filter(s=>s.direction&&s.direction!=='NEUTRAL'&&s.price!=null)
      .sort((a,b)=>(b.tradeable?1:0)-(a.tradeable?1:0)||(b.confidence||0)-(a.confidence||0)).slice(0,6);
   $('setups').innerHTML=rows.length?rows.map(s=>`<a class="td-set" href="/?sym=${encodeURIComponent(s.sym)}"><div><b>${esc(s.sym)}</b><small>${esc(s.name||'')}</small></div>
      <span class="nc-badge ${s.direction==='LONG'?'g':'r'}">${arrow(s.direction)} ${dirWord(s.direction)}${s.grade?' · '+esc(s.grade):''}</span><span class="nc-label">${s.confidence??0}%</span></a>`).join('')
-     :'<p class="td-empty">No instrument has a call right now. Waiting is a position.</p>';
+     :'<p class="td-empty">No calls right now.</p>';
 }
 load(); setInterval(load,30000);
 </script></body></html>"""

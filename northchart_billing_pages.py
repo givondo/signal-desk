@@ -107,8 +107,7 @@ output for your own analysis, free on every plan, and Northcharts never places t
 def pricing(signed_in: bool, catalogue: dict):
     inner = f"""<main class="wrap3">{CSS}
 <div class="hero"><h1>Trade with a desk behind you</h1>
-<p>Desk calls and the chart are free for everyone. Plus and Pro add the tools that save you hours: a journal that fills
-itself from your broker, the agent desk, and Northcharts inside ChatGPT and Claude.</p>{SEG}
+<p>The desk is free. Plus and Pro add a journal that fills itself and the agent desk.</p>
 <div class="beta" id="beta" hidden><b>Free during the beta.</b> Every feature on every plan is open while Northcharts is in beta.
 Paid plans start later, and you will hear from us before anything is charged.</div></div>
 <div class="plans" id="plans"></div>
@@ -120,7 +119,7 @@ const SIGNED={json.dumps(bool(signed_in))};
 function pick(p){{ if(p==="free"){{ location.href=SIGNED?"/":"/signup"; return }}
   const to="/billing?plan="+p; location.href=SIGNED?to:"/signup?next="+encodeURIComponent(to) }}
 const BETA=CAT.mode==="off";
-if(BETA){{ $("beta").hidden=false; document.querySelectorAll(".pay").forEach(e=>e.hidden=true) }}
+if(BETA){{ $("beta").hidden=false; document.querySelectorAll(".pay").forEach(e=>e.style.display="none") }}
 const redraw=()=>{{ drawPlans(null,BETA?()=>{{location.href=SIGNED?"/":"/signup"}}:pick);
   if(BETA) document.querySelectorAll("#plans button[data-plan]").forEach(b=>{{ b.disabled=false; b.textContent=SIGNED?"Included in the beta":(b.dataset.plan==="free"?"Start free":"Free in the beta") }}) }};
 redraw();

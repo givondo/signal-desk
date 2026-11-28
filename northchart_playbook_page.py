@@ -47,7 +47,7 @@ table.pb-t th:first-child,table.pb-t td:first-child{text-align:left;font-family:
 table.pb-t tr:last-child td{border-bottom:0}
 .pb-chip{display:inline-block;min-width:46px;padding:3px 6px;border-radius:6px;font-weight:700}
 .pb-hz{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:8px;margin:12px 0}
-.pb-hz div{background:var(--p2);border:1px solid var(--bd);border-radius:10px;padding:10px;text-align:center}
+.pb-hz>div{background:var(--p2);border:1px solid var(--bd);border-radius:10px;padding:10px;text-align:center}
 .pb-hz .l{font-size:11px;color:var(--dim);font-weight:600}.pb-hz .v{font:700 16px var(--nc-mono);margin-top:3px}
 .pb-rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
 .pb-rule{background:var(--p1);border:1px solid var(--bd);border-radius:14px;padding:14px;font-size:12.8px;display:flex;flex-direction:column;gap:6px}
@@ -57,17 +57,18 @@ table.pb-t tr:last-child td{border-bottom:0}
 .up{color:var(--g)}.dn{color:var(--r)}
 svg text{font-family:var(--nc-font);fill:var(--dim);font-size:10.5px}
 .pb-note{font-size:12px;color:var(--dim);margin-top:8px}
+.pb-more>summary{cursor:pointer;font-weight:600;color:var(--dim);font-size:13px;list-style:none}.pb-more>summary::before{content:'\25B8  '}.pb-more[open]>summary::before{content:'\25BE  '}
 .pb-err{color:var(--r);font-size:12.5px;margin-top:6px}
 </style></head><body><!--NC:NAV-->
 <main class="pb">
 <div class="pb-head"><div><h1>Playbook</h1>
-<p class="pb-sub">What the best funds do about risk, run on your own accounts: a risk room with a drawdown ladder (the multi-manager model), an edge lab that judges your trades by statistics (Renaissance, Thorp), the odds of passing each firm's evaluation, and gold's trend and volatility regime (AQR, Man AHL).</p></div>
+<p class="pb-sub">Risk, edge and pass odds for your prop accounts.</p></div>
 <div class="pb-sub" id="asof">Loading…</div></div>
 
 <section class="pb-sec"><div class="pb-sechead"><h2>Risk room</h2><span class="pb-sub" id="rr-note"></span></div>
 <div class="pb-kpis" id="rr-kpis"></div>
 <div class="pb-accts" id="rr-accts"></div>
-<p class="pb-note">Ladder: full size inside the first quarter of an account's maximum loss, half size up to half, quarter size up to three quarters, then stop. Edit an account's balance and equity after each session; the floors follow each firm's own daily rule.</p>
+<p class="pb-note">Size steps down at 25%, 50% and 75% of each account's maximum loss, then stops.</p>
 </section>
 
 <section class="pb-sec pb-grid2">
@@ -75,14 +76,14 @@ svg text{font-family:var(--nc-font);fill:var(--dim);font-size:10.5px}
 <div id="edge-verdict"></div><div class="pb-kpis" id="edge-kpis"></div><div id="desk-edge"></div></div>
 <div class="pb-card"><div class="pb-sechead"><h2>Odds of passing</h2><span class="pb-sub" id="odds-src"></span></div>
 <div id="odds-chart"></div><table class="pb-t" id="odds-table"></table>
-<p class="pb-note">Each run draws trades from the sample, stops the day at your 0.5% daily stop, and ends at the firm's target or its daily or maximum loss.</p></div>
+</div>
 </section>
 
 <section class="pb-sec pb-card"><div class="pb-sechead"><h2>Gold regime</h2><span class="pb-sub" id="rg-note"></span></div>
 <div id="rg-verdict"></div><div class="pb-hz" id="rg-hz"></div><div id="rg-vol"></div></section>
 
-<section class="pb-sec"><div class="pb-sechead"><h2>Rules from the best</h2><span class="pb-sub">Each idea, where it came from, and the rule Northcharts enforces</span></div>
-<div class="pb-rules" id="rules"></div></section>
+<details class="pb-sec pb-more"><summary>Where these rules come from</summary>
+<div class="pb-rules" id="rules" style="margin-top:12px"></div></details>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -102,7 +103,7 @@ function riskRoom(){
   kpi('Losses before first breach',R.losses_before_first_breach??'n/a',R.tightest?`Tightest: ${esc(R.tightest)}`:'')+
   kpi('Your limits',`${R.plan.risk_pct}% · ${R.plan.daily_stop_pct}% · ${R.plan.weekly_stop_pct}%`,'Per trade · day · week');
  const flags=[];if(R.prebuy.length)flags.push('Pre-buy a replacement for '+R.prebuy.join(', '));if(R.stopped.length)flags.push('Stopped: '+R.stopped.join(', '));
- $('rr-note').textContent=flags.join(' · ')||'No account near its limits.';
+ $('rr-note').textContent=flags.join(' · ');
  const firms=Object.keys(D.firms||{}), sizes=[5000,10000,25000,50000,100000,200000];
  const addCard=`<form class="pb-acct pb-add" id="pb-add"><div class="t"><span class="n">${R.accounts.length?'Add an account':'Add your first prop account'}</span></div>
   <p class="pb-note" style="margin:0">${R.accounts.length?'Another evaluation or funded account.':'The risk room sizes every trade from each firm\'s own loss rules.'}</p>
@@ -115,7 +116,7 @@ function riskRoom(){
   const ph={'Planned':'','Phase 1':'b','Phase 2':'b','Funded':'g','Breached':'r'}[a.phase]||'';
   const tgt=a.target?`<div class="pb-row"><span>Target ${a.target.pct}% (${usd(a.target.level)})</span><b>${a.target.to_go>0?usd(a.target.to_go)+' to go':'reached'}</b></div><div class="pb-meter"><i style="width:${100*a.target.progress}%;background:var(--b)"></i></div>`:'';
   return `<div class="pb-acct"><div class="t"><span class="n">${esc(a.name)}</span><span class="pb-tag ${ph}">${esc(a.phase)}</span></div>
-  <div class="pb-row"><span>${esc(a.firm)} · ${a.rules.daily_pct}% day · ${a.rules.max_pct}% max</span><b>${usd(a.equity)}</b></div>
+  <div class="pb-row"><span>${a.rules.daily_pct}% day · ${a.rules.max_pct}% max</span><b>${usd(a.equity)}</b></div>
   <div class="pb-row"><span>Maximum loss used</span><b>${pct(used,0)}</b></div>
   <div class="pb-meter" title="${esc(L.why)}"><i style="width:${Math.max(2,100*used)}%;background:${col}"></i><span class="tick" style="left:25%"></span><span class="tick" style="left:50%"></span><span class="tick" style="left:75%"></span></div>
   <div class="pb-row"><span>Size now</span><span class="pb-tag ${tone(L.mult)}" title="${esc(L.why)}">${esc(L.label)}${L.mult>0&&L.mult<1?' ('+L.mult+'×)':''}</span></div>

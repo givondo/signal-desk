@@ -251,7 +251,7 @@ function draw(){
   <td>${num(r.close)}</td><td>${pct(r.change)}</td><td>${pct(r.perf1m)}</td><td>${pct(r.perf3m)}</td><td>${pct(r.rs3m)}</td><td>${pct(r.perf1y)}</td><td>${num(r.rsi,0)}</td>
   <td>${z?`<b>${num(z.u,z.u<10?3:0)}</b> <span class="sc-sub">units · $${num(z.val,0)} · stop ${num(z.stop)}</span>`:'<span class="sc-sub">no ATR</span>'}</td>
   <td class="sc-why" title="${esc(r.reasons.join('. '))}${r.missing.length?'. Missing: '+esc(r.missing.join(', ')):''}">${esc(r.reasons.filter(x=>!/^Above its 200|^50-day above/.test(x)).slice(0,2).join(' · '))}</td></tr>`}).join('')||'<tr><td colspan="11">No data loaded. Try again in a minute.</td></tr>';
- document.getElementById('note').textContent=`${D.note} Data: TradingView scanner, read ${new Date(D.asOf*1000).toLocaleString('en-GB')}.`+(D.errors.length?` ${D.errors.length} symbol(s) did not load.`:'');
+ document.getElementById('note').textContent=`Updated ${new Date(D.asOf*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`+(D.errors.length?` · ${D.errors.length} not loaded`:'');document.getElementById('note').title=D.note||'';
  document.getElementById('rules').innerHTML=D.rules.map(r=>`<li><b>${esc(r.key)}</b> (up to ${r.max}): ${esc(r.rule)}</li>`).join('');
 }
 document.addEventListener('click',e=>{const g=e.target.closest('[data-g]');if(g){group=g.dataset.g;store.set('sc-group',group);draw();return}

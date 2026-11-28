@@ -800,12 +800,9 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
 
 <div id="app" v-cloak>
   <header class="nx-top">
-    <button type="button" class="nx-find" onclick="ncPalette()" aria-label="Search instruments and pages">Search instruments, pages <span class="nc-kbd">Ctrl K</span></button>
-    <div class="nx-meta">
-      <span class="nx-sync" :title="'Last update '+(d.ts||'')"><i class="nx-live"></i>{{ d.ts||'connecting' }}</span>
+    <div class="nx-meta" style="margin-left:auto">
+      <span class="nx-sync num" :title="'Last update '+(d.ts||'connecting')"><i class="nx-live"></i>{{ clock }} UTC</span>
       <button type="button" class="nx-icon" @click="refreshNow" :disabled="refreshing" title="Refresh now" aria-label="Refresh now">{{ refreshing?'…':'↻' }}</button>
-      <span class="nx-clock num">{{ clock }} UTC</span>
-      <button type="button" class="nx-icon" @click="toggleTheme" :aria-label="darkMode?'Light mode':'Dark mode'" :title="darkMode?'Light mode':'Dark mode'">{{ darkMode?'☀':'☾' }}</button>
     </div>
   </header>
 
@@ -828,7 +825,7 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
       <div v-else-if="d.status==='error'" class="nx-card nx-err" :title="d.error||''"><b>Market data is catching up.</b> The price feed for {{ sym }} did not answer, so the desk is retrying every 15 seconds. Calls and the chart come back by themselves.</div>
 
       <template v-if="d.status==='ok'">
-        <div class="nx-closed" v-if="marketClosed"><span aria-hidden="true">☾</span><div><b>Market closed.</b> Prices and calls below are from the last session; new tickets start when the market reopens.</div></div>
+        <div class="nx-closed" v-if="marketClosed"><span aria-hidden="true">☾</span><div><b>Market closed.</b> Showing the last session.</div></div>
         <section class="nx-hero">
           <div class="nx-id">
             <h1>{{ words(d.sym_name||sym) }} <span class="nx-tag" :class="d.rt?'is-live':''">{{ d.rt?'Live':'Delayed' }}</span></h1>
@@ -842,11 +839,11 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
             <div class="nx-rl num"><span>{{ fmt(d.day_low) }}</span><span class="mut">Day range</span><span>{{ fmt(d.day_high) }}</span></div>
           </div>
           <dl class="nx-facts">
-            <div><dt>Session</dt><dd :class="d.session.liq==='high'?'up':d.session.liq==='low'?'warn':''">{{ words(d.session.name) }}</dd></div>
+            <div v-if="!marketClosed"><dt>Session</dt><dd :class="d.session.liq==='high'?'up':d.session.liq==='low'?'warn':''">{{ words(d.session.name) }}</dd></div>
             <div><dt>Regime</dt><dd>{{ title(d.regime.state) }} <span class="mut num">ADX {{ d.regime.adx }}</span></dd></div>
             <div><dt>Volatility</dt><dd :class="{HIGH:'warn',EXTREME:'dn'}[d.regime.vol]||''">{{ title(d.regime.vol) }}</dd></div>
             <div><dt>ATR 1h / 1d</dt><dd class="num">{{ fmt(d.atr_1h) }} / {{ fmt(d.atr_d) }}</dd></div>
-            <div><dt>Candle closes</dt><dd class="num">{{ countdown }}</dd></div>
+            <div v-if="!marketClosed"><dt>Candle closes</dt><dd class="num">{{ countdown }}</dd></div>
           </dl>
         </section>
 
@@ -998,7 +995,7 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
           <span class="nx-call" :class="dirClass">{{ d.direction==='NEUTRAL'?'Wait':title(d.direction) }}</span>
           <span class="nx-grade" :style="{color:gradeColor}" title="Setup grade">{{ d.grade||'–' }}</span>
         </div>
-        <p class="nx-action" v-if="d.desk_action"><b>{{ d.desk_action.title }}.</b> {{ plain(d.desk_action.detail) }}</p>
+        <p class="nx-action" v-if="d.desk_action&&!marketClosed"><b>{{ d.desk_action.title }}.</b> {{ plain(d.desk_action.detail) }}</p>
         <div class="nx-meter" :title="'Confidence '+d.confidence+'%'"><i :style="{width:(d.confidence||0)+'%'}"></i></div>
         <div class="nx-mrow num"><span>Confidence {{ d.confidence }}%</span></div>
         <div class="nx-levels num" v-if="d.levels&&d.levels.entry!=null">
@@ -1020,19 +1017,18 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
       </section>
 
       <section class="nx-card nx-pb" v-if="pb">
-        <div class="nx-ph">Your accounts and the regime <a href="/playbook" style="float:right;font-size:12px;color:var(--b);font-weight:600">Playbook</a></div>
+        <div class="nx-ph">Playbook check <a href="/playbook" style="float:right;font-size:12px;color:var(--b);font-weight:600">Open</a></div>
         <div class="row" v-if="pb.regime&&pb.regime.favoured"><span>Gold trend</span><b :class="pb.regime.favoured==='LONG'?'up':pb.regime.favoured==='SHORT'?'dn':''">{{ pb.regime.verdict }}</b></div>
         <div class="row" v-if="pbAlign"><span>This call</span><b :class="pbAlign.ok?'up':'warn'">{{ pbAlign.text }}</b></div>
-        <div class="row" v-if="pb.regime&&pb.regime.vol_mult!=null"><span>Volatility</span><b :class="pb.regime.vol_mult<1?'warn':''">{{ pb.regime.vol_mult<1?'High: half size':'Normal: full size' }}</b></div>
-        <div class="row" v-if="pb.risk_room&&pb.risk_room.accounts.length"><span>Risk a trade, all accounts</span><b class="num">${{ pb.risk_room.combined_risk_usd }}</b></div>
-        <div class="row" v-if="pb.risk_room&&pb.risk_room.accounts.length"><span>Tightest account</span><b>{{ pb.risk_room.tightest }} · {{ pb.risk_room.losses_before_first_breach }} losses left</b></div>
+        <div class="row" v-if="pb.regime&&pb.regime.vol_mult!=null&&pb.regime.vol_mult<1"><span>Size</span><b class="warn">Half (high volatility)</b></div>
+        <div class="row" v-if="pb.risk_room&&pb.risk_room.accounts.length"><span>Tightest account</span><b>{{ pb.risk_room.losses_before_first_breach }} losses left</b></div>
       </section>
 
       <section class="nx-card">
         <div class="nx-ph">{{ title(d.reasons.headline) }}</div>
         <ul class="nx-checks">
           <li v-for="(it,i) in d.reasons.items" :key="i" :class="it.ok?'ok':'no'">{{ it.t }}</li>
-          <li v-for="(w,i) in d.warnings" :key="'w'+i" class="warn">{{ w }}</li>
+          <li v-for="(w,i) in (d.warnings||[]).filter(x=>!(marketClosed&&/market closed/i.test(x)))" :key="'w'+i" class="warn">{{ w }}</li>
         </ul>
         <template v-if="d.reasons.invalidate.length">
           <div class="nx-sub">Invalidated if</div>
@@ -1108,18 +1104,17 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
       <button type="button" class="hbtn aclose" @click="toggleAgent()" title="Close (Esc)" aria-label="Close the agent panel">
         <svg viewBox="0 0 24 24" class="hic"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <div class="actx" v-if="agentTab==='run'&&agentCtx.length" aria-label="What the agents can see">
+    <div class="actx" v-if="agentTab==='run'&&chat.length&&agentCtx.length" aria-label="What the agents can see">
       <button type="button" v-for="c in agentCtx" :key="c.k" class="actxc" :class="c.tone" @click="ask(c.q)" :title="'Ask: '+c.q"><i></i>{{ c.t }}</button>
     </div>
 
     <div class="abody" v-if="agentTab==='run'" ref="arun" @scroll.passive="onChatScroll">
       <div v-if="!chat.length" class="ahero">
         <h3>What do you want to know?</h3>
-        <p>Answers start with the desk's plan, then the reasons, then a chart, from live data. Research only: nothing here places an order.</p>
+        <p>The plan first, then the reasons. Research only.</p>
         <div class="atiles">
           <button type="button" v-for="t in agentTiles" :key="t[0]" @click="ask(t[0])"><span class="ati" aria-hidden="true">{{ t[2] }}</span><b>{{ t[0] }}</b><small>{{ t[1] }}</small></button>
         </div>
-        <p class="akeys"><span class="nc-kbd">/</span> opens this panel from anywhere on the desk · <span class="nc-kbd">Ctrl</span> <span class="nc-kbd">Shift</span> <span class="nc-kbd">O</span> new chat</p>
       </div>
       <div class="chat" v-else>
         <template v-for="t in chat" :key="t.id">
@@ -1259,8 +1254,8 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
         <button v-if="streaming||(chat.length&&chat[chat.length-1].revealing)" class="send stop" @click="stopStream" title="Stop" aria-label="Stop">■</button>
         <button v-else class="send" :disabled="!agentQ.trim()" @click="ask()" title="Send (Enter)" aria-label="Send">↑</button>
       </div>
-      <div class="hint"><span>Read-only research. Nothing here places orders.</span>
-        <span>Enter to send · Shift+Enter for a new line · <button class="speedbtn" @click="cycleSpeed" title="How fast answers appear">Reading speed: {{ speeds[speed].label }}</button></span></div>
+      <div class="hint"><span><span class="nc-kbd">/</span> opens this panel</span>
+        <span><button class="speedbtn" @click="cycleSpeed" title="How fast answers appear">Speed: {{ speeds[speed].label }}</button></span></div>
     </div>
   </aside>
   <div class="toastwrap"><transition-group name="toast">
@@ -1328,9 +1323,7 @@ const app=createApp({
       return [['Can I trade today?','Session, regime, your daily risk and accounts','✓'],
         ['Analyse '+s,'The plan first: bias, entry, stop and targets','▲'],
         ['Size it for my accounts','Risk per account under each firm\'s rules','$'],
-        ['Review my journal','Win rate, R, discipline flags and what to fix','✎'],
-        ['Scan all markets','Which instrument has the strongest setup','◎'],
-        ['What would change the view on '+s+'?','The levels and events that would flip it','↺']] },
+        ['Review my journal','Win rate, R, discipline flags and what to fix','✎']] },
     agentCtx(){ const out=[], d=this.d||{}, pb=this.pb;
       if(d.direction){ out.push({k:'sym',t:this.sym+' · '+(d.direction==='NEUTRAL'?'Wait':this.title(d.direction.toLowerCase())),q:'Analyse '+this.sym,tone:d.direction==='LONG'?'g':d.direction==='SHORT'?'r':'a'}) }
       if(pb&&pb.regime&&pb.regime.favoured){ out.push({k:'reg',t:'Gold: '+pb.regime.verdict.toLowerCase()+(pb.regime.vol_mult<1?' · half size':''),q:'Should I trade gold today, given the trend and volatility?',tone:pb.regime.vol_mult<1?'a':''}) }

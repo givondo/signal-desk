@@ -130,13 +130,14 @@ background:var(--p1);color:var(--tx);cursor:pointer;text-decoration:none}
 .err{color:var(--r);font-size:12px;min-height:16px;margin-top:8px}
 @media(max-width:560px){.addg{grid-template-columns:1fr}}
 @media(max-width:640px){.grid{grid-template-columns:repeat(2,1fr)}}
+.jexp{position:relative}.jexp>summary{list-style:none;cursor:pointer}.jexp>summary::-webkit-details-marker{display:none}.jexp>div{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;min-width:160px;background:var(--p1);border:1px solid var(--bd2);border-radius:10px;padding:4px;box-shadow:0 12px 32px rgba(0,0,0,.35)}.jexp>div a{padding:8px 10px;border-radius:7px;color:var(--tx);font-size:13px;text-decoration:none}.jexp>div a:hover{background:var(--p3)}
 </style>
 <!--NC:HEAD-->
 </head>
 <body>
 <!--NC:NAV-->
-<header class="jh"><div><h1 class="nc-h1">Journal</h1><p class="nc-lede">Every trade you take arrives here by itself. Review each one so the statistics can count it.</p></div></header>
-<div class="jhero" id="jhero" hidden><div class="nc-banner a"><div style="flex:1"><b id="jheroT"></b><span id="jheroS">Statistics only count reviewed trades with a stop or marked "no stop". One at a time takes about a minute each.</span></div>
+<header class="jh"><div><h1 class="nc-h1">Journal</h1><p class="nc-lede">Trades arrive by themselves. Review each one so it counts.</p></div></header>
+<div class="jhero" id="jhero" hidden><div class="nc-banner a"><div style="flex:1"><b id="jheroT"></b><span id="jheroS">About a minute each.</span></div>
 <button class="nc-btn pri" id="jheroBtn" type="button">Start review</button></div></div>
 <div class="nc-sec bar2">
   <div class="seg" role="group" aria-label="Status">
@@ -144,13 +145,12 @@ background:var(--p1);color:var(--tx);cursor:pointer;text-decoration:none}
   </div>
   <select class="sel" id="acct" aria-label="Account"><option value="">All accounts</option></select>
   <select class="sel" id="inst" aria-label="Instrument"><option value="">All instruments</option></select>
-  <label class="chk"><input type="checkbox" id="paper"> Include desk paper trades</label>
+  <label class="chk" title="Include the desk's paper trades"><input type="checkbox" id="paper"> Paper</label>
   <span class="sp"></span>
-  <button class="nc-pill" id="addBtn" title="Add a closed trade by hand">+ Add a trade</button>
+  <button class="nc-pill" id="addBtn" title="Add a closed trade by hand">+ Add</button>
   <button class="primary" id="reviewBtn" disabled>Review</button>
-  <button class="nc-pill" id="sync" title="Journal any synced trades now">Sync now</button>
-  <a class="nc-pill" href="/api/tracker/export?kind=trades" title="Journal as CSV">CSV</a>
-  <a class="nc-pill" href="/api/tracker/workbook.xlsx" title="Excel workbook with live formulas">Excel</a>
+  <button class="nc-pill" id="sync" title="Journal any synced trades now">Sync</button>
+  <details class="jexp"><summary class="nc-pill">Export</summary><div><a href="/api/tracker/workbook.xlsx">Excel workbook</a><a href="/api/tracker/export?kind=trades">CSV</a></div></details><script>(function(){var d=document.querySelector(".jexp");if(!d)return;d.addEventListener("toggle",function(){if(!d.open)return;var s=d.querySelector("summary").getBoundingClientRect(),m=d.querySelector("div");m.style.position="fixed";m.style.top=(s.bottom+6)+"px";m.style.left=Math.max(8,Math.min(innerWidth-176,s.left))+"px";m.style.right="auto"});document.addEventListener("click",function(e){if(d.open&&!d.contains(e.target))d.open=false});addEventListener("scroll",function(){d.open=false},true)})()</script>
 </div>
 <div class="strip" id="stats" aria-label="Journal statistics"></div>
 <main>
