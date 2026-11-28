@@ -3426,6 +3426,11 @@ def main():
         sys.exit(1)
     load_auth()
     threading.Thread(target=poller, daemon=True).start()
+    try:
+        import northchart_pwa
+        northchart_pwa.warm()
+    except Exception:
+        pass
     print(f"Northcharts (engine v{ENGINE_V}) -> http://localhost:{PORT} (and Tailscale devices)")
     srv.serve_forever()
 

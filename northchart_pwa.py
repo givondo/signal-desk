@@ -122,18 +122,28 @@ def icon_rgba(size: int, maskable: bool = False):
         cy = min(max(y, radius), s - radius)
         return (x - cx) ** 2 + (y - cy) ** 2 <= radius ** 2
 
+    r = MARK_STROKE / 2
+    edge = 0.75 / scale                                   # 0.75 px in grid units
+    inner2, outer2 = max(0.0, r - edge) ** 2, (r + edge) ** 2
     rows = []
     for j in range(size):
         row = []
         for i in range(size):
             tile = gold = 0
-            for ox, oy in sub:
-                x, y = i + ox, j + oy
-                if inside_tile(x, y):
-                    tile += 1
-                    gx, gy = (x - off) / scale, (y - off) / scale
-                    if any(_seg_d2(gx, gy, *sg) <= r2 for sg in segs):
-                        gold += 1
+            cx, cy = (i + .5 - off) / scale, (j + .5 - off) / scale
+            dc = min(_seg_d2(cx, cy, *sg) for sg in segs)  # one distance test per pixel ...
+            near_corner = radius and (min(i, size - 1 - i) < radius + 1 and min(j, size - 1 - j) < radius + 1)
+            if not near_corner and (dc >= outer2 or dc <= inner2):
+                tile = len(sub)
+                gold = len(sub) if dc <= inner2 else 0
+            else:                                          # ... and sub-samples only on the edges
+                for ox, oy in sub:
+                    x, y = i + ox, j + oy
+                    if inside_tile(x, y):
+                        tile += 1
+                        gx, gy = (x - off) / scale, (y - off) / scale
+                        if any(_seg_d2(gx, gy, *sg) <= r2 for sg in segs):
+                            gold += 1
             if tile:
                 g = gold / tile
                 gx, gy = (i + .5 - off) / scale, (j + .5 - off) / scale
@@ -149,7 +159,37 @@ def icon_rgba(size: int, maskable: bool = False):
 
 @functools.lru_cache(maxsize=8)
 def icon(size: int, maskable: bool = False) -> bytes:
-    return _png(size, size, icon_rgba(size, maskable))
+    """PNG bytes, cached on disk so the drawing happens once per computer."""
+    import hashlib
+    import os
+    tag = hashlib.md5(repr((MARK_LINES, MARK_STROKE, BG, GOLD_LO, GOLD_HI, size, maskable)).encode()).hexdigest()[:10]
+    folder = os.path.join(os.environ.get("DATA_DIR") or os.path.dirname(os.path.abspath(__file__)), "icon-cache")
+    path = os.path.join(folder, f"icon-{size}{'-m' if maskable else ''}-{tag}.png")
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError:
+        pass
+    png = _png(size, size, icon_rgba(size, maskable))
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(path + ".tmp", "wb") as f:
+            f.write(png)
+        os.replace(path + ".tmp", path)
+    except OSError:
+        pass
+    return png
+
+
+def warm():
+    """Draw every icon once in the background so the first request is instant."""
+    import threading
+
+    def run():
+        for size, m in ((192, False), (512, False), (512, True), (180, True)):
+            icon(size, m)
+        ico()
+    threading.Thread(target=run, daemon=True).start()
 
 
 @functools.lru_cache(maxsize=1)
