@@ -75,7 +75,7 @@ def manifest():
         "name": "Northcharts Advisor", "short_name": "Advisor",
         "description": "Your always-on trading advisor: briefs, alerts and sized ideas you approve.",
         "id": "/advisor-app", "start_url": "/?source=app", "scope": "/", "display": "standalone",
-        "background_color": "#0b0d10", "theme_color": "#0b0d10",
+        "background_color": "#ffffff", "theme_color": "#ffffff",
         "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
                   {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                   {"src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
@@ -265,8 +265,16 @@ def serve(adv, host="127.0.0.1", port=8897):
 
 def page(body: str) -> bytes:
     import northchart_ui
-    head = northchart_ui.head()
-    return body.replace("<!--NC:HEAD-->", head).encode("utf-8")
+    head = northchart_ui.head().replace('content="#ffffff"', 'content="#ffffff"')
+    light = ("<script>document.documentElement.setAttribute('data-theme','light')</script>"
+             "<style>:root,html[data-theme]{--bg:#ffffff;--p1:#ffffff;--p2:#f3f4f6;--p3:#e8eaee;"
+             "--bd:#ececef;--bd2:#dcdfe4;--tx:#0f172a;--dim:#6b7280;--dim2:#a0a6b1;"
+             "--g:#0d9b6e;--r:#d04438;--a:#b7791f;--b:#2563eb;--gt:rgba(13,155,110,.10);"
+             "--rt:rgba(208,68,56,.10);--at:rgba(234,179,8,.12);--bt:rgba(37,99,235,.10)}"
+             ".ap{border-color:transparent!important}.al{border-color:rgba(234,179,8,.35)!important}"
+             ".pr{border-color:rgba(201,162,39,.45)!important;box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 20px rgba(16,24,40,.05)}"
+             ".sh{background:rgba(15,23,42,.25)!important}</style>")
+    return body.replace("<!--NC:HEAD-->", head + light).encode("utf-8")
 
 
 PAIR_PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -343,14 +351,14 @@ details.dt{margin-top:6px}details.dt summary{cursor:pointer;color:var(--b);font:
 .qk.off{display:none}
 .qk button{flex:none;border:1px solid var(--bd);background:transparent;color:var(--tx);font:600 12.5px var(--nc-font);padding:7px 13px;border-radius:99px;cursor:pointer}
 .qk button:hover{background:var(--p2)}
-.cp{padding:6px 12px 12px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:var(--bg)}
-.cpr{display:flex;align-items:flex-end;gap:4px;border:1px solid var(--bd2);background:var(--p1);border-radius:26px;padding:4px}
+.cp{padding:8px 14px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:var(--bg)}
+.cpr{display:flex;align-items:flex-end;gap:6px;border:1px solid var(--bd2);background:var(--p1);border-radius:22px;padding:8px 8px 8px 6px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06)}
 .cpr:focus-within{border-color:var(--dim2)}
-.cp textarea{flex:1;resize:none;max-height:140px;min-height:22px;border:0;background:transparent;color:var(--tx);padding:9px 6px;font:500 15px/1.4 var(--nc-font);outline:none}
-.sb{width:38px;height:38px;border-radius:50%;border:0;background:var(--tx);color:var(--p1);display:grid;place-items:center;cursor:pointer;flex:none;transition:opacity .15s}
+.cp textarea{flex:1;resize:none;max-height:260px;min-height:72px;border:0;background:transparent;color:var(--tx);padding:10px 8px;font:500 16px/1.5 var(--nc-font);outline:none}
+.sb{width:44px;height:44px;border-radius:50%;border:0;background:var(--tx);color:var(--p1);display:grid;place-items:center;cursor:pointer;flex:none;transition:opacity .15s}
 .sb:disabled{opacity:.3;cursor:default}
 .sb svg,.mic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mic{width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:var(--dim);display:grid;place-items:center;cursor:pointer;flex:none}
+.mic{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--dim);display:grid;place-items:center;cursor:pointer;flex:none}
 .mic:hover{color:var(--tx)}.mic.on{background:var(--r);color:#fff}
 .sh{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:40}.sh.on{display:block}
 .pn{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--bg);border-left:1px solid var(--bd);transform:translateX(100%);transition:transform .22s;z-index:41;display:flex;flex-direction:column}
@@ -384,7 +392,7 @@ ol.st{margin:4px 0 10px;padding-left:18px;color:var(--dim);font-size:13px;line-h
   <main class="th" id="th" aria-live="polite"></main>
   <div class="cp"><div class="qk" id="qk"></div>
     <div class="cpr"><button class="mic" id="mic" title="Speak" aria-label="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-      <textarea id="q" rows="1" placeholder="Message your Advisor"></textarea>
+      <textarea id="q" rows="3" placeholder="Message your Advisor"></textarea>
       <button class="sb" id="send" aria-label="Send" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>
 </div>
 <div class="sh" id="sh"></div>
@@ -446,7 +454,7 @@ function poll(stick){return J('/api/thread?since=0').then(function(d){var fresh=
 function send(t){t=(t||$('q').value).trim();if(!t)return;$('q').value='';grow();$('send').disabled=true;$('qk').classList.remove('off');S.items.push({kind:'you',body:t,ts:Date.now()/1000,id:'tmp'});S.busy=true;render(true);
   J('/api/chat',{text:t}).then(function(r){if(!r.ok)toast(r.error||'Not sent');setTimeout(function(){poll(true)},800)})}
 $('send').onclick=function(){send()};
-var q=$('q');function grow(){q.style.height='auto';q.style.height=Math.min(140,q.scrollHeight)+'px'}
+var q=$('q');function grow(){q.style.height='auto';q.style.height=Math.min(260,Math.max(72,q.scrollHeight))+'px'}
 q.addEventListener('input',function(){grow();$('send').disabled=!q.value.trim();$('qk').classList.toggle('off',!!q.value.trim())});q.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null;
 $('mic').onclick=function(){if(!SR)return toast('Voice input needs Chrome or Edge');if(rec){rec.stop();return}
