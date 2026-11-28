@@ -521,6 +521,8 @@ function tab(){var pb=$('pb'),c=S.cfg,t=S.tab;if(!c)return;
   if($('np'))$('np').onclick=function(){J('/api/phone',{new_pin:true}).then(function(){tab()})};
   if($('fw'))$('fw').onclick=function(){J('/api/firewall',{}).then(function(r){toast(r.ok?'Approve the Windows prompt to finish':(r.error||'Could not start'))})}})}
 }
+var hs=(location.hash||'').match(/^#settings-(\w+)/);
+if(hs){S.tab=hs[1];$('seg').querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.t===S.tab)});open(true);history.replaceState(null,'','/')}
 poll(true);setInterval(function(){poll(false)},S.busy?2000:4000);setInterval(function(){if(S.busy)poll(false)},1500);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
 })();

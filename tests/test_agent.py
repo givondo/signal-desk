@@ -485,7 +485,7 @@ class AdvisorRoutes(unittest.TestCase):
             html = r.read().decode()
             self.assertEqual(r.status, 200)
             self.assertIn("Northcharts Advisor", html)
-            self.assertIn("Install on this PC", html)
+            self.assertIn("Use it anywhere", html)
             self.assertIn('data-nc="advisor"', html)
             c.close()
             st = get(s.port, "/api/advisor/state")
