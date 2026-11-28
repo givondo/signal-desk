@@ -166,6 +166,11 @@ class Service(Base):
         n = len(na.inbox())
         a.check_watches()
         self.assertEqual(len(na.inbox()), n)               # nothing new, nothing repeated
+        a.desk.roster["symbols"][0].update({"direction": None, "grade": None, "status": "loading"})
+        a.check_watches()                                   # desk restarting: no false "call changed"
+        a.desk.roster["symbols"][0].update({"direction": "LONG", "grade": "A", "status": "ok"})
+        a.check_watches()
+        self.assertEqual(len(na.inbox()), n)
 
     def test_commands_from_the_app(self):
         a = self.advisor(datetime(2026, 11, 30, 13, 0))

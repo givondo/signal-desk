@@ -697,7 +697,9 @@ class Advisor:
     # -- watches
     def check_watches(self):
         roster = self.desk.safe("/api/roster", {}) or {}
-        syms = {s["sym"]: s for s in roster.get("symbols") or [] if s.get("sym")}
+        # only symbols the desk has actually read: during a restart calls are briefly empty
+        syms = {s["sym"]: s for s in roster.get("symbols") or []
+                if s.get("sym") and s.get("status") == "ok" and s.get("direction") in ("LONG", "SHORT", "NEUTRAL")}
         if not syms:
             return
         ws = self.state["watch"]
