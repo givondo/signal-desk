@@ -447,6 +447,7 @@ function render(stick){var th=$('th'),atEnd=th.scrollHeight-th.scrollTop-th.clie
   for(var i=0;i<it.length;i++){var x=it[i],d=dayOf(x.ts);if(d!==lastDay){h+='<div class="day">'+d+'</div>';lastDay=d}
     if(x.kind==='you'){var nx=it[i+1];h+='<section class="qa"><h3>'+esc(x.body)+'</h3>';
       if(nx&&nx.kind==='reply'){h+='<div class="tx" data-rev="'+nx.id+'">'+shown(nx.id,nx.body||'')+'</div>'+by(nx);i++}
+      else if(nx&&['you','alert','proposal'].indexOf(nx.kind)<0&&nx.ts-x.ts<600){h+='<div class="lb">'+esc(nx.title)+' · '+tm(nx.ts)+'</div><div class="tx" data-rev="'+nx.id+'">'+shown(nx.id,nx.body||'')+'</div>'+by(nx);i++}
       else if(i===it.length-1&&S.busy)h+=liveBlock('Reading the desk');
       h+='</section>'}
     else if(x.kind==='reply')h+='<section class="qa"><div class="tx" data-rev="'+x.id+'">'+shown(x.id,x.body||'')+'</div>'+by(x)+'</section>';
