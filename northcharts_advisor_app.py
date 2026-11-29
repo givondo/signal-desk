@@ -70,11 +70,12 @@ def context():
     return d
 
 
-def manifest():
+def manifest(cloud: bool = False):
+    base = "/advisor/app/" if cloud else "/"
     return json.dumps({
         "name": "Northcharts Advisor", "short_name": "Advisor",
         "description": "Your always-on trading advisor: briefs, alerts and sized ideas you approve.",
-        "id": "/advisor-app", "start_url": "/?source=app", "scope": "/", "display": "standalone",
+        "id": "/advisor-app", "start_url": base + "?source=app", "scope": base, "display": "standalone",
         "background_color": "#ffffff", "theme_color": "#ffffff",
         "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
                   {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
@@ -157,7 +158,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, "text/html; charset=utf-8", page(PAIR_PAGE))
         if p in ("/", "/index.html"):
             return self._send(200, "text/html; charset=utf-8", page(APP_PAGE))
-        if p == "/api/thread":
+        if p in ("/api/thread", "/api/advisor/thread"):
             since = float((parse_qs(u.query).get("since") or ["0"])[0] or 0)
             items = [i for i in reversed(na.inbox(200)) if i["ts"] > since]
             return self._json({"items": items, "context": context()})
@@ -195,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "error": "That PIN is not right."}, 403)
         if not self._paired():
             return self._json({"ok": False, "error": "pair this phone first"}, 401)
-        if p == "/api/chat":
+        if p in ("/api/chat", "/api/advisor/chat"):
             text = str(body.get("text") or "").strip()
             if not text:
                 return self._json({"ok": False, "error": "empty"}, 400)
@@ -263,7 +264,7 @@ def serve(adv, host="127.0.0.1", port=8897):
     return srv
 
 
-def page(body: str) -> bytes:
+def page(body: str, cloud: bool = False, name: str = "") -> bytes:
     import northchart_ui
     head = northchart_ui.head().replace('content="#ffffff"', 'content="#ffffff"')
     light = ("<script>document.documentElement.setAttribute('data-theme','light')</script>"
@@ -274,7 +275,12 @@ def page(body: str) -> bytes:
              ".ap{border-color:transparent!important}.al{border-color:rgba(234,179,8,.35)!important}"
              ".pr{border-color:rgba(201,162,39,.45)!important;box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 20px rgba(16,24,40,.05)}"
              ".sh{background:rgba(15,23,42,.25)!important}</style>")
-    return body.replace("<!--NC:HEAD-->", head + light).encode("utf-8")
+    cfg = {"cloud": cloud, "name": name, "sw": "/advisor/app/sw.js" if cloud else "/sw.js",
+           "scope": "/advisor/app/" if cloud else "/"}
+    boot = "<script>window.NC_ADV=" + json.dumps(cfg).replace("<", "\\u003c") + "</script>"
+    if cloud:
+        head = head.replace('href="/manifest.webmanifest"', 'href="/advisor/app/manifest.webmanifest"')
+    return body.replace("<!--NC:HEAD-->", head + light + boot).encode("utf-8")
 
 
 PAIR_PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -402,6 +408,7 @@ ol.st{margin:4px 0 10px;padding-left:18px;color:var(--dim);font-size:13px;line-h
 <div class="toast" id="toast"></div>
 <script>
 (function(){
+var NC=window.NC_ADV||{cloud:false,name:'',sw:'/sw.js',scope:'/'},CLOUD=!!NC.cloud;
 var $=function(i){return document.getElementById(i)};var S={items:[],last:0,cfg:null,meta:null,sec:{},speak:false,tab:'routines',busy:false};
 try{S.speak=localStorage.getItem('adv-speak')==='1'}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -431,7 +438,7 @@ function bubble(it){
   return '<div class="card"><div class="lb">'+esc(it.title)+'</div><div class="bd'+(long?' clip':'')+'">'+esc(it.body)+'</div>'+(long?'<button class="more">Show all</button>':'')+'</div>'}
 function stamp(it){return '<div class="tm '+(it.kind==='you'?'r':'l')+'">'+tm(it.ts)+(it.data&&it.data.by==='claude'?' · Claude':'')+'</div>'}
 function render(stick){var th=$('th'),atEnd=th.scrollHeight-th.scrollTop-th.clientHeight<80,h='',lastDay='';
-  if(!S.items.length)h='<div class="hero"><div class="mk"><svg viewBox="0 0 64 64"><g fill="none" stroke="#e4c04a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 52.5 L12.5 26.5 L42.5 48.5 L42.5 13.5"/><path d="M33.5 20.5 L42.5 11.5 L51.5 20.5"/></g></svg></div><h2>'+greet()+', David</h2><p>I watch the markets for you all day and size ideas for your accounts. Ask me anything.</p></div>';
+  if(!S.items.length)h='<div class="hero"><div class="mk"><svg viewBox="0 0 64 64"><g fill="none" stroke="#e4c04a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 52.5 L12.5 26.5 L42.5 48.5 L42.5 13.5"/><path d="M33.5 20.5 L42.5 11.5 L51.5 20.5"/></g></svg></div><h2>'+greet()+(NC.name?', '+esc(NC.name.split(' ')[0]):'')+'</h2><p>I watch the markets for you all day and size ideas for your accounts. Ask me anything.</p></div>';
   S.items.forEach(function(it,i){var d=dayOf(it.ts);if(d!==lastDay){h+='<div class="day">'+d+'</div>';lastDay=d}h+=bubble(it);
     var nx=S.items[i+1];if(!nx||nx.kind!==it.kind||nx.ts-it.ts>300)h+=stamp(it)});
   if(S.busy)h+='<div class="typing"><i></i><i></i><i></i></div>';
@@ -450,9 +457,9 @@ var QK=['Can I trade today?','Brief me','Best setup right now?'];
 $('qk').innerHTML=QK.map(function(q){return '<button>'+esc(q)+'</button>'}).join('');
 $('qk').querySelectorAll('button').forEach(function(b){b.onclick=function(){send(b.textContent)}});
 function speakNew(items){if(!S.speak||!window.speechSynthesis)return;items.filter(function(i){return i.kind==='reply'||i.kind==='alert'}).slice(-1).forEach(function(i){var u=new SpeechSynthesisUtterance((i.title?i.title+'. ':'')+i.body);u.lang='en-GB';speechSynthesis.speak(u)})}
-function poll(stick){return J('/api/thread?since=0').then(function(d){var fresh=d.items.filter(function(i){return i.ts>S.last});var first=!S.last;S.items=d.items;if(d.items.length)S.last=d.items[d.items.length-1].ts;ctx(d.context);render(stick||first||fresh.length>0);if(!first)speakNew(fresh)})}
+function poll(stick){return J('/api/advisor/thread?since=0').then(function(d){var fresh=d.items.filter(function(i){return i.ts>S.last});var first=!S.last;S.items=d.items;if(d.items.length)S.last=d.items[d.items.length-1].ts;ctx(d.context);render(stick||first||fresh.length>0);if(!first)speakNew(fresh)})}
 function send(t){t=(t||$('q').value).trim();if(!t)return;$('q').value='';grow();$('send').disabled=true;$('qk').classList.remove('off');S.items.push({kind:'you',body:t,ts:Date.now()/1000,id:'tmp'});S.busy=true;render(true);
-  J('/api/chat',{text:t}).then(function(r){if(!r.ok)toast(r.error||'Not sent');setTimeout(function(){poll(true)},800)})}
+  J('/api/advisor/chat',{text:t}).then(function(r){if(!r.ok)toast(r.error||'Not sent');setTimeout(function(){poll(true)},800)})}
 $('send').onclick=function(){send()};
 var q=$('q');function grow(){q.style.height='auto';q.style.height=Math.min(260,Math.max(72,q.scrollHeight))+'px'}
 q.addEventListener('input',function(){grow();$('send').disabled=!q.value.trim();$('qk').classList.toggle('off',!!q.value.trim())});q.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
@@ -467,7 +474,7 @@ function open(v){$('pn').classList.toggle('on',v);$('sh').classList.toggle('on',
 $('gear').onclick=function(){open(true)};$('close').onclick=function(){open(false)};$('sh').onclick=function(){open(false)};
 $('seg').querySelectorAll('button').forEach(function(b){b.onclick=function(){S.tab=b.dataset.t;$('seg').querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});tab()}});
 function save(m){return J('/api/advisor/config',S.cfg).then(function(){if(m)toast(m)})}
-function loadSettings(){return J('/api/advisor/state').then(function(d){S.cfg=d.config;S.meta=d.meta;S.sec=d.secrets||{};S.st=d.status;tab()})}
+function loadSettings(){return J('/api/advisor/state').then(function(d){S.cfg=d.config;S.meta=d.meta;S.sec=d.secrets||{};S.st=d.status;S.bot=!!d.telegram_bot;tab()})}
 var DN=['Mo','Tu','We','Th','Fr','Sa','Su'];
 function sw(id,on){return '<label class="sw"><input type="checkbox" id="'+id+'" '+(on?'checked':'')+'><i></i></label>'}
 function tab(){var pb=$('pb'),c=S.cfg,t=S.tab;if(!c)return;
@@ -489,6 +496,23 @@ function tab(){var pb=$('pb'),c=S.cfg,t=S.tab;if(!c)return;
   '<div class="row"><div class="t"><b>Lowest grade</b></div><select class="in" id="pGrade"><option>A+</option><option>A</option><option>B</option></select></div><button class="nc-btn pri" id="saveMem" style="margin-top:12px">Save</button>';
   $('rules').value=(c.memory.rules||[]).join('\n');$('notes').value=c.memory.notes||'';$('pGrade').value=c.proposals.min_grade||'B';
   $('saveMem').onclick=function(){c.memory.rules=$('rules').value.split('\n').map(function(s){return s.trim()}).filter(Boolean);c.memory.notes=$('notes').value.trim();c.proposals.on=$('pOn').checked;c.proposals.min_grade=$('pGrade').value;save('Memory saved')}}
+ else if(t==='channels'&&CLOUD){var ch=c.channels,st=S.st||{},tg=ch.telegram||{};
+  pb.innerHTML='<div class="h2">Brain</div><p class="sub">'+(st.brain==='api'?'Claude, run by Northcharts.':'The desk\'s rules engine and specialist team.')+'</p>'+
+   '<div class="h2">Voice</div><div class="row"><div class="t"><b>Read replies aloud</b><span>On this device</span></div>'+sw('spk',S.speak)+'</div>'+
+   '<div class="h2">Telegram</div><p class="sub">Text your Advisor from anywhere, get briefs and alerts, and approve proposals with a tap.</p>'+
+   (S.bot?'<div class="row"><div class="t"><b>'+(tg.chat_id?'Linked'+(tg.name?' to '+esc(tg.name):''):'Not linked')+'</b><span>'+(tg.chat_id?'Messages come from the Northcharts bot':'One tap opens Telegram and links your chat')+'</span></div><button class="nc-btn'+(tg.chat_id?'':' pri')+'" id="tgLink">'+(tg.chat_id?'Link again':'Connect Telegram')+'</button></div>'+(tg.chat_id?'<div class="row"><div class="t"><b>Send briefs and alerts</b></div>'+sw('cTg',tg.on)+'</div>':''):'<p class="sub">Coming soon.</p>')+
+   '<button class="nc-btn" id="test" style="margin-top:8px">Send a test</button>';
+  $('spk').onchange=function(){S.speak=this.checked;try{localStorage.setItem('adv-speak',S.speak?'1':'0')}catch(e){}};
+  if($('tgLink'))$('tgLink').onclick=function(){J('/api/advisor/telegram_link',{}).then(function(r){if(r.url){window.open(r.url,'_blank');toast('Press Start in Telegram to finish');setTimeout(loadSettings,15000)}else toast(r.error||'Telegram is not set up yet')})};
+  if($('cTg'))$('cTg').onchange=function(){tg.on=this.checked;save('Saved')};
+  $('test').onclick=function(){J('/api/advisor/test',{}).then(function(){toast('Test sent. It appears here and on Telegram within a minute.')})}}
+ else if(t==='phone'&&CLOUD){var u=location.origin+'/advisor/app';
+  pb.innerHTML='<p class="sub">Put the Advisor on your phone\'s home screen. It is the same Advisor, with the same chat and settings.</p>'+
+   '<div class="h2">Open this on your phone</div><div class="row"><div class="t"><b style="font-family:var(--nc-mono)">'+esc(u)+'</b></div><button class="nc-btn" id="cp">Copy</button></div>'+
+   '<ol class="st"><li>Sign in with the same account.</li><li>iPhone: Share, then Add to Home Screen. Android: the menu, then Install app.</li></ol>'+
+   (S.cfg.channels.telegram.chat_id?'<button class="nc-btn" id="sendTg">Send the link to my Telegram</button>':'');
+  $('cp').onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('Copied')},function(){toast(u)})};
+  if($('sendTg'))$('sendTg').onclick=function(){J('/api/advisor/send_link',{}).then(function(r){toast(r.ok?'Sent to your Telegram':(r.error||'Not sent'))})}}
  else if(t==='channels'){var ch=c.channels,st=S.st||{};
   pb.innerHTML='<div class="h2">Brain</div><p class="sub">'+(st.brain==='claude'?'Claude Code on this computer, through your Claude subscription.':esc(st.brain_note||'The desk rules engine answers until Claude Code is signed in.'))+'</p>'+
    (st.brain==='claude'?'':'<ol class="st"><li>Open PowerShell on the computer.</li><li>Type <span class="nc-kbd">claude</span>, press Enter, then type <span class="nc-kbd">/login</span>.</li><li>Sign in, then press Check again.</li></ol>')+'<button class="nc-btn" id="bc">Check again</button>'+
@@ -524,6 +548,6 @@ function tab(){var pb=$('pb'),c=S.cfg,t=S.tab;if(!c)return;
 var hs=(location.hash||'').match(/^#settings-(\w+)/);
 if(hs){S.tab=hs[1];$('seg').querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.t===S.tab)});open(true);history.replaceState(null,'','/')}
 poll(true);setInterval(function(){poll(false)},S.busy?2000:4000);setInterval(function(){if(S.busy)poll(false)},1500);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
+if('serviceWorker' in navigator)navigator.serviceWorker.register(NC.sw,{scope:NC.scope}).catch(function(){});
 })();
 </script></body></html>"""

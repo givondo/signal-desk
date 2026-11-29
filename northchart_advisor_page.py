@@ -45,7 +45,7 @@ PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 .ga-sw i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--dim);transition:.15s}
 .ga-sw input:checked+i{background:var(--g);border-color:var(--g)}.ga-sw input:checked+i::after{left:19px;background:#fff}
 .ga-pin{font:700 26px var(--nc-mono,monospace);letter-spacing:.22em}
-.ga-addr{font:600 13px var(--nc-mono,monospace);background:var(--p2);border-radius:8px;padding:7px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ga-addr{word-break:break-all;font:600 13px var(--nc-mono,monospace);background:var(--p2);border-radius:8px;padding:7px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .ga-addr small{font:600 11px var(--nc-font);color:var(--dim);white-space:nowrap}
 .ga-btns{display:flex;gap:8px;flex-wrap:wrap}.ga-btns .nc-btn{padding:7px 12px;font-size:12.5px}
 .ga-msg{font-size:12.5px;color:var(--dim);min-height:16px}
@@ -65,7 +65,7 @@ PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
   <div class="ga-grid">
     <div class="ga-card">
       <div class="ga-top"><div class="ga-ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div><span class="ga-pill" id="pcSt"><i></i>Checking</span></div>
-      <h2>This computer</h2><p>Its own window, starting with Windows. Keeps working when the window is closed.</p>
+      <h2>On your computer</h2><p>The Advisor in its own window, kept on your taskbar. It keeps working when the window is closed.</p>
       <div class="ga-body" id="pcBody"></div>
     </div>
     <div class="ga-card">
@@ -75,7 +75,7 @@ PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
     </div>
     <div class="ga-card">
       <div class="ga-top"><div class="ga-ic"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></div><span class="ga-pill" id="phSt"><i></i>Checking</span></div>
-      <h2>Phone app</h2><p>The same app on your home screen, over your Wi-Fi or anywhere with Tailscale.</p>
+      <h2>Phone app</h2><p id="phDesc">The same Advisor on your phone's home screen, with the same chat and settings.</p>
       <div class="ga-body" id="phBody"></div>
     </div>
   </div>
@@ -117,6 +117,7 @@ function drawTg(d,on){var b=$('tgBody'),tg=((d.config||{}).channels||{}).telegra
   if($('tgFind'))$('tgFind').onclick=function(){msg('tgMsg','Looking for your message…');J('/api/advisor/telegram_find',{}).then(function(r){msg('tgMsg',r.ok?'Linked. Check Telegram for a hello.':(r.error||'Not found'));if(r.ok)load()})};
   if($('tgOn'))$('tgOn').onchange=function(){d.config.channels.telegram.on=this.checked;save(d.config).then(load)}}
 function drawPh(d,on){var b=$('phBody'),p=d.phone||{};
+  $('phDesc').textContent='The same app on your home screen, over your Wi-Fi or anywhere with Tailscale.';
   if(!on){b.innerHTML='<div class="ga-msg">Install the Advisor on this computer first.</div>';$('phSt').className='ga-pill';return}
   var urls=(p.ips||[]).map(function(x){return '<div class="ga-addr">http://'+esc(x.ip)+':'+p.port+'<small>'+esc(x.kind)+'</small></div>'}).join('')||'<div class="ga-msg">No Wi-Fi or Tailscale address found on this computer.</div>';
   b.innerHTML=sw('phOn',p.on,'Allow my phone')+(p.on?
@@ -127,7 +128,28 @@ function drawPh(d,on){var b=$('phBody'),p=d.phone||{};
   $('phOn').onchange=function(){J('/api/advisor/phone',{on:this.checked}).then(load)};
   if($('phPin'))$('phPin').onclick=function(){if(confirm('Make a new PIN? Phones already paired will need it.'))J('/api/advisor/phone',{new_pin:true}).then(load)};
   if($('phFw'))$('phFw').onclick=function(){J('/api/advisor/firewall',{}).then(function(r){msg('phMsg',r.ok?'Approve the Windows prompt on this computer to finish.':(r.error||'Could not start'))})}}
-function load(){J('/api/advisor/state').then(function(d){if(d&&d.ok===false&&!d.config)return preview();var on=d.status&&d.status.running,c=d.config||{},ch=c.channels||{},tg=ch.telegram||{},ph=c.phone||{};
+function cloudCards(d){var c=d.config||{},tg=((c.channels||{}).telegram)||{},app=location.origin+'/advisor/app',st=d.status||{};
+  url='/advisor/app';
+  $('acts').innerHTML='<button class="nc-btn pri" id="open">Open the Advisor</button>';$('open').onclick=function(){openApp()};
+  $('st').innerHTML='<i class="g"></i>Always on in the Northcharts cloud. Works with this site closed.';
+  pill('pcSt',true,'Ready');pill('tgSt',!!(tg.chat_id&&tg.on),tg.chat_id?(tg.on?'Linked':'Linked, off'):(d.telegram_bot?'Not linked':'Coming soon'));pill('phSt',true,'Ready');
+  $('pcBody').innerHTML='<div class="ga-kv"><span>Brain</span><b>'+(st.brain==='api'?'Claude':'Desk team')+'</b></div>'+
+    step(1,false,'Open the Advisor. It opens in its own window.')+step(2,false,'In Chrome or Edge, press <b>Install</b> in the address bar to keep it on your taskbar and desktop.')+
+    '<div class="ga-btns"><button class="nc-btn pri" id="pcOpen">Open the Advisor</button><button class="nc-btn" id="pcTest">Send a test</button></div><div class="ga-msg" id="pcMsg"></div>';
+  $('pcOpen').onclick=function(){openApp()};
+  $('pcTest').onclick=function(){J('/api/advisor/test',{}).then(function(r){msg('pcMsg',r.ok?'Sent. It appears in the Advisor within a minute.':(r.error||'Not sent'))})};
+  if(!d.telegram_bot){$('tgBody').innerHTML='<div class="ga-msg">The Northcharts Telegram bot is coming soon.</div>'}
+  else{$('tgBody').innerHTML=(tg.chat_id?'<div class="ga-kv"><span>Chat</span><b>Linked'+(tg.name?' to '+esc(tg.name):'')+'</b></div>'+sw('tgOn',tg.on,'Send briefs and alerts to Telegram'):
+      step(1,false,'Press Connect. Telegram opens with the Northcharts bot.')+step(2,false,'Press <b>Start</b>. That links your chat, nothing else to type.'))+
+    '<div class="ga-btns"><button class="nc-btn'+(tg.chat_id?'':' pri')+'" id="tgLink">'+(tg.chat_id?'Link again':'Connect Telegram')+'</button></div><div class="ga-msg" id="tgMsg"></div>';
+    $('tgLink').onclick=function(){J('/api/advisor/telegram_link',{}).then(function(r){if(r.url){window.open(r.url,'_blank');msg('tgMsg','Press Start in Telegram. This card updates when it is linked.');setTimeout(load,15000);setTimeout(load,40000)}else msg('tgMsg',r.error||'Not available yet')})};
+    if($('tgOn'))$('tgOn').onchange=function(){d.config.channels.telegram.on=this.checked;save(d.config).then(load)}}
+  $('phBody').innerHTML=step(1,false,'On your phone, open:<div class="ga-addr" style="margin-top:6px">'+esc(app)+'<button class="nc-btn" id="phCopy" style="padding:4px 10px;font-size:12px">Copy</button></div>')+
+    step(2,false,'Sign in with this account.')+step(3,false,'iPhone: Share, then <b>Add to Home Screen</b>. Android: the menu, then <b>Install app</b>.')+
+    (tg.chat_id?'<div class="ga-btns"><button class="nc-btn" id="phTg">Send the link to my Telegram</button></div>':'')+'<div class="ga-msg" id="phMsg"></div>';
+  $('phCopy').onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(app):Promise.reject()).then(function(){msg('phMsg','Copied')},function(){msg('phMsg',app)})};
+  if($('phTg'))$('phTg').onclick=function(){J('/api/advisor/send_link',{}).then(function(r){msg('phMsg',r.ok?'Sent to your Telegram chat.':(r.error||'Not sent'))})}}
+function load(){J('/api/advisor/state').then(function(d){if(d&&d.ok===false&&!d.config)return preview();if(d.mode==='cloud'){S=d;return cloudCards(d)}var on=d.status&&d.status.running,c=d.config||{},ch=c.channels||{},tg=ch.telegram||{},ph=c.phone||{};
   url='http://localhost:'+(c.app_port||8897)+'/';
   $('acts').innerHTML=on?'<button class="nc-btn pri" id="open">Open the Advisor</button>':'<button class="nc-btn pri" id="inst">Install on this PC</button><a class="nc-btn" href="/advisor/install.cmd">Download installer</a>';
   $('st').innerHTML=on?'<i class="g"></i>Running on this computer · <a href="/advisor/install.cmd">Download installer</a>':'<i></i>Not installed on this computer yet';

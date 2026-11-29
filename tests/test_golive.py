@@ -59,15 +59,15 @@ class GoLive(unittest.TestCase):
             st, pb, _ = m.req("POST", "/api/playbook/account", {"action": "remove", "id": aid})
             self.assertEqual(pb["risk_room"]["accounts"], [])
 
-    def test_advisor_is_owner_only(self):
+    def test_advisor_is_per_user(self):
         with DeskServer() as s:
             o, m = self.owner_and_member(s)
+            o.req("POST", "/api/advisor/config", {"memory": {"notes": "owner secret note"}})
             st, out, _ = m.req("GET", "/api/advisor/state")
-            self.assertEqual(st, 403)
-            st, out, _ = m.req("POST", "/api/advisor/config", {"memory": {"notes": "x"}})
-            self.assertEqual(st, 403)
-            st, out, _ = o.req("GET", "/api/advisor/state")
             self.assertEqual(st, 200)
+            self.assertNotIn("owner secret note", str(out))
+            st, out, _ = m.req("GET", "/advisor/install.cmd")
+            self.assertEqual(st, 403)
 
     def test_safe_next(self):
         for bad in ("//evil.example", "/\\evil.example", "https://evil.example", "javascript:alert(1)", "/\x00x", ""):

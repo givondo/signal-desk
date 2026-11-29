@@ -76,7 +76,15 @@ DEFAULT_RULES = [
     "No automatic execution. Every order is placed by hand after review.",
 ]
 
+GENERIC_RULES = [
+    "Risk 0.25% to 0.5% of the account per trade, and stop for the day after two losses in a row.",
+    "Trade with the gold regime. A trade against every horizon needs an A+ grade and half size.",
+    "Halve size when volatility is in the top fifth of the past year.",
+    "No automatic execution. Every order is placed by hand after review.",
+]
+
 DEFAULT_CONFIG = {
+    "profile": {"name": "", "owner": True},
     "memory": {"rules": DEFAULT_RULES, "notes": ""},
     "routines": {k: {"on": True, "time": v["time"], "days": list(v["days"])} for k, v in ROUTINES.items()},
     "watches": [
@@ -95,10 +103,31 @@ DEFAULT_CONFIG = {
 
 
 # ------------------------------------------------------------------ files
+_ctx = threading.local()
+
+
 def data_dir() -> str:
-    d = os.path.join(os.environ.get("DATA_DIR", BASE_DIR), "advisor")
+    """This user's Advisor folder. The desk server points each request and each scheduled run at the
+    right user with user_root(); the PC service uses DATA_DIR."""
+    base = getattr(_ctx, "base", None) or os.environ.get("DATA_DIR", BASE_DIR)
+    d = os.path.join(base, "advisor")
     os.makedirs(d, exist_ok=True)
     return d
+
+
+class user_root:
+    """with user_root(path): every Advisor file call inside reads and writes that user's folder."""
+
+    def __init__(self, base):
+        self.base = base
+
+    def __enter__(self):
+        self.prev = getattr(_ctx, "base", None)
+        _ctx.base = self.base
+        return self
+
+    def __exit__(self, *a):
+        _ctx.base = self.prev
 
 
 def _p(name):
@@ -157,6 +186,29 @@ def load_config():
     for k, v in ROUTINES.items():                      # new routines appear switched on
         cfg["routines"].setdefault(k, {"on": True, "time": v["time"], "days": list(v["days"])})
     return cfg
+
+
+def ensure_started(name="", owner=True):
+    """First visit: write this user's settings (members get general rules, not the owner's) and a welcome."""
+    if os.path.exists(_p("config.json")):
+        cfg = load_config()
+        if name and cfg.get("profile", {}).get("name") != name:
+            cfg.setdefault("profile", {})["name"] = name
+            save_config(cfg)
+        return False
+    cfg = load_config()
+    cfg["profile"] = {"name": name or "", "owner": bool(owner)}
+    if not owner:
+        cfg["memory"]["rules"] = list(GENERIC_RULES)
+    save_config(cfg)
+    first = (name or "").split(" ")[0]
+    _append_jsonl("inbox.jsonl", {"id": uuid.uuid4().hex[:12], "ts": time.time(), "kind": "note",
+                                  "title": "Your Advisor is on",
+                                  "body": ("Hello " + first + ". " if first else "") +
+                                  "I watch the markets for you all day: briefs before each session, alerts when "
+                                  "something you care about moves, and sized ideas you approve. Ask me anything. "
+                                  "I never place orders.", "data": {}})
+    return True
 
 
 def save_config(cfg):
@@ -321,11 +373,13 @@ def next_runs(cfg, now: datetime, n=4):
 class Desk:
     """Reads the local desk server's API."""
 
-    def __init__(self, base=None):
+    def __init__(self, base=None, headers=None):
         self.base = base or f"http://127.0.0.1:{os.environ.get('PORT', '8899')}"
+        self.headers = headers or {}
 
     def get(self, path, timeout=45):
-        with urllib.request.urlopen(self.base + path, timeout=timeout) as r:
+        req = urllib.request.Request(self.base + path, headers=self.headers)
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8"))
 
     def safe(self, path, default=None, timeout=45):
@@ -496,6 +550,11 @@ def rules_brief(kind, facts, proposals):
 
 
 # ------------------------------------------------------------------ Claude Code brain
+def who(cfg):
+    n = (cfg.get("profile") or {}).get("name") or ""
+    return (n + ", a trader") if n else "a trader"
+
+
 class Brain:
     """Writes briefs with Claude Code (`claude -p`) on this computer, using your
     Claude subscription. Falls back to the rules engine when unavailable."""
@@ -514,6 +573,8 @@ class Brain:
         return next((c for c in cands if c and os.path.exists(c)), "")
 
     def _run(self, prompt, timeout=240):
+        if self.mode == "api" or (not self.path and os.environ.get("ANTHROPIC_API_KEY")):
+            return self._api(prompt, timeout)
         flags = 0x08000000 if os.name == "nt" else 0          # CREATE_NO_WINDOW
         r = subprocess.run([self.path, "-p", "--output-format", "text", "--max-turns", "1"],
                            input=prompt, capture_output=True, text=True, encoding="utf-8",
@@ -523,12 +584,35 @@ class Brain:
             raise RuntimeError(txt or (r.stderr or "").strip() or f"exit {r.returncode}")
         return txt
 
+    @staticmethod
+    def _api(prompt, timeout=120):
+        """Claude through the Anthropic API (the server's key), for the cloud Advisor."""
+        key = os.environ.get("ANTHROPIC_API_KEY")
+        if not key:
+            raise RuntimeError("no API key")
+        url = os.environ.get("NORTHCHART_ANTHROPIC_URL", "https://api.anthropic.com/v1/messages")
+        body = json.dumps({"model": os.environ.get("NORTHCHART_ADVISOR_MODEL",
+                                                   os.environ.get("NORTHCHART_AGENT_MODEL", "claude-sonnet-5-5")),
+                           "max_tokens": 700, "messages": [{"role": "user", "content": prompt}]}).encode()
+        req = urllib.request.Request(url, data=body, method="POST", headers={
+            "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            out = json.loads(r.read())
+        txt = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text").strip()
+        if not txt:
+            raise RuntimeError("empty reply")
+        return txt
+
     def check(self, force=False):
         if not force and time.time() - self.checked < 1800:
             return self.mode
         self.checked = time.time()
         if not self.cfg.get("brain", {}).get("use_claude", True):
             self.mode, self.note = "rules", "Claude is switched off in the Advisor settings."
+        elif not self.path and os.environ.get("ANTHROPIC_API_KEY"):
+            self.mode, self.note = "api", "Claude, run by Northcharts."
+        elif not self.path and os.environ.get("NORTHCHART_LOCAL") != "1":
+            self.mode, self.note = "rules", "The desk's rules engine writes briefs."
         elif not self.path:
             self.mode, self.note = "rules", "Claude Code is not installed on this computer."
         else:
@@ -544,7 +628,7 @@ class Brain:
 
     def write(self, kind, facts, proposals, memory):
         draft = rules_brief(kind, facts, proposals)
-        if self.check() != "claude":
+        if self.check() not in ("claude", "api"):
             return draft, "rules"
         task = {
             "morning": "Write the morning brief for today's session.",
@@ -555,7 +639,7 @@ class Brain:
             "stocks": "Write this week's stock and ETF ideas from the screener, with one line on each and the main risk.",
         }.get(kind, "Write a short brief.")
         prompt = (
-            "You are the Northcharts Advisor, a senior trading advisor to David, a prop-firm trader in Nairobi. "
+            "You are the Northcharts Advisor, a senior trading advisor to " + who(self.cfg) + ". "
             "Be direct and specific, like a head trader. Lead with the decision (trade, wait or stand aside), then the "
             "reasons, then what would change your mind. Use only the facts given; do not invent prices or news. "
             "British English. Never use em dashes or en dashes. No markdown headings; short paragraphs or a few "
@@ -666,7 +750,7 @@ def desk_agent_answer(desk, question, sym):
     try:
         req = urllib.request.Request(desk.base + "/api/agent/stream", method="POST",
                                      data=json.dumps({"question": question, "symbol": sym}).encode(),
-                                     headers={"Content-Type": "application/json"})
+                                     headers={"Content-Type": "application/json", **getattr(desk, "headers", {})})
         parts = []
         with urllib.request.urlopen(req, timeout=150) as r:
             for raw in r:
@@ -702,6 +786,9 @@ class Advisor:
         self.thinking = 0
         self.save_lock = threading.Lock()
 
+    def first_name(self):
+        return ((self.cfg.get("profile") or {}).get("name") or "").split(" ")[0]
+
     # -- delivery
     def deliver(self, kind, title, body, data=None, routine=None, push=True, expires=None, email=False):
         item = {"id": uuid.uuid4().hex[:12], "ts": time.time(), "kind": kind, "title": clean(title),
@@ -713,7 +800,7 @@ class Advisor:
         if push and ch.get("windows"):
             notify_windows(item["title"], item["body"].split("\n")[0])
         tg = ch.get("telegram") or {}
-        tok = load_secrets().get("telegram_token")
+        tok = load_secrets().get("telegram_token") or os.environ.get("NORTHCHART_TELEGRAM_TOKEN")
         if push and tg.get("on") and tg.get("chat_id") and tok:
             try:
                 params = {"chat_id": tg["chat_id"], "text": f"{item['title']}\n\n{item['body']}"[:4000]}
@@ -877,7 +964,8 @@ class Advisor:
 
     def thread(self, n=12):
         items = list(reversed(inbox(80)))[-n:]
-        return [{"who": "David" if i["kind"] == "you" else "Advisor", "kind": i["kind"],
+        me = self.first_name() or "Trader"
+        return [{"who": me if i["kind"] == "you" else "Advisor", "kind": i["kind"],
                  "text": (i["title"] + ": " if i["kind"] not in ("you", "reply") else "") + i["body"][:600]}
                 for i in items]
 
@@ -892,11 +980,11 @@ class Advisor:
             if sg and sg.get("status") == "ok":
                 facts["signals"][sym] = sg
         facts["focus"] = sym
-        if self.brain.check() == "claude":
+        if self.brain.check() in ("claude", "api"):
             mem = self.cfg.get("memory", {})
             prompt = (
-                "You are the Northcharts Advisor, David's personal trading advisor, talking to him like a trusted "
-                "head trader over messages. Answer his latest message directly and briefly (under 150 words unless he "
+                "You are the Northcharts Advisor, the personal trading advisor of " + who(self.cfg) + ", talking "
+                "like a trusted head trader over messages. Answer his latest message directly and briefly (under 150 words unless he "
                 "asks for detail). Lead with the answer or the decision, then the reasons. Use only the facts given; "
                 "never invent prices or news. To size a trade, lots = risk per account in dollars / (stop distance in "
                 "points * per_point). You never place orders: he places them by hand. British English, no em dashes "
@@ -942,6 +1030,10 @@ class Advisor:
             save_config(cfg)
             self.cfg = cfg
             reply = f"Watching {sym} {'above' if side == 'price_above' else 'below'} {lvl:g}. I'll message you when it gets there."
+        elif "advisor link" in low or low in ("/app", "app link"):
+            url = os.environ.get("NORTHCHART_PUBLIC_URL", "").rstrip("/")
+            reply = (f"Here it is: {url}/advisor/app\nOpen it on your phone, sign in, then Add to Home Screen."
+                     if url else "Open Northcharts on your phone, go to Advisor, then Add to Home Screen.")
         elif low.startswith("remember ") or low.startswith("note that "):
             note = text.split(" ", 1)[1].strip()
             if note.lower().startswith("that "):
@@ -1236,7 +1328,7 @@ def telegram_loop(adv):
                     continue
                 if text.startswith("/start"):
                     telegram_call(tok, "sendMessage", {"chat_id": chat["id"], "text":
-                                  "Hello David. Ask me anything about the markets, send /brief for a brief now, or "
+                                  "Hello" + ((" " + adv.first_name()) if adv.first_name() else "") + ". Ask me anything about the markets, send /brief for a brief now, or "
                                   "\"watch gold above 3700\". I never place orders."})
                     continue
                 telegram_call(tok, "sendChatAction", {"chat_id": chat["id"], "action": "typing"})
@@ -1251,6 +1343,195 @@ def telegram_loop(adv):
             finally:
                 tg_state["offset"] = offset
                 _write_json("telegram.json", tg_state)
+
+
+# ------------------------------------------------------------------ the cloud Advisor (inside the desk server)
+class Hub:
+    """Runs every user's Advisor on the server: one scheduler for routines and watches, a chat worker,
+    and the official Northcharts Telegram bot. Each user's files live in their own folder."""
+
+    def __init__(self, port, internal_token, accounts, data_dir, user_dir):
+        self.port, self.token, self.acc = port, internal_token, accounts
+        self.data_dir, self.user_dir = data_dir, user_dir
+        self.advisors = {}
+        self.chat = __import__("queue").Queue()
+        self.lock = threading.Lock()
+
+    # -- who has an Advisor
+    def base_for(self, u):
+        return self.data_dir if (not u or u.get("role") == "owner") else self.user_dir(u)
+
+    def users(self):
+        own = self.acc.owner()
+        out = [own] if own else []
+        for u in list(self.acc.data.get("users", {}).values()):
+            if u.get("role") != "owner" and os.path.exists(os.path.join(self.user_dir(u), "advisor", "config.json")):
+                out.append(u)
+        return out
+
+    def advisor(self, u):
+        uid = (u or {}).get("uid", "owner")
+        with self.lock:
+            adv = self.advisors.get(uid)
+            if adv is None:
+                with user_root(self.base_for(u)):
+                    desk = Desk(f"http://127.0.0.1:{self.port}", {"X-NC-Internal": self.token, "X-NC-User": uid})
+                    adv = Advisor(desk=desk)
+                self.advisors[uid] = adv
+            return adv
+
+    # -- loops
+    def start(self):
+        threading.Thread(target=self._schedule, daemon=True, name="advisor-hub").start()
+        threading.Thread(target=self._chat_worker, daemon=True, name="advisor-chat").start()
+        if os.environ.get("NORTHCHART_TELEGRAM_TOKEN"):
+            threading.Thread(target=self._telegram, daemon=True, name="advisor-telegram").start()
+
+    def _schedule(self):
+        n = 0
+        time.sleep(20)
+        while True:
+            for u in self.users():
+                try:
+                    adv = self.advisor(u)
+                    with user_root(self.base_for(u)):
+                        adv.tick(n)
+                except Exception as e:
+                    print(f"advisor {u.get('uid')}: {e}")
+            n += 1
+            time.sleep(30)
+
+    def submit(self, u, text, source="app"):
+        self.chat.put((u, text, source))
+
+    def _chat_worker(self):
+        while True:
+            u, text, source = self.chat.get()
+            adv = self.advisor(u)
+            with user_root(self.base_for(u)):
+                try:
+                    if text.startswith("__run__:"):
+                        adv.run_routine(text.split(":", 1)[1], manual=True)
+                    else:
+                        item = adv.handle_message(text, source)
+                        if source == "telegram" and item:
+                            self._tg_send(adv, item["body"])
+                except Exception as e:
+                    adv.deliver("reply", "", "Something went wrong answering that: " + str(e)[:200], push=False)
+
+    # -- the official Telegram bot
+    def _links_path(self):
+        return os.path.join(self.data_dir, "advisor_telegram.json")
+
+    def _links(self):
+        try:
+            with open(self._links_path(), encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return {"codes": {}, "chats": {}, "offset": 0}
+
+    def _save_links(self, d):
+        tmp = self._links_path() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(d, f)
+        os.replace(tmp, self._links_path())
+
+    def link_code(self, u):
+        """A one-time code for t.me/<bot>?start=<code>. Valid for 30 minutes."""
+        import secrets as _s
+        with self.lock:
+            d = self._links()
+            now = time.time()
+            d["codes"] = {k: v for k, v in d["codes"].items() if v["exp"] > now}
+            code = _s.token_urlsafe(9).replace("-", "x").replace("_", "y")
+            d["codes"][code] = {"uid": u.get("uid", "owner"), "exp": now + 1800}
+            self._save_links(d)
+        bot = os.environ.get("NORTHCHART_TELEGRAM_BOT", "").lstrip("@")
+        return {"ok": bool(bot), "url": f"https://t.me/{bot}?start={code}" if bot else "", "bot": bot}
+
+    def _user(self, uid):
+        return self.acc.owner() if uid == "owner" else self.acc.get(uid)
+
+    def _tg_send(self, adv, text, chat_id=None):
+        tok = os.environ.get("NORTHCHART_TELEGRAM_TOKEN")
+        chat = chat_id or (adv.cfg.get("channels", {}).get("telegram") or {}).get("chat_id")
+        if tok and chat:
+            telegram_call(tok, "sendMessage", {"chat_id": chat, "text": text[:4000]})
+
+    def _telegram(self):
+        tok = os.environ["NORTHCHART_TELEGRAM_TOKEN"]
+        while True:
+            d = self._links()
+            try:
+                res = telegram_call(tok, "getUpdates", {"offset": d.get("offset", 0), "timeout": 25,
+                                                       "allowed_updates": ["message", "callback_query"]}, timeout=40)
+            except Exception:
+                time.sleep(15)
+                continue
+            for up in res.get("result") or []:
+                d = self._links()
+                d["offset"] = up["update_id"] + 1
+                try:
+                    self._handle_update(tok, up, d)
+                except Exception as e:
+                    print("telegram:", e)
+                self._save_links(d)
+
+    def _handle_update(self, tok, up, d):
+        if "callback_query" in up:
+            cq = up["callback_query"]
+            msg = cq.get("message") or {}
+            chat = str((msg.get("chat") or {}).get("id", ""))
+            uid = d["chats"].get(chat)
+            act, _, iid = (cq.get("data") or "").partition(":")
+            st = {"ap": "approved", "dm": "dismissed"}.get(act)
+            u = self._user(uid) if uid else None
+            if u and st:
+                with user_root(self.base_for(u)):
+                    decide(iid, st)
+                telegram_call(tok, "answerCallbackQuery", {"callback_query_id": cq["id"],
+                              "text": "Approved. I will tell you at the entry." if st == "approved" else "Dismissed"})
+                telegram_call(tok, "editMessageReplyMarkup", {"chat_id": chat, "message_id": msg.get("message_id"),
+                              "reply_markup": {"inline_keyboard": [[{"text": "Approved" if st == "approved" else "Dismissed",
+                                                                     "callback_data": "noop:" + iid}]]}})
+            return
+        m = up.get("message") or {}
+        chat = m.get("chat") or {}
+        cid, text = str(chat.get("id", "")), (m.get("text") or "").strip()
+        if not cid or not text:
+            return
+        if text.startswith("/start"):
+            code = text[6:].strip()
+            link = d["codes"].pop(code, None) if code else None
+            if link and link["exp"] > time.time():
+                u = self._user(link["uid"])
+                if u:
+                    for k in [k for k, v in d["chats"].items() if v == link["uid"]]:
+                        d["chats"].pop(k, None)
+                    d["chats"][cid] = link["uid"]
+                    adv = self.advisor(u)
+                    with user_root(self.base_for(u)):
+                        cfg = load_config()
+                        cfg["channels"]["telegram"].update({"chat_id": cid, "name": chat.get("first_name") or "", "on": True})
+                        save_config(cfg)
+                        adv.cfg = cfg
+                    first = (u.get("name") or "").split(" ")[0]
+                    telegram_call(tok, "sendMessage", {"chat_id": cid, "text":
+                                  f"Linked{', ' + first if first else ''}. I am your Northcharts Advisor. Ask me anything, "
+                                  "send /brief for a brief now, or tap Approve on a proposal. I never place orders."})
+                    return
+            if cid not in d["chats"]:
+                telegram_call(tok, "sendMessage", {"chat_id": cid, "text":
+                              "Open Northcharts, go to Advisor and press Connect Telegram to link this chat."})
+            return
+        uid = d["chats"].get(cid)
+        u = self._user(uid) if uid else None
+        if not u:
+            telegram_call(tok, "sendMessage", {"chat_id": cid, "text":
+                          "This chat is not linked yet. In Northcharts, open Advisor and press Connect Telegram."})
+            return
+        telegram_call(tok, "sendChatAction", {"chat_id": cid, "action": "typing"})
+        self.submit(u, text, "telegram")
 
 
 def ensure_desk(desk: Desk):

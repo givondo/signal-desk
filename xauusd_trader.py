@@ -417,7 +417,12 @@ def _candles(sym, limit=96):
 _journal = None
 _accounts = None
 _user_journals = {}
-OWNER_ONLY_PREFIXES = ("/api/router/", "/api/tv_login", "/api/agent/revoke", "/api/advisor/", "/advisor/install.cmd")
+OWNER_ONLY_PREFIXES = ("/api/router/", "/api/tv_login", "/api/agent/revoke", "/advisor/install.cmd")
+# The cloud Advisor reads the desk through the normal API as each user. This token, made fresh at start-up
+# and never sent to a browser, is accepted only from this machine.
+import secrets as _secrets
+INTERNAL_TOKEN = _secrets.token_urlsafe(32)
+ADVISOR_HUB = None
 INGEST_PATHS = ("/api/tracker/import/fills", "/api/ingest/")
 
 
@@ -2430,6 +2435,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def _identify(self):
         acc = accounts_service()
+        it = self.headers.get("X-NC-Internal")
+        if it and (self.client_address or ("",))[0] in ("127.0.0.1", "::1") and hmac.compare_digest(it, INTERNAL_TOKEN):
+            uid = self.headers.get("X-NC-User") or "owner"
+            u = acc.owner() if uid == "owner" else acc.get(uid)
+            if u or uid == "owner":
+                return u or {"uid": "owner", "email": "", "name": "", "role": "owner", "verified": True}, "internal"
         if os.environ.get("NORTHCHART_LOCAL") == "1":          # local desktop mode: no sign-in
             own = acc.owner()
             if own:
@@ -2473,6 +2484,94 @@ class Handler(BaseHTTPRequestHandler):
             return False
         enter_user(u)
         return True
+
+    def _advisor_http(self, method, parsed):
+        """The Advisor for whoever is signed in. On your own computer the PC service does the work;
+        on the server the cloud hub runs each user's Advisor."""
+        import northcharts_advisor as nadv
+        name = parsed.path.rsplit("/", 1)[-1]
+        u = self.user
+        local = os.environ.get("NORTHCHART_LOCAL") == "1"
+        owner = _is_owner(u)
+        body = {}
+        if method == "POST":
+            ln = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(ln) or b"{}") if ln <= TRACKER_MAX_BODY else {}
+            except ValueError:
+                body = {}
+        if name in ("install", "firewall", "phone") and not (local and owner):
+            return self._send_full(403, "application/json", b'{"ok": false, "error": "only on the desk on your own computer"}')
+        hub = ADVISOR_HUB
+        base = DATA_DIR if owner else accounts_service().user_dir(u)
+        try:
+            with nadv.user_root(base):
+                nadv.ensure_started((u or {}).get("name") or "", owner)
+                if method == "GET" and name == "thread":
+                    since = float((urllib.parse.parse_qs(parsed.query).get("since") or ["0"])[0] or 0)
+                    items = [i for i in reversed(nadv.inbox(200)) if i["ts"] > since]
+                    code, out = 200, {"items": items, "context": self._advisor_context(u, hub)}
+                elif method == "POST" and name == "chat":
+                    text = str(body.get("text") or "").strip()[:2000]
+                    if not text:
+                        code, out = 400, {"ok": False, "error": "empty"}
+                    elif hub and not local:
+                        hub.submit(u, text, "app")
+                        code, out = 200, {"ok": True}
+                    else:
+                        nadv.queue_command("chat", text=text)
+                        code, out = 200, {"ok": nadv.status()["running"]}
+                elif method == "POST" and name == "run" and hub and not local:
+                    if body.get("routine") not in nadv.ROUTINES:
+                        code, out = 400, {"ok": False, "error": "unknown routine"}
+                    else:
+                        hub.submit(u, "__run__:" + body["routine"])
+                        code, out = 200, {"ok": True}
+                elif method == "POST" and name in ("test", "brain") and hub and not local:
+                    nadv.queue_command(name)
+                    code, out = 200, {"ok": True}
+                elif method == "POST" and name == "send_link":
+                    if not hub:
+                        code, out = 200, {"ok": False, "error": "Only on the live site."}
+                    else:
+                        root = (os.environ.get("NORTHCHART_PUBLIC_URL") or self._base_url()).rstrip("/")
+                        hub._tg_send(hub.advisor(u), "Your Northcharts Advisor: " + root + "/advisor/app\n"
+                                     "Open it, sign in, then Add to Home Screen.")
+                        code, out = 200, {"ok": True}
+                elif method == "POST" and name == "telegram_link":
+                    code, out = (200, hub.link_code(u)) if hub else (200, {"ok": False, "error": "Telegram linking runs on the live site."})
+                else:
+                    code, out = nadv.api(method, name, body)
+                if method == "GET" and name == "state" and code == 200:
+                    out["mode"] = "local" if local else "cloud"
+                    out["telegram_bot"] = bool(os.environ.get("NORTHCHART_TELEGRAM_TOKEN"))
+                    out["user"] = {"name": (u or {}).get("name") or "", "owner": owner}
+                    if hub and not local:
+                        adv = hub.advisor(u)
+                        out["status"].update(running=True, brain=adv.brain.mode, brain_note=adv.brain.note)
+        except Exception as e:
+            code, out = 400, {"ok": False, "error": str(e)}
+        return self._send_full(code, "application/json", json.dumps(out, default=str).encode())
+
+    def _advisor_context(self, u, hub):
+        """The strip at the top of the Advisor app."""
+        import northcharts_advisor as nadv
+        try:
+            pb = playbook_data(u) or {}
+        except Exception:
+            pb = {}
+        try:
+            q = journal_service(u).queue().get("count", 0)
+        except Exception:
+            q = 0
+        reg, rr = pb.get("regime") or {}, pb.get("risk_room") or {}
+        st = nadv.status()
+        adv = hub.advisor(u) if hub and os.environ.get("NORTHCHART_LOCAL") != "1" else None
+        return {"regime": reg.get("verdict"), "favoured": reg.get("favoured"), "half": (reg.get("vol_mult") or 1) < 1,
+                "risk_usd": rr.get("combined_risk_usd") if rr.get("accounts") else None,
+                "accounts": len(rr.get("accounts") or []), "stopped": bool(rr.get("stopped")), "queue": q,
+                "desk": bool(pb), "next": (nadv.next_runs(nadv.load_config(), datetime.now()) or [None])[0],
+                "brain": adv.brain.mode if adv else st["brain"], "thinking": bool(adv and adv.thinking)}
 
     def _deny(self):
         path = urllib.parse.urlparse(self.path).path
@@ -3150,14 +3249,7 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path.startswith("/api/agent/"):
             return self._agent_post(parsed)
         if parsed.path.startswith("/api/advisor/"):
-            import northcharts_advisor
-            ln = int(self.headers.get("Content-Length", 0) or 0)
-            try:
-                body = json.loads(self.rfile.read(ln) or b"{}") if ln <= TRACKER_MAX_BODY else {}
-                code, out = northcharts_advisor.api("POST", parsed.path.rsplit("/", 1)[-1], body)
-            except Exception as e:
-                code, out = 400, {"ok": False, "error": str(e)}
-            return self._send_full(code, "application/json", json.dumps(out, default=str).encode())
+            return self._advisor_http("POST", parsed)
         if parsed.path == "/api/playbook/account":
             ln = int(self.headers.get("Content-Length", 0) or 0)
             try:
@@ -3380,9 +3472,21 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         elif parsed.path.startswith("/api/advisor/"):
-            import northcharts_advisor
-            code, out = northcharts_advisor.api("GET", parsed.path.rsplit("/", 1)[-1])
-            self._send_full(code, "application/json", json.dumps(out, default=str).encode())
+            self._advisor_http("GET", parsed)
+        elif parsed.path in ("/advisor/app", "/advisor/app/"):
+            if os.environ.get("NORTHCHART_LOCAL") == "1":
+                import northcharts_advisor as nadv
+                port = nadv.load_config().get("app_port", 8897)
+                return self._send_full(302, "text/plain", b"", {"Location": f"http://localhost:{port}/"})
+            import northcharts_advisor_app as napp
+            u = self.user or {}
+            self._send(napp.page(napp.APP_PAGE, cloud=True, name=u.get("name") or ""), "text/html; charset=utf-8")
+        elif parsed.path == "/advisor/app/manifest.webmanifest":
+            import northcharts_advisor_app as napp
+            self._send(napp.manifest(cloud=True), "application/manifest+json")
+        elif parsed.path == "/advisor/app/sw.js":
+            import northcharts_advisor_app as napp
+            self._send_full(200, "text/javascript", napp.SW, {"Service-Worker-Allowed": "/advisor/app/"})
         elif parsed.path in ("/today", "/today/"):
             import northchart_today_page
             import northchart_ui
@@ -3452,6 +3556,14 @@ def main():
         sys.exit(1)
     load_auth()
     threading.Thread(target=poller, daemon=True).start()
+    if os.environ.get("NORTHCHART_LOCAL") != "1" and os.environ.get("NORTHCHART_ADVISOR_CLOUD", "1") != "0":
+        try:
+            global ADVISOR_HUB
+            import northcharts_advisor as nadv
+            ADVISOR_HUB = nadv.Hub(PORT, INTERNAL_TOKEN, accounts_service(), DATA_DIR, accounts_service().user_dir)
+            ADVISOR_HUB.start()
+        except Exception as e:
+            print("advisor hub:", e)
     try:
         import northchart_pwa
         northchart_pwa.warm()

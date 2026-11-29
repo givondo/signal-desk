@@ -10,7 +10,7 @@ Target: open sign-up as a free beta on desktrading-today.precifarm.com.
 | Home | Today was the first item and the logo went to Today | The Desk (chart) is first in the side menu, the phone tabs and search; the logo goes to the Desk |
 | Sign-in | Return address accepted `/\host` paths, which some browsers read as another site | One `safe_next` check on the server and in the page: only same-site paths, no backslashes or control characters. Sign-in, sign-up and Google sign-in return you to the page you opened |
 | Privacy | A new member's Playbook showed the owner's five prop accounts | Members start with no accounts; they add and remove their own (firm, size, name). The owner keeps the five-account plan |
-| Privacy | Any signed-in member could read or change the Advisor (rules, Telegram link, inbox) | `/api/advisor/*` and the installer are owner-only; members see the Advisor as "in private preview" |
+| Advisor | It ran only on the owner's PC | A cloud Advisor for every user, on every plan: routines, watches and proposals run on the server for each person, each in their own folder. It installs from the site as its own app on a computer or phone (`/advisor/app`). One official Northcharts Telegram bot, linked with one tap. The PC service stays available on the owner's own desk |
 | Security | The sign-in lockout trusted `X-Forwarded-For` from anyone, so it could be dodged | Forwarding headers are believed only from a proxy on the same machine (Cloudflare tunnel, nginx) or with `NORTHCHART_TRUST_PROXY=1` |
 | Security | No HSTS and no frame or plugin policy | `Strict-Transport-Security` on HTTPS; `Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'` |
 | Security | The Advisor installer could be triggered on the server | Installing only works on a desk running on your own computer |
@@ -33,6 +33,18 @@ Target: open sign-up as a free beta on desktrading-today.precifarm.com.
 3. **Server settings.** Set `NORTHCHART_SIGNUP=open`, keep `NORTHCHART_BILLING=off` for the beta, and set `NORTHCHART_PUBLIC_URL=https://desktrading-today.precifarm.com`.
 4. **Google sign-in secret.** It was pasted into a chat on 22 November; rotate it in Google Cloud before opening sign-up.
 5. **Claude for the agent desk.** Without `ANTHROPIC_API_KEY` on the server the agent desk uses the rules engine. Free accounts get 3 questions a day, so the cost stays small if you add a key.
+
+## The Advisor on the server
+
+| Setting | What it does |
+|---|---|
+| `NORTHCHART_TELEGRAM_TOKEN` | The token of the official Northcharts bot from @BotFather. Without it the Telegram card says "coming soon" |
+| `NORTHCHART_TELEGRAM_BOT` | The bot's username, for example `NorthchartsAdvisorBot`; used for the one-tap Connect link |
+| `NORTHCHART_PUBLIC_URL` | `https://desktrading-today.precifarm.com`, used in the link sent to phones |
+| `ANTHROPIC_API_KEY` | Optional. With it, Claude writes the briefs and replies; without it, the desk team and rules engine do |
+| `NORTHCHART_ADVISOR_CLOUD=0` | Switches the cloud Advisor off |
+
+The scheduler runs every 30 seconds for users who have opened the Advisor at least once.
 
 ## Later
 
