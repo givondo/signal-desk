@@ -50,8 +50,11 @@ table.pb-acc{width:100%;border-collapse:collapse;font-size:13px}
 .pb-form .note{flex-basis:100%;font-size:12px;color:var(--dim);font-family:var(--nc-font)}
 .pb-empty{padding:22px 0 8px;text-align:center;color:var(--dim);font-size:13.5px}
 @media(max-width:820px){.pb-acc thead{display:none}.pb-acc,.pb-acc tbody,.pb-acc tr,.pb-acc td{display:block;width:100%}
- .pb-acc tr.row{display:grid;grid-template-columns:1fr auto;border-top:1px solid var(--bd);padding:10px 0}
- .pb-acc tr.row td{border:0;padding:2px 0;text-align:left}.pb-acc tr.row td.hide-s{display:none}.pb-acc tr.row td.used{justify-content:flex-start}}
+ .pb-acc tr.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nm nm eq" "us sz rk";column-gap:12px;row-gap:8px;align-items:center;border-top:1px solid var(--bd);padding:12px 0}
+ .pb-acc tr.row td{border:0;padding:0;width:auto}.pb-acc tr.row td.hide-s,.pb-acc tr.row td.more{display:none}
+ .pb-acc td.nm{grid-area:nm}.pb-acc td.eq{grid-area:eq}.pb-acc td.us{grid-area:us;text-align:left}.pb-acc td.sz{grid-area:sz}.pb-acc td.rk{grid-area:rk}
+ .pb-acc td.us .used{justify-content:flex-start}.pb-acc td.us .pb-meter{flex:1;width:auto;max-width:140px}
+ .pb-acc td.rk::before{content:"Risk ";font:600 11px var(--nc-font);color:var(--dim)}}
 .pb-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
 @media(max-width:1000px){.pb-grid2{grid-template-columns:1fr}}
 .pb-big{display:flex;gap:12px;align-items:center;margin-bottom:14px}
@@ -140,10 +143,10 @@ function accounts(){
   const L=a.ladder,col=L.mult>=1?'var(--g)':L.mult>0?'var(--a)':'var(--r)';
   const row=`<tr class="row" data-id="${esc(a.id)}"><td class="nm"><b>${esc(a.name)}</b><span>${a.firm&&a.name.indexOf(a.firm)!==0?esc(a.firm)+' · ':''}${a.rules.daily_pct}% day · ${a.rules.max_pct}% max</span></td>
    <td class="hide-s"><span class="pb-tag ${PH[a.phase]||''}">${esc(a.phase)}</span></td>
-   <td>${usd(a.equity)}</td>
-   <td><div class="used"><span>${pct(a.max_loss_used,0)}</span><div class="pb-meter" title="${esc(L.why)}"><i style="width:${Math.max(3,100*a.max_loss_used)}%;background:${col}"></i><span class="tick" style="left:25%"></span><span class="tick" style="left:50%"></span><span class="tick" style="left:75%"></span></div></div></td>
-   <td><span class="pb-tag ${tone(L.mult)}" title="${esc(L.why)}">${esc(L.label)}</span></td>
-   <td class="hide-s">${usd(a.headroom)}</td><td class="hide-s">${a.trades_left}</td><td>${usd(a.risk_per_trade_usd,2)}</td><td class="more">${OPEN===a.id?'▴':'▾'}</td></tr>`;
+   <td class="eq">${usd(a.equity)}</td>
+   <td class="us"><div class="used"><span>${pct(a.max_loss_used,0)}</span><div class="pb-meter" title="${esc(L.why)}"><i style="width:${Math.max(3,100*a.max_loss_used)}%;background:${col}"></i><span class="tick" style="left:25%"></span><span class="tick" style="left:50%"></span><span class="tick" style="left:75%"></span></div></div></td>
+   <td class="sz"><span class="pb-tag ${tone(L.mult)}" title="${esc(L.why)}">${esc(L.label)}</span></td>
+   <td class="hide-s">${usd(a.headroom)}</td><td class="hide-s">${a.trades_left}</td><td class="rk">${usd(a.risk_per_trade_usd,2)}</td><td class="more">${OPEN===a.id?'▴':'▾'}</td></tr>`;
   const ed=OPEN===a.id?`<tr class="pb-edit"><td colspan="9"><form class="pb-form" data-id="${esc(a.id)}">
    <label>Phase<select name="phase">${D.phases.map(p=>`<option${p===a.phase?' selected':''}>${p}</option>`).join('')}</select></label>
    <label>Balance<input name="balance" type="number" step="0.01" value="${a.balance}"></label>
