@@ -243,6 +243,25 @@ def inbox(limit=200):
     return out[:limit]
 
 
+def record_exchange(question, answer, by="desk", source="site"):
+    """A question asked on the site and its answer, kept in the Advisor's thread so the app, the phone and
+    Telegram share one conversation. Both are marked read: you have already seen them."""
+    q = clean(str(question or "")).strip()[:2000]
+    a = plain(str(answer or "")).strip()[:6000]
+    if not q or not a:
+        raise ValueError("question and answer are both needed")
+    now = time.time()
+    you = {"id": uuid.uuid4().hex[:12], "ts": now, "kind": "you", "title": "", "body": q,
+           "data": {"source": str(source or "site")[:20]}}
+    rep = {"id": uuid.uuid4().hex[:12], "ts": now + 0.001, "kind": "reply", "title": "", "body": a,
+           "data": {"by": by if by in ("claude", "desk", "rules") else "desk", "source": "site"}}
+    _append_jsonl("inbox.jsonl", you)
+    _append_jsonl("inbox.jsonl", rep)
+    decide(you["id"], "read")
+    decide(rep["id"], "read")
+    return {"ids": [you["id"], rep["id"]]}
+
+
 def decide(item_id, status):
     if status not in ("approved", "dismissed", "read", "new"):
         raise ValueError("unknown status")
@@ -1234,6 +1253,8 @@ def api(method, name, body=None):
         return 200, {"ok": True}
     if name == "decide":
         return 200, {"ok": True, **decide(str(body.get("id") or ""), str(body.get("status") or ""))}
+    if name == "record":
+        return 200, {"ok": True, **record_exchange(body.get("question"), body.get("answer"), body.get("by"), body.get("source"))}
     if name == "read_all":
         mark_all_read()
         return 200, {"ok": True}

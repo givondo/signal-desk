@@ -198,8 +198,7 @@ ICONS = {
 }
 
 RAIL = [("/", "Desk", "home"), ("/today", "Today", "today"), ("/journal", "Journal", "journal"),
-        ("/playbook", "Playbook", "playbook"), ("/screener", "Screener", "screener"), ("/advisor", "Advisor", "advisor"),
-        ("/#agents", "Agents", "agents")]
+        ("/playbook", "Playbook", "playbook"), ("/screener", "Screener", "screener"), ("/#advisor", "Advisor", "advisor")]
 TABS = [("/", "Desk", "home"), ("/today", "Today", "today"), ("/journal", "Journal", "journal"),
         ("/playbook", "Playbook", "playbook")]
 
@@ -207,10 +206,11 @@ SHELL_JS = r"""<script>(function(){
 document.body.classList.add('nc-shell');
 var PAGES=[['Desk','/','Chart and the trade plan'],['Today','/today','Readiness, accounts and the best setup'],
 ['Journal','/journal','Every trade, review queue'],['Playbook','/playbook','Risk room, edge lab, pass odds'],
-['Screener','/screener','Stocks, ETFs, gold and crypto ranked'],['Advisor','/advisor','Briefs, alerts and proposals to approve'],['Agents','/#agents','Ask the specialist team'],
+['Screener','/screener','Stocks, ETFs, gold and crypto ranked'],['Advisor','/#advisor','Ask anything, with your briefs, alerts and proposals'],['Advisor app','/advisor','Get it on your phone, desktop and Telegram'],
 ['Account','/account','Profile, brokers, security'],['Plans','/pricing','Free, Plus and Pro']];
 var pal=document.getElementById('nc-pal'),inp=document.getElementById('nc-palq'),list=document.getElementById('nc-pallist'),syms=null,sel=0,items=[];
-function go(h){ if(h==='/#agents'&&window.ncOpenAgents){ window.ncOpenAgents(); close(); return } location.href=h }
+function go(h){ if(h==='/#advisor'&&window.ncOpenAgents){ window.ncOpenAgents(); close(); return } location.href=h }
+document.querySelectorAll('a[href="/#advisor"]').forEach(function(a){ a.addEventListener('click',function(e){ if(window.ncOpenAgents){ e.preventDefault(); window.ncOpenAgents() } }) });
 function render(){ var q=(inp.value||'').trim().toLowerCase(), out=[];
   PAGES.forEach(function(p){ if(!q||p[0].toLowerCase().indexOf(q)>=0||p[2].toLowerCase().indexOf(q)>=0) out.push({g:'Go to',t:p[0],s:p[2],h:p[1]}) });
   (syms||[]).forEach(function(s){ if(!q||s.sym.toLowerCase().indexOf(q)>=0||(s.name||'').toLowerCase().indexOf(q)>=0)

@@ -518,6 +518,23 @@ font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);fon
 .asteps li{margin-bottom:3px}
 .anote{font-size:11.5px;color:var(--dim);line-height:1.55}
 /* agent workspace (full height): answer first, evidence second, follow-ups third */
+.ag2 .ahead h2 small{display:block;font:500 11.5px var(--font);color:var(--dim);letter-spacing:0;margin-top:1px}
+.ag2 .hpop a{display:flex;flex-direction:column;align-items:flex-start;gap:1px;color:var(--tx);text-decoration:none;font-size:13px;padding:8px 10px;border-radius:7px}
+.ag2 .hpop a:hover{background:var(--p2)}
+.aday{font:700 11px var(--font);letter-spacing:.07em;text-transform:uppercase;color:var(--dim2);margin:26px 0 0}
+.aqa.past{padding:20px 0 20px}.aqa.past .aqq{font-size:19px}
+.ameta{font-size:11.5px;color:var(--dim2)}
+.albl{font:700 11px var(--font);letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+.aclip{max-height:12em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+.amore{align-self:flex-start;border:0;background:none;color:var(--b);font:600 12.5px var(--font);padding:0;cursor:pointer}
+.aalert{display:grid;grid-template-columns:8px 1fr auto;gap:12px;align-items:start;margin:14px 0;padding:12px 14px;border-radius:14px;background:var(--at);border:1px solid rgba(245,185,66,.3)}
+.aalert i{width:8px;height:8px;border-radius:50%;background:var(--a);margin-top:6px}.aalert b{display:block;font-size:14px}.aalert span{display:block;color:var(--dim);font-size:13px;margin-top:1px}
+.aalert em{font:500 11px var(--mono);color:var(--dim2);font-style:normal}
+.aacts2 .apri{background:var(--tx)!important;color:var(--p1)!important;padding:7px 16px!important;border-radius:9px!important}
+.astarters{display:flex;flex-wrap:wrap;gap:8px;padding:18px 0 8px;border-top:1px solid var(--bd);margin-top:8px}
+.astarters button{border:1px solid var(--bd2);background:var(--p1);color:var(--tx);font:600 13px var(--font);padding:8px 14px;border-radius:99px;cursor:pointer}
+.astarters button:hover{background:var(--p2)}
+.axapp{display:block;text-decoration:none;color:var(--tx)}.axapp span{font-size:12.5px;color:var(--dim);line-height:1.5}.axapp:hover{border-color:var(--bd2)}
 .adrawer.ag2{left:var(--rail,76px);width:auto;border-left:0;background:var(--bg);transform:translateY(12px);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .22s ease}
 .adrawer.ag2.open{transform:none;opacity:1;pointer-events:auto}
 @media(max-width:899px){.adrawer.ag2{left:0;z-index:70}}
@@ -1218,11 +1235,11 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
 
   <!-- agent: a full-height research workspace. Answer first, evidence second, follow-ups third. -->
   <div class="ascrim" v-if="agentOpen" @click="toggleAgent(false)"></div>
-  <aside class="adrawer ag2" :class="{open:agentOpen}" aria-label="Ask the desk" :aria-hidden="!agentOpen">
+  <aside class="adrawer ag2" :class="{open:agentOpen}" aria-label="Advisor" :aria-hidden="!agentOpen">
     <div class="ahead">
       <template v-if="agentTab==='run'">
         <span class="amark" aria-hidden="true"><svg viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 52.5 L12.5 26.5 L42.5 48.5 L42.5 13.5"/><path d="M33.5 20.5 L42.5 11.5 L51.5 20.5"/></g></svg></span>
-        <h2>Ask the desk</h2>
+        <h2>Advisor<small v-if="advNext">Next: {{ advNext }}</small></h2>
       </template>
       <template v-else>
         <button type="button" class="hbtn" @click="setAgentTab('run')" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" class="hic"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -1235,6 +1252,7 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
         <button type="button" class="hbtn" @click.stop="agentMenu=!agentMenu" title="More" aria-label="More" :aria-expanded="agentMenu">
           <svg viewBox="0 0 24 24" class="hic"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span v-if="agentUnread" class="hdot"></span></button>
         <div v-if="agentMenu" class="hpop" @click="agentMenu=false">
+          <a href="/advisor">Get the Advisor app <span class="anote">Phone, desktop, Telegram</span></a>
           <button type="button" @click="setAgentTab('activity')">Activity <span class="anote" v-if="agentUnread">{{ agentUnread }} new</span></button>
           <button type="button" @click="setAgentTab('connect')">Connect ChatGPT or Claude</button>
         </div>
@@ -1246,12 +1264,12 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
     <div class="agrid" v-if="agentTab==='run'">
       <div class="amain">
         <div class="ascroll" ref="arun" @scroll.passive="onChatScroll">
-          <div v-if="!chat.length" class="astart">
+          <div v-if="!chat.length&&!advFeed.length" class="astart">
             <div class="astart-mk" aria-hidden="true"><svg viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 52.5 L12.5 26.5 L42.5 48.5 L42.5 13.5"/><path d="M33.5 20.5 L42.5 11.5 L51.5 20.5"/></g></svg></div>
             <h3>What do you want to know?</h3>
-            <p>Live prices, the desk's signals, four specialists and your prop accounts, in one answer.</p>
+            <p>Your Advisor reads live prices, the desk's signals, four specialists and your prop accounts. The same conversation follows you to your phone and Telegram.</p>
             <div class="acomp big">
-          <textarea ref="ainput" v-model="agentQ" rows="1" :placeholder="listening?'Listening… speak your question':'Ask about '+sym+', your accounts or any market'" aria-label="Ask the desk"
+          <textarea ref="ainput" v-model="agentQ" rows="1" :placeholder="listening?'Listening… speak your question':'Ask your Advisor about '+sym+', your accounts or any market'" aria-label="Ask your Advisor"
             @keydown.enter.exact.prevent="ask()" @input="autoGrow"></textarea>
           <div class="acrow">
             <span class="acsym" :title="'Questions default to '+sym"><i :class="(d.direction||'').toLowerCase()"></i>{{ sym }}</span>
@@ -1269,6 +1287,38 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
             </div>
           </div>
           <div class="ans" v-else>
+            <template v-for="f in advSections" :key="f.key">
+              <div v-if="f.day" class="aday">{{ f.day }}</div>
+              <section v-if="f.kind==='qa'" class="aqa past">
+                <h3 class="aqq">{{ f.q }}</h3>
+                <div class="md" v-html="advParas(f.a)"></div>
+                <div class="ameta">{{ f.meta }}</div>
+              </section>
+              <section v-else-if="f.kind==='note'" class="aqa past">
+                <div class="albl">{{ f.title }} · {{ f.time }}</div>
+                <div class="md" :class="{aclip:f.long&&!advOpen[f.key]}" v-html="advParas(f.body)"></div>
+                <button v-if="f.long" type="button" class="amore" @click="advOpen[f.key]=!advOpen[f.key]">{{ advOpen[f.key]?'Show less':'Show all' }}</button>
+              </section>
+              <div v-else-if="f.kind==='alert'" class="aalert"><i></i><div><b>{{ f.title }}</b><span>{{ f.body }}</span></div><em>{{ f.time }}</em></div>
+              <section v-else-if="f.kind==='proposal'" class="aqa past">
+                <div class="albl">Proposal · {{ f.time }}</div>
+                <div class="ainst" :class="f.p.direction">
+                  <div class="n"><b>{{ f.p.sym }}</b><small>Grade {{ f.p.grade }}</small></div><span></span>
+                  <div class="p"><b>{{ f.p.direction==='LONG'?'Long':'Short' }}</b><small>${{ Math.round(f.p.total_risk_usd||0) }} risk</small></div>
+                  <span class="tag" :class="f.status==='approved'?'go':'wait'">{{ ({new:'Waiting for you',approved:'Approved',dismissed:'Dismissed',expired:'Expired'})[f.status]||f.status }}</span>
+                </div>
+                <div class="aplan2">
+                  <div><label>Entry</label><b>{{ advNum(f.p.entry,f.p.dp) }}</b></div>
+                  <div class="st"><label>Stop</label><b>{{ advNum(f.p.sl,f.p.dp) }}</b></div>
+                  <div class="tp"><label>Target</label><b>{{ advNum(f.p.tp2,f.p.dp) }}</b></div>
+                  <div v-if="(f.p.sizes||[]).length"><label>Size</label><b>{{ advNum(f.p.sizes[0].lots,2) }} lots</b></div>
+                </div>
+                <div class="aacts2" v-if="f.status==='new'"><button type="button" class="apri" @click="advDecide(f.id,'approved')">Approve</button><button type="button" @click="advDecide(f.id,'dismissed')">Dismiss</button></div>
+              </section>
+            </template>
+            <div v-if="advFeed.length&&!chat.length" class="astarters">
+              <button type="button" v-for="t in agentTiles" :key="t[0]" @click="ask(t[0])">{{ t[0] }}</button>
+            </div>
             <section v-for="qa in agentQA" :key="qa.a.id" class="aqa">
               <h3 class="aqq">{{ qa.q }}</h3>
               <div class="asteps2" v-if="qa.a.streaming||stepList(qa.a).length">
@@ -1337,8 +1387,8 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
             </section>
           </div>
         </div>
-        <div class="adock" v-if="chat.length"><div class="acomp ">
-          <textarea ref="ainput" v-model="agentQ" rows="1" :placeholder="listening?'Listening… speak your question':'Ask about '+sym+', your accounts or any market'" aria-label="Ask the desk"
+        <div class="adock" v-if="chat.length||advFeed.length"><div class="acomp ">
+          <textarea ref="ainput" v-model="agentQ" rows="1" :placeholder="listening?'Listening… speak your question':'Ask your Advisor about '+sym+', your accounts or any market'" aria-label="Ask your Advisor"
             @keydown.enter.exact.prevent="ask()" @input="autoGrow"></textarea>
           <div class="acrow">
             <span class="acsym" :title="'Questions default to '+sym"><i :class="(d.direction||'').toLowerCase()"></i>{{ sym }}</span>
@@ -1350,7 +1400,7 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
           </div>
         </div></div>
       </div>
-      <aside class="aside2" v-if="chat.length" aria-label="Context">
+      <aside class="aside2" v-if="chat.length||advFeed.length" aria-label="Context">
         <div class="axc">
           <div class="axh">Live</div>
           <div class="axi"><b>{{ d.sym_name?words(d.sym_name):sym }}</b><span class="mono">{{ d.price!=null?Number(d.price).toLocaleString('en-GB',{maximumFractionDigits:5}):'—' }}</span></div>
@@ -1368,7 +1418,8 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
           <div class="axh">Sources for this answer</div>
           <div v-for="(st,si) in stepList(chat[chat.length-1])" :key="si" class="axs" :class="st.state"><i></i><span>{{ st.t }}</span><em>{{ st.ms }}</em></div>
         </div>
-        <p class="anote">Research, not advice. Every number comes from the desk's live data.</p>
+        <a class="axc axapp" href="/advisor"><div class="axh">Advisor app</div><span>Get it on your phone, desktop and Telegram. Same conversation everywhere.</span></a>
+        <p class="anote">Research, not advice. Your Advisor never places orders.</p>
       </aside>
     </div>
     <div class="abody" v-else-if="agentTab==='activity'">
@@ -1463,7 +1514,7 @@ const app=createApp({
       {id:'priceLine',label:'Price label',icon:'<svg viewBox="0 0 24 24"><path d="M3 12h11"/><path d="M14 8h6l2 4-2 4h-6z"/></svg>'},
       {id:'simpleAnnotation',label:'Note',icon:'<svg viewBox="0 0 24 24"><path d="M5 4h14v11H10l-5 5z"/></svg>'}],
     darkMode:false, roster:[], refreshing:false,
-    agentOpen:false, agentMenu:false, agentTab:'run', agentQ:'', agentFeed:[], agentStatus:{}, agentLeft:null, agentUnread:0, agentSeenTs:0, agentId:0,
+    agentOpen:false, agentMenu:false, advFeed:[], advOpen:{}, advCtx:null, advRecorded:{}, advTimer:0, agentTab:'run', agentQ:'', agentFeed:[], agentStatus:{}, agentLeft:null, agentUnread:0, agentSeenTs:0, agentId:0,
     chat:[], streaming:false, abortCtl:null, agentWide:false, agentMode:'desk', stick:true, menuOpen:false, installPrompt:null, isStandalone:false, installHelp:false, installHint:'other',
     listening:false, speechOk:false, speed:'normal',
     speeds:{slow:{label:'Slow',cps:30,sentence:420,para:650},normal:{label:'Normal',cps:55,sentence:200,para:340},fast:{label:'Fast',cps:120,sentence:90,para:160}},
@@ -1475,6 +1526,21 @@ const app=createApp({
       if(f===d) return {ok:true,text:'With the trend'};
       if(f==='NEUTRAL') return {ok:false,text:'No trend: half size'};
       return {ok:false,text:'Against the trend: A+ only, half size'} },
+    advNext(){ const n=this.advCtx&&this.advCtx.next; return n?(n.name+' '+n.at):'' },
+    advSections(){ const out=[], it=this.advFeed; let last='';
+      const day=ts=>{ const d=new Date(ts*1000), t=new Date(); if(d.toDateString()===t.toDateString()) return 'Today';
+        const y=new Date(t-864e5); if(d.toDateString()===y.toDateString()) return 'Yesterday'; return d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'}) };
+      const tm=ts=>new Date(ts*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+      const src={telegram:'Telegram',phone:'Phone',app:'Advisor app',site:'Northcharts'};
+      for(let i=0;i<it.length;i++){ const x=it[i], d=day(x.ts), f={key:x.id,id:x.id,time:tm(x.ts)}; if(d!==last){ f.day=d; last=d }
+        if(x.kind==='you'){ const nx=it[i+1]; f.kind='qa'; f.q=x.body; f.a=nx&&nx.kind==='reply'?nx.body:'';
+          f.meta=[src[(x.data||{}).source]||'',nx&&nx.data&&nx.data.by==='claude'?'Claude':'',tm(x.ts)].filter(Boolean).join(' · '); if(nx&&nx.kind==='reply') i++ }
+        else if(x.kind==='reply'){ f.kind='qa'; f.q=''; f.a=x.body; f.meta=tm(x.ts) }
+        else if(x.kind==='alert'){ f.kind='alert'; f.title=x.title; f.body=(x.body||'').split('\n')[0] }
+        else if(x.kind==='proposal'){ f.kind='proposal'; f.p=x.data||{}; f.status=x.status }
+        else { f.kind='note'; f.title=x.title||'Note'; f.body=x.body||''; f.long=f.body.length>520||f.body.split('\n').length>8 }
+        out.push(f) }
+      return out },
     agentQA(){ const out=[]; this.chat.forEach((t,i)=>{ if(t.role==='assistant') out.push({q:(this.chat[i-1]||{}).text||'',a:t}) }); return out },
     agentTiles(){ const s=this.sym;
       return [['Can I trade today?','Session, regime, your daily risk and accounts','✓'],
@@ -1892,6 +1958,9 @@ const app=createApp({
     closeAuth(){ if(!this.authLoading){this.authOpen=false;this.tverrMsg=''} },
     // ---------------- agent desk ----------------
     toggleAgent(v){ this.agentOpen = (v===undefined)?!this.agentOpen:v;
+      clearInterval(this.advTimer); if(this.agentOpen){ this.fetchAdvisor(true); this.advTimer=setInterval(()=>this.fetchAdvisor(),20000);
+        fetch('/api/advisor/read_all',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{});
+        document.querySelectorAll('[data-nc="advisor"] .nc-dot').forEach(d=>d.remove()) }
       if(this.agentOpen){ this.fetchAgentStatus(); this.fetchAgentFeed();
         if(this.agentTab==='activity') this.markAgentSeen();
         this.$nextTick(()=>this.$refs.ainput&&this.$refs.ainput.focus()) } },
@@ -1930,6 +1999,18 @@ const app=createApp({
       flushP(); flushL(); return html;
     },
     // plain-language steps for an answer: what the desk read, then what each specialist found
+    advParas(t){ const e=String(t||'').trim().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      return e?e.split(/\n{2,}/).map(p=>'<p>'+p.replace(/\n/g,'<br>')+'</p>').join(''):'' },
+    advNum(v,dp){ return v==null?'—':Number(v).toLocaleString('en-GB',{minimumFractionDigits:dp??2,maximumFractionDigits:dp??2}) },
+    async fetchAdvisor(scroll){ try{ const r=await fetch('/api/advisor/thread?since=0'); if(!r.ok) return; const j=await r.json();
+        const keep=(j.items||[]).filter(x=>!this.advRecorded[x.id]).slice(-40); const grew=keep.length!==this.advFeed.length;
+        this.advFeed=keep; this.advCtx=j.context||null; if(scroll||grew&&!this.chat.length) this.scrollAgent(true) }catch(e){} },
+    async advDecide(id,status){ try{ await fetch('/api/advisor/decide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,status})});
+        this.toast(status==='approved'?'Approved. Your Advisor will tell you when price reaches the entry.':'Dismissed'); this.fetchAdvisor() }catch(e){} },
+    async advRecord(q,t){ const a=this.answerText(t); if(!q||!a||t.error) return;
+      try{ const r=await fetch('/api/advisor/record',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({question:q,answer:a,by:t.mode==='claude'?'claude':'desk',source:'site'})});
+        const j=await r.json(); (j.ids||[]).forEach(id=>{ this.advRecorded[id]=1 }) }catch(e){} },
     stepList(t){ const P={get_market_snapshot:'Checked the live price',get_signal_detail:'Read the signal and its levels',get_candles:'Loaded the 15 minute chart',
         ask_desk:'Asked the desk copilot',get_market_overview:'Scanned every market',preview_signal_routing:'Sized it for your accounts',get_desk_brief:'Read the desk brief',
         get_portfolio_summary:'Checked your accounts',get_price_history:'Loaded the price history',list_instruments:'Listed the instruments',get_journal:'Read your journal'};
@@ -1985,7 +2066,7 @@ const app=createApp({
           }
         }
       }catch(e){ if(e.name!=='AbortError') t.error='Stream failed: '+e.message; else t.notice='Stopped.' }
-      t.streaming=false; t.t1=Date.now(); this.streaming=false; this.abortCtl=null;
+      t.streaming=false; t.t1=Date.now(); this.streaming=false; this.abortCtl=null; this.advRecord(q,t);
       t.steps.forEach(x=>{ if(x.status==='running'){x.status='done';x.ok=false;x.summary='stopped'} });
       this.scrollAgent(); this.fetchAgentFeed();
     },
@@ -2108,7 +2189,8 @@ const app=createApp({
     this.tick(); this.fetchRoster(); this.fetchInbox(); this.fetchAgentFeed(); this.fetchMe();
     if(location.hash==='#tradingview') this.openAuth();
     setInterval(()=>this.fetchAgentFeed(),10000);
-    if(location.hash==='#agents') this.toggleAgent(true);
+    if(location.hash==='#agents'||location.hash==='#advisor') this.toggleAgent(true);
+    addEventListener('hashchange',()=>{ if(location.hash==='#advisor'||location.hash==='#agents'){ this.agentTab='run'; this.toggleAgent(true) } });
     if(location.hash.startsWith('#ask=')){ const q=decodeURIComponent(location.hash.slice(5)).trim(); this.agentTab='run'; this.toggleAgent(true); if(q) setTimeout(()=>this.ask(q),400) }
     document.addEventListener('click',()=>{this.menuOpen=false;this.installHelp=false});
     this.isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;

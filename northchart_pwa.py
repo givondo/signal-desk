@@ -38,7 +38,7 @@ def manifest() -> bytes:
             {"src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
         ],
         "shortcuts": [
-            {"name": "Agent desk", "url": "/?source=desktop#agents"},
+            {"name": "Advisor", "url": "/?source=desktop#advisor"},
             {"name": "Journal", "url": "/journal"},
             {"name": "Screener", "url": "/screener"},
             {"name": "Playbook", "url": "/playbook"},
