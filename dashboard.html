@@ -1788,7 +1788,7 @@ const app=createApp({
       flushP(); flushL(); return html;
     },
     lastText(t){ const x=t.blocks.filter(b=>b.type==='text'); return x[x.length-1] },
-    mdCaret(text,on){ const h=this.md(text); if(!on) return h; const c='<span class="caret"></span>';
+    mdCaret(text,on){ if(on&&((text||'').match(/\*\*/g)||[]).length%2) text+='**'; const h=this.md(text); if(!on) return h; const c='<span class="caret"></span>';
       const m=h.match(/<\/(p|li|h4|pre)>(<\/(ul|ol)>)?$/); return m?h.slice(0,m.index)+c+h.slice(m.index):h+c },
     autoGrow(e){ const el=e?e.target:this.$refs.ainput; if(!el) return; el.style.height='auto'; el.style.height=Math.min(160,el.scrollHeight)+'px' },
     newChat(){ this.stopStream(); this.chat=[]; this.agentTab='run'; this.$nextTick(()=>this.$refs.ainput&&this.$refs.ainput.focus()) },
