@@ -1087,7 +1087,15 @@ def api(method, name, body=None):
     body = body or {}
     if method == "GET" and name == "state":
         sec = load_secrets()
-        return 200, {"config": load_config(), "status": status(), "inbox": inbox(150),
+        cfg = load_config()
+        try:
+            from northcharts_advisor_app import local_ips
+            ips = local_ips()
+        except Exception:
+            ips = []
+        return 200, {"config": cfg, "status": status(), "inbox": inbox(150),
+                     "phone": {"on": bool(cfg["phone"].get("on")), "pin": cfg["phone"].get("pin", ""),
+                               "port": int(cfg.get("app_port", 8897)), "ips": ips},
                      "secrets": {"telegram": bool(sec.get("telegram_token")), "email": bool(sec.get("email_app_password"))},
                      "meta": {"routines": {k: {"name": v["name"], "about": v["about"]} for k, v in ROUTINES.items()},
                               "watch_types": WATCH_TYPES}}
@@ -1139,6 +1147,24 @@ def api(method, name, body=None):
         except Exception:
             pass
         return 200, {"ok": True, **found}
+    if name == "phone":
+        import secrets as _secrets
+        cfg = load_config()
+        if "on" in body:
+            cfg["phone"]["on"] = bool(body["on"])
+            if cfg["phone"]["on"] and not cfg["phone"].get("pin"):
+                cfg["phone"]["pin"] = f"{_secrets.randbelow(10**6):06d}"
+        if body.get("new_pin"):
+            cfg["phone"]["pin"] = f"{_secrets.randbelow(10**6):06d}"
+            sec = load_secrets()
+            sec["pair_tokens"] = []
+            save_secrets(sec)
+        save_config(cfg)
+        return 200, {"ok": True, "on": cfg["phone"]["on"], "pin": cfg["phone"].get("pin", "")}
+    if name == "firewall":
+        if os.environ.get("NORTHCHART_LOCAL") != "1":
+            return 200, {"ok": False, "error": "Only on your own computer."}
+        return 200, allow_phones_firewall(load_config().get("app_port", 8897))
     if name == "install":
         if os.environ.get("NORTHCHART_LOCAL") != "1":
             return 200, {"ok": False, "error": "Install from the desk running on your own computer, or use the installer."}
