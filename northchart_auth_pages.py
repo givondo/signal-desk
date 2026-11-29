@@ -118,7 +118,7 @@ function show(el,text,ok){ el.innerHTML=String(text).replace(/[&<>"']/g,c=>({"&"
   .replace(/(?:at )?(\\/billing(?:\\?plan=\\w+)?)/,'<a href="$1" style="color:inherit;font-weight:700">on the Plan page</a>');
   el.className="msg "+(ok?"ok":"err") }
 function nextUrl(){ const n=new URLSearchParams(location.search).get("next")||"/";
-  return n.startsWith("/")&&!n.startsWith("//")?n:"/" }
+  return n.startsWith("/")&&!n.startsWith("//")&&n.indexOf("\\\\")<0&&!/[\\u0000-\\u001f]/.test(n)?n:"/" }
 function wire(formId,fn){ const f=$(formId); f.addEventListener("submit",async e=>{ e.preventDefault();
   const b=f.querySelector("button[type=submit]"); b.disabled=true;
   try{ await fn(Object.fromEntries(new FormData(f))) }catch(err){ show($("msg"),err.message) } finally{ b.disabled=false } }) }
@@ -132,7 +132,7 @@ FOOT = ('<p class="fine">Northcharts is research software. It does not place tra
 
 def _bare_head(title):
     return ('<header class="nc-head"><div class="nc-bar">'
-            '<a class="nc-brand" href="/" aria-label="Northcharts home"><div class="nc-mark" aria-hidden="true">N</div>'
+            '<a class="nc-brand" href="/" aria-label="Northcharts home"><div class="nc-mark" aria-hidden="true">' + ui.MARK + '</div>'
             f'<div><div class="nc-name">Northcharts</div><div class="nc-sub">{html.escape(title)}</div></div></a>'
             '<nav class="nc-actions"><button type="button" class="nc-icon" id="nc-theme" onclick="ncToggleTheme()">☾</button></nav>'
             '</div></header>' + ui.THEME_SWITCH)
@@ -415,7 +415,7 @@ const qs=new URLSearchParams(location.search);
 if(qs.get("welcome")) show($("welcome"),"Welcome to Northcharts. Connect your broker below and your trades will start arriving.",true);
 if(qs.get("google")==="linked") show($("welcome"),"Google connected. You can now sign in with it.",true);
 pick(location.hash.slice(1)||(qs.get("welcome")?"brokers":"profile"));
-const act=(id,fn)=>$(id).onclick=async()=>{ const b=$(id); b.disabled=true; try{ await fn() }catch(e){ flash(e.message) } finally{ b.disabled=false } };
+const act=(id,fn)=>{ if(!$(id)) return; $(id).onclick=async()=>{ const b=$(id); b.disabled=true; try{ await fn() }catch(e){ flash(e.message) } finally{ b.disabled=false } } };
 $("name").addEventListener("input",()=>$("saveName").disabled=!ME||$("name").value.trim()===(ME.name||""));
 act("saveName",async()=>{ await post("/api/auth/profile",{name:$("name").value}); flash("Saved",true); await load() });
 act("resend",async()=>{ await post("/api/auth/verify/resend"); flash("Confirmation email sent",true) });
@@ -522,8 +522,9 @@ document.addEventListener("click",async e=>{ const c=e.target.closest("[data-b]"
   const rm=e.target.closest("[data-rm]"); if(rm){ if(!confirm("Disconnect this broker? Trades already in your journal stay.")) return;
     try{ await post("/api/brokers/remove",{id:rm.dataset.rm}); loadBrokers() }catch(err){ flash(err.message) } return }
   const sy=e.target.closest("[data-sync]"); if(sy){ try{ const j=await post("/api/brokers/sync",{id:sy.dataset.sync}); flash(`${j.added} new trade(s)`,true); loadBrokers() }catch(err){ flash(err.message) } } });
-loadBrokers();
-load();
+loadBrokers().catch(()=>{});
+load().catch(e=>{ if($("meName")&&/Loading/.test($("meName").textContent)) $("meName").textContent=(ME&&ME.name)||"Your account";
+  flash("Some account details could not load: "+e.message) });
 </script>"""
     return page("Account", inner, script, nav="account")
 

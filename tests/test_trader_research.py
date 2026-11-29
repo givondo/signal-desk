@@ -15,7 +15,7 @@ class Registry(unittest.TestCase):
         self.data = tr.load()
 
     def test_registry_is_valid(self):
-        errors, _ = tr.check(self.data, today=date(2026, 11, 15))
+        errors, _ = tr.check(self.data, today=date(2026, 11, 28))
         self.assertEqual(errors, [])
 
     def test_every_coded_setup_is_linked(self):
@@ -29,7 +29,7 @@ class Registry(unittest.TestCase):
         d["traders"][1]["strategy_codes"] = ["S-999"]
         d["traders"][2]["verification"] = "Z"
         d["traders"].append(dict(d["traders"][3]))
-        errors, _ = tr.check(d, today=date(2026, 11, 15))
+        errors, _ = tr.check(d, today=date(2026, 11, 28))
         text = " ".join(errors)
         for needle in ("https", "S-999", "verification", "duplicate"):
             self.assertIn(needle, text)

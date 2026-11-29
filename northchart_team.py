@@ -13,6 +13,8 @@ specialist or lead that fails falls back to its rule-based version.
 
 from __future__ import annotations
 
+import re
+
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -172,7 +174,12 @@ def lead_report(sym, s, d, reports, question=None, copilot=None, compact=False):
               else "") + f". Data as of {s.get('ts')}."]
     team = {"market": "market", "macro": "macro", "news": "news"}
     if want == "neutral":
-        verdict = "The desk has **no directional bias**"
+        lean = {}
+        for k, v in votes.items():
+            if v in ("bullish", "bearish"):
+                lean.setdefault(v, []).append(team[k])
+        said = ", ".join(f"{' and '.join(ks)} {'leans' if len(ks) == 1 else 'lean'} {v}" for v, ks in lean.items())
+        verdict = "**No clear direction.**" + (f" {said[:1].upper()}{said[1:]}." if said else "")
     elif compact:
         verdict = ""
     else:
@@ -181,10 +188,13 @@ def lead_report(sym, s, d, reports, question=None, copilot=None, compact=False):
         verdict = (f"**{' and '.join(team[a].capitalize() for a in against)} "
                    f"{'disagrees' if len(against) == 1 else 'disagree'} with the {bias} view.**" if against else
                    "" if votes else f"The specialists had too little to go on, so the {bias} view rests on the desk engine.")
+    elif want == "neutral":
+        pass
     elif agree or against:
         verdict += (f"; {len(agree)} of {len(votes)} specialists agree"
                     + (f" ({', '.join(team[a] for a in agree)})" if agree else "")
-                    + (f" and {', '.join(team[a] for a in against)} disagree" if against else "") + ".")
+                    + (f" and {' and '.join(team[a] for a in against)} {'disagrees' if len(against) == 1 else 'disagree'}"
+                       if against else "") + ".")
     else:
         verdict += "."
     if verdict:
@@ -197,7 +207,10 @@ def lead_report(sym, s, d, reports, question=None, copilot=None, compact=False):
     elif rv == "clear":
         out.append("**Risk manager: inside every desk limit.**")
     if copilot:
-        out.append(f"\n{copilot}")
+        copilot = re.sub(r"^(Yes|No),\s+(?=[a-z])", "", str(copilot).strip())
+        copilot = re.sub(r"\s*MTF agreement \d+%\.?", "", copilot).strip()
+        if copilot:
+            out.append(f"\n{copilot[:1].upper()}{copilot[1:]}")
     labels = {"market": "Market", "macro": "Macro", "news": "News", "risk": "Risk"}
     out.append("\n#### What the specialists found")
     for k in ("market", "macro", "news", "risk"):

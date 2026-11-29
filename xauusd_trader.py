@@ -417,7 +417,12 @@ def _candles(sym, limit=96):
 _journal = None
 _accounts = None
 _user_journals = {}
-OWNER_ONLY_PREFIXES = ("/api/router/", "/api/tv_login", "/api/agent/revoke")
+OWNER_ONLY_PREFIXES = ("/api/router/", "/api/tv_login", "/api/agent/revoke", "/advisor/install.cmd")
+# The cloud Advisor reads the desk through the normal API as each user. This token, made fresh at start-up
+# and never sent to a browser, is accepted only from this machine.
+import secrets as _secrets
+INTERNAL_TOKEN = _secrets.token_urlsafe(32)
+ADVISOR_HUB = None
 INGEST_PATHS = ("/api/tracker/import/fills", "/api/ingest/")
 
 
@@ -600,6 +605,58 @@ def journal_service(user=None):
                 _journal.history, _journal.last_snap, _journal.lock, _journal.hist_path, True)
             _user_journals[u["uid"]] = j
         return j
+
+
+_playbook_cache = {}
+
+
+def playbook_store(user=None):
+    """Prop accounts for the Playbook risk room, kept per user beside their journal."""
+    import northchart_accounts as na
+    import northchart_playbook as npb
+    u = user or na.current_user.get()
+    if _is_owner(u):
+        return npb.Store(os.path.join(DATA_DIR, "playbook_accounts.json"))
+    return npb.Store(os.path.join(accounts_service().user_dir(u), "playbook_accounts.json"), defaults=[])
+
+
+def playbook_data(user=None, fresh=False):
+    """Everything the Playbook page shows. Heavy parts (Monte Carlo) are cached for two minutes."""
+    import northchart_accounts as na
+    import northchart_playbook as npb
+    u = user or na.current_user.get()
+    key = (u or {}).get("uid", "owner")
+    hit = _playbook_cache.get(key)
+    if hit and not fresh and time.time() - hit[0] < 120:
+        return hit[1]
+    rs, src = [], "your journal"
+    try:
+        rows = journal_service(u).sheet().get("rows") or []
+        rs = [r["r"] for r in rows if r.get("status") == "Complete" and r.get("origin") != "Desk paper"
+              and isinstance(r.get("r"), (int, float))]
+    except Exception as e:
+        print(f"playbook: journal: {e}", file=sys.stderr)
+    if len(rs) < npb.MIN_TRADES:
+        with state_lock:
+            paper = [p["r"] for t in trackers.values() for p in t.resolved if isinstance(p.get("r"), (int, float))]
+        if len(paper) >= npb.MIN_TRADES:
+            rs_for_odds, src = paper, "the desk's own paper record"
+        else:
+            rs_for_odds = rs
+    else:
+        rs_for_odds = rs
+    closes = None
+    try:
+        closes = npb.fetch_daily(SYMBOLS["XAUUSD"].get("candles") or "GC=F")
+    except Exception as e:
+        print(f"playbook: daily closes: {e}", file=sys.stderr)
+    out = npb.payload(playbook_store(u).load(), rs_for_odds, src, closes)
+    out["edge"] = npb.edge_stats(rs)             # the lab always judges the trader's own trades
+    out["edge_source"] = "your journal"
+    if rs_for_odds is not rs and len(rs_for_odds) >= npb.MIN_TRADES:
+        out["desk_edge"] = npb.edge_stats(rs_for_odds)
+    _playbook_cache[key] = (time.time(), out)
+    return out
 
 
 def connect_service():
@@ -2151,15 +2208,14 @@ def copilot_answer(sym, q):
     if "wait" in ql or "should i" in ql:
         act = sig.get("desk_action") or {}
         if act.get("mode") == "WAIT":
-            return act.get("detail", "Wait — no edge in the neutral band.")
+            return act.get("detail", "Wait: no edge in the neutral band.")
         if not sig["tradeable"]:
-            return (f"Yes — wait. {act.get('detail', 'Filters blocking a live ticket.')} "
-                    f"MTF agreement {sig.get('mtf_agreement', 0)}%.")
+            return f"Not yet. {act.get('detail', 'Filters are blocking a live ticket.')}"
         g = sig["grade"]
         return (f"Desk says {act.get('mode', 'PREPARE')}: grade {g}, {conf}% confidence, "
                 f"{sig['regime']['state']}. "
                 + ("Actionable with risk-engine sizing."
-                   if g in ("A+", "A", "B") else "Low grade — waiting costs nothing."))
+                   if g in ("A+", "A", "B") else "Low grade: waiting costs nothing."))
     if ("trend" in ql and "strong" in ql) or "how strong" in ql:
         r = sig["regime"]
         al = "aligned" if sig["aligned"] else "mixed"
@@ -2184,11 +2240,11 @@ def copilot_answer(sym, q):
         c = rec or next((m for m in ms if m["name"] == "CONSERVATIVE"), None)
         if not c:
             return "No trade - signal is neutral."
-        return (f"Desk pick: {c['name']} {d} — entry {c['entry']}, stop {c['sl']}, "
+        return (f"Desk pick: {c['name']} {d}, entry {c['entry']}, stop {c['sl']}, "
                 f"TP2 {c['tp2']} (RR 1:{c.get('rr', TP_R[1])}, {c['prob']}% est). {c.get('note', '')}")
     if "risk" in ql or "size" in ql:
         return (f"Use the risk engine: {conf}% confidence, stop distance {sig.get('sl_dist')}, "
-                f"grade {sig['grade']}. Journal {'ON' if sig.get('tradeable') else 'PAUSED'} — "
+                f"grade {sig['grade']}. Journal {'ON' if sig.get('tradeable') else 'PAUSED'}. "
                 f"{(sig.get('desk_action') or {}).get('detail', '')}")
     # default: summary
     act = (sig.get("desk_action") or {}).get("mode", "")
@@ -2274,7 +2330,8 @@ def poller():
 # ---------------------------------------------------------------- http
 
 SECURITY_HEADERS = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin",
-                    "X-Frame-Options": "SAMEORIGIN", "Permissions-Policy": "camera=(), geolocation=(), payment=()"}
+                    "X-Frame-Options": "SAMEORIGIN", "Permissions-Policy": "camera=(), geolocation=(), payment=()",
+                    "Content-Security-Policy": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"}
 GZIP_TYPES = ("text/", "application/json", "application/javascript", "image/svg+xml", "application/manifest+json")
 NOT_FOUND_PAGE = (b'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
                   b'content="width=device-width,initial-scale=1"><title>Page not found - Northcharts</title><style>'
@@ -2307,6 +2364,11 @@ class Handler(BaseHTTPRequestHandler):
         for k, v in SECURITY_HEADERS.items():
             if k.lower() not in sent:
                 super().send_header(k, v)
+        try:
+            if self._is_https() and "strict-transport-security" not in sent:
+                super().send_header("Strict-Transport-Security", "max-age=15552000")
+        except Exception:
+            pass
         super().end_headers()
 
     def _safe(self, fn):
@@ -2357,9 +2419,14 @@ class Handler(BaseHTTPRequestHandler):
             return None
 
     def _client_ip(self):
+        """The visitor's address. Forwarding headers are believed only from a proxy on this machine
+        (Cloudflare tunnel, nginx) or when NORTHCHART_TRUST_PROXY=1; anyone else could fake them
+        to dodge the sign-in lockout."""
         peer = self.client_address[0] if self.client_address else ""
-        fwd = self.headers.get("CF-Connecting-IP") or (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-        return fwd or peer
+        if peer in ("127.0.0.1", "::1") or os.environ.get("NORTHCHART_TRUST_PROXY") == "1":
+            fwd = self.headers.get("CF-Connecting-IP") or (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            return fwd or peer
+        return peer
 
     def _is_https(self):
         return (self.headers.get("X-Forwarded-Proto") == "https"
@@ -2367,6 +2434,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def _identify(self):
         acc = accounts_service()
+        it = self.headers.get("X-NC-Internal")
+        if it and (self.client_address or ("",))[0] in ("127.0.0.1", "::1") and hmac.compare_digest(it, INTERNAL_TOKEN):
+            uid = self.headers.get("X-NC-User") or "owner"
+            u = acc.owner() if uid == "owner" else acc.get(uid)
+            if u or uid == "owner":
+                return u or {"uid": "owner", "email": "", "name": "", "role": "owner", "verified": True}, "internal"
+        if os.environ.get("NORTHCHART_LOCAL") == "1":          # local desktop mode: no sign-in
+            own = acc.owner()
+            if own:
+                return own, "basic"
+            return {"uid": "owner", "email": "", "name": "", "role": "owner", "verified": True}, "open"
         tok = self._cookie("nc_s")
         if tok:
             u = acc.session_user(tok)
@@ -2406,6 +2484,95 @@ class Handler(BaseHTTPRequestHandler):
         enter_user(u)
         return True
 
+    def _advisor_http(self, method, parsed):
+        """The Advisor for whoever is signed in. On your own computer the PC service does the work;
+        on the server the cloud hub runs each user's Advisor."""
+        import northcharts_advisor as nadv
+        name = parsed.path.rsplit("/", 1)[-1]
+        u = self.user
+        local = os.environ.get("NORTHCHART_LOCAL") == "1"
+        owner = _is_owner(u)
+        body = {}
+        if method == "POST":
+            ln = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(ln) or b"{}") if ln <= TRACKER_MAX_BODY else {}
+            except ValueError:
+                body = {}
+        if name in ("install", "firewall", "phone") and not (local and owner):
+            return self._send_full(403, "application/json", b'{"ok": false, "error": "only on the desk on your own computer"}')
+        hub = ADVISOR_HUB
+        base = DATA_DIR if owner else accounts_service().user_dir(u)
+        try:
+            with nadv.user_root(base):
+                nadv.ensure_started((u or {}).get("name") or "", owner)
+                if method == "GET" and name == "thread":
+                    since = float((urllib.parse.parse_qs(parsed.query).get("since") or ["0"])[0] or 0)
+                    items = [i for i in reversed(nadv.inbox(200)) if i["ts"] > since]
+                    code, out = 200, {"items": items, "context": self._advisor_context(u, hub)}
+                elif method == "POST" and name == "chat":
+                    text = str(body.get("text") or "").strip()[:2000]
+                    if not text:
+                        code, out = 400, {"ok": False, "error": "empty"}
+                    elif hub and not local:
+                        hub.submit(u, text, "app")
+                        code, out = 200, {"ok": True}
+                    else:
+                        nadv.queue_command("chat", text=text)
+                        code, out = 200, {"ok": nadv.status()["running"]}
+                elif method == "POST" and name == "run" and hub and not local:
+                    if body.get("routine") not in nadv.ROUTINES:
+                        code, out = 400, {"ok": False, "error": "unknown routine"}
+                    else:
+                        hub.submit(u, "__run__:" + body["routine"])
+                        code, out = 200, {"ok": True}
+                elif method == "POST" and name in ("test", "brain") and hub and not local:
+                    nadv.queue_command(name)
+                    code, out = 200, {"ok": True}
+                elif method == "POST" and name == "send_link":
+                    if not hub:
+                        code, out = 200, {"ok": False, "error": "Only on the live site."}
+                    else:
+                        root = (os.environ.get("NORTHCHART_PUBLIC_URL") or self._base_url()).rstrip("/")
+                        hub._tg_send(hub.advisor(u), "Your Northcharts Advisor: " + root + "/advisor/app\n"
+                                     "Open it, sign in, then Add to Home Screen.")
+                        code, out = 200, {"ok": True}
+                elif method == "POST" and name == "telegram_link":
+                    code, out = (200, hub.link_code(u)) if hub else (200, {"ok": False, "error": "Telegram linking runs on the live site."})
+                else:
+                    code, out = nadv.api(method, name, body)
+                if method == "GET" and name == "state" and code == 200:
+                    out["mode"] = "local" if local else "cloud"
+                    out["telegram_bot"] = bool(os.environ.get("NORTHCHART_TELEGRAM_TOKEN"))
+                    out["user"] = {"name": (u or {}).get("name") or "", "owner": owner}
+                    if hub and not local:
+                        adv = hub.advisor(u)
+                        out["status"].update(running=True, brain=adv.brain.mode, brain_note=adv.brain.note)
+        except Exception as e:
+            code, out = 400, {"ok": False, "error": str(e)}
+        return self._send_full(code, "application/json", json.dumps(out, default=str).encode())
+
+    def _advisor_context(self, u, hub):
+        """The strip at the top of the Advisor app."""
+        import northcharts_advisor as nadv
+        try:
+            pb = playbook_data(u) or {}
+        except Exception:
+            pb = {}
+        try:
+            q = journal_service(u).queue().get("count", 0)
+        except Exception:
+            q = 0
+        reg, rr = pb.get("regime") or {}, pb.get("risk_room") or {}
+        st = nadv.status()
+        adv = hub.advisor(u) if hub and os.environ.get("NORTHCHART_LOCAL") != "1" else None
+        return {"regime": reg.get("verdict"), "favoured": reg.get("favoured"), "half": (reg.get("vol_mult") or 1) < 1,
+                "risk_usd": rr.get("combined_risk_usd") if rr.get("accounts") else None,
+                "accounts": len(rr.get("accounts") or []), "stopped": bool(rr.get("stopped")), "queue": q,
+                "desk": bool(pb), "next": (nadv.next_runs(nadv.load_config(), datetime.now()) or [None])[0],
+                "brain": adv.brain.mode if adv else st["brain"], "thinking": bool(adv and adv.thinking),
+                "live": dict(adv.live) if adv and adv.live else None}
+
     def _deny(self):
         path = urllib.parse.urlparse(self.path).path
         wants_html = self.command == "GET" and not path.startswith("/api/") \
@@ -2435,7 +2602,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_full(302, "text/plain", b"", {"Location": to + "?gerr=" + urllib.parse.quote(msg[:200])})
         if not ng.enabled():
             return bad("Google sign-in is not switched on for this desk yet. Sign in with email and password.")
-        nxt = q("next") if q("next").startswith("/") and not q("next").startswith("//") else "/"
+        nxt = safe_next(q("next"))
         if path == "/auth/google/start":
             mode = "link" if q("mode") == "link" else "signin"
             if mode == "link" and via != "session":
@@ -3081,6 +3248,24 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path.startswith("/api/agent/"):
             return self._agent_post(parsed)
+        if parsed.path.startswith("/api/advisor/"):
+            return self._advisor_http("POST", parsed)
+        if parsed.path == "/api/playbook/account":
+            ln = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(ln) or b"{}") if ln <= TRACKER_MAX_BODY else {}
+                act = str(body.get("action") or "update")
+                if act == "add":
+                    playbook_store().add(str(body.get("firm") or ""), body.get("size"), str(body.get("name") or ""))
+                elif act == "remove":
+                    playbook_store().remove(str(body.get("id") or ""))
+                else:
+                    fields = {k: v for k, v in (body.get("fields") or {}).items()}
+                    playbook_store().update(str(body.get("id") or ""), fields)
+                return self._send(json.dumps(playbook_data(fresh=True), default=str).encode(), "application/json")
+            except Exception as e:
+                return self._send_full(400, "application/json",
+                                       json.dumps({"ok": False, "error": str(e)}).encode())
         if parsed.path in ("/api/journal/update", "/api/journal/sync", "/api/journal/review", "/api/journal/draft"):
             ln = int(self.headers.get("Content-Length", 0) or 0)
             try:
@@ -3271,6 +3456,58 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", "/journal")
             self.send_header("Content-Length", "0")
             self.end_headers()
+        elif parsed.path in ("/advisor", "/advisor/"):
+            import northchart_advisor_page
+            import northchart_ui
+            self._send(northchart_ui.inject(northchart_advisor_page.PAGE.encode("utf-8"), "advisor"),
+                       "text/html; charset=utf-8")
+        elif parsed.path == "/advisor/install.cmd":
+            import northcharts_advisor
+            body = northcharts_advisor.install_cmd(str(PORT)).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Disposition", 'attachment; filename="Install Northcharts Advisor.cmd"')
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+        elif parsed.path.startswith("/api/advisor/"):
+            self._advisor_http("GET", parsed)
+        elif parsed.path in ("/advisor/app", "/advisor/app/"):
+            if os.environ.get("NORTHCHART_LOCAL") == "1":
+                import northcharts_advisor as nadv
+                port = nadv.load_config().get("app_port", 8897)
+                return self._send_full(302, "text/plain", b"", {"Location": f"http://localhost:{port}/"})
+            import northcharts_advisor_app as napp
+            u = self.user or {}
+            self._send(napp.page(napp.APP_PAGE, cloud=True, name=u.get("name") or ""), "text/html; charset=utf-8")
+        elif parsed.path == "/advisor/app/manifest.webmanifest":
+            import northcharts_advisor_app as napp
+            self._send(napp.manifest(cloud=True), "application/manifest+json")
+        elif parsed.path == "/advisor/app/sw.js":
+            import northcharts_advisor_app as napp
+            self._send_full(200, "text/javascript", napp.SW, {"Service-Worker-Allowed": "/advisor/app/"})
+        elif parsed.path in ("/today", "/today/"):
+            import northchart_today_page
+            import northchart_ui
+            self._send(northchart_ui.inject(northchart_today_page.PAGE.encode("utf-8"), "today"),
+                       "text/html; charset=utf-8")
+        elif parsed.path in ("/playbook", "/playbook/"):
+            import northchart_playbook_page
+            import northchart_ui
+            self._send(northchart_ui.inject(northchart_playbook_page.PAGE.encode("utf-8"), "playbook"),
+                       "text/html; charset=utf-8")
+        elif parsed.path == "/api/playbook":
+            fresh = (qs.get("fresh") or ["0"])[0] in ("1", "true")
+            self._send(json.dumps(playbook_data(fresh=fresh), default=str).encode(), "application/json")
+        elif parsed.path in ("/screener", "/screener/"):
+            import northchart_screener
+            import northchart_ui
+            self._send(northchart_ui.inject(northchart_screener.PAGE.encode("utf-8"), "screener"),
+                       "text/html; charset=utf-8")
+        elif parsed.path == "/api/screener":
+            import northchart_screener
+            self._send(json.dumps(northchart_screener.cached_screen()).encode(), "application/json")
         elif parsed.path in ("/journal", "/journal/"):
             try:
                 with open(JOURNAL_FILE, "rb") as f:
@@ -3293,23 +3530,45 @@ class Handler(BaseHTTPRequestHandler):
                     body = f.read()
             except Exception:
                 body = b"<h3>dashboard.html missing</h3>"
-            self._send(body, "text/html; charset=utf-8")
+            import northchart_ui
+            self._send(northchart_ui.inject(body, "home"), "text/html; charset=utf-8")
         else:
             wants_json = parsed.path.startswith("/api/")
             self._send_full(404, "application/json" if wants_json else "text/html; charset=utf-8",
                             b'{"ok": false, "error": "not found"}' if wants_json else NOT_FOUND_PAGE)
 
 
+def safe_next(n) -> str:
+    """Only same-site paths: never //host, /\\host or a scheme, so sign-in cannot bounce you elsewhere."""
+    n = str(n or "")
+    if not n.startswith("/") or n.startswith("//") or "\\" in n or any(ord(c) < 32 for c in n):
+        return "/"
+    return n
+
+
 def main():
     try:
         # 0.0.0.0 so the dashboard is reachable over Tailscale / LAN.
         # The Windows Firewall rule limits inbound to the Tailscale range.
-        srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+        srv = ThreadingHTTPServer(("127.0.0.1" if os.environ.get("NORTHCHART_LOCAL") == "1" else "0.0.0.0", PORT), Handler)
     except OSError as e:
         print(f"FATAL: cannot bind 0.0.0.0:{PORT} — {e}", file=sys.stderr)
         sys.exit(1)
     load_auth()
     threading.Thread(target=poller, daemon=True).start()
+    if os.environ.get("NORTHCHART_LOCAL") != "1" and os.environ.get("NORTHCHART_ADVISOR_CLOUD", "1") != "0":
+        try:
+            global ADVISOR_HUB
+            import northcharts_advisor as nadv
+            ADVISOR_HUB = nadv.Hub(PORT, INTERNAL_TOKEN, accounts_service(), DATA_DIR, accounts_service().user_dir)
+            ADVISOR_HUB.start()
+        except Exception as e:
+            print("advisor hub:", e)
+    try:
+        import northchart_pwa
+        northchart_pwa.warm()
+    except Exception:
+        pass
     print(f"Northcharts (engine v{ENGINE_V}) -> http://localhost:{PORT} (and Tailscale devices)")
     srv.serve_forever()
 

@@ -6,24 +6,42 @@
 <style>
 *{box-sizing:border-box;margin:0}
 body{min-height:100vh;line-height:1.45}
-.bar2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.seg{display:inline-flex;border:1px solid var(--bd2);border-radius:var(--radius-sm);overflow:hidden}
-.seg button{border:0;background:var(--p2);color:var(--dim);font:500 11.5px var(--nc-font);padding:6px 11px;cursor:pointer}
-.seg button+button{border-left:1px solid var(--bd2)}
-.seg button.on{background:var(--tx);color:var(--bg);font-weight:600}
-.sel{font:500 11.5px var(--nc-font);padding:6px 8px;background:var(--p2);color:var(--tx);border:1px solid var(--bd2);border-radius:var(--radius-sm)}
+.bar2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;border-top:0!important}
+.jh{padding:24px 20px 4px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.jact{display:flex;gap:8px;align-items:center}.jhero{padding:12px 20px 0}.jhero .nc-banner{align-items:center}
+details.note summary{cursor:pointer;font-weight:600;color:var(--dim);margin-bottom:6px}
+@media(max-width:700px){.jh{padding:16px 12px 0}.jhero{padding:10px 12px 0}.jhero .nc-banner{flex-direction:column;align-items:stretch}
+.bar2{flex-wrap:nowrap;overflow-x:auto;padding:8px 12px}.bar2>*{flex:none}.strip{margin:12px 12px 0}}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--p2);border:1px solid var(--bd)}
+.seg button{border:0;background:none;color:var(--dim);font:600 12.5px var(--nc-font);padding:6px 12px;border-radius:7px;cursor:pointer}
+
+.seg button.on{background:var(--p1);color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.sel{font:500 12.5px var(--nc-font);padding:7px 10px;border-radius:8px!important;background:var(--p2);color:var(--tx);border:1px solid var(--bd2);border-radius:var(--radius-sm)}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim);cursor:pointer}
 .sp{flex:1}
-.strip{display:flex;overflow-x:auto;border-bottom:1px solid var(--bd);background:var(--p1)}
-.strip>div{padding:9px 18px;border-right:1px solid var(--bd);white-space:nowrap;min-width:110px}
-.strip .lb{display:block;font-size:9px;color:var(--dim);letter-spacing:1.1px;text-transform:uppercase;font-weight:600}
-.strip .v{font:700 18px var(--nc-mono)}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 20px 0;background:var(--p1);border:1px solid var(--bd);border-radius:16px;overflow:hidden}
+.strip>div{padding:13px 18px;border-left:1px solid var(--bd);min-width:0}.strip>div:first-child{border-left:0}
+.strip .lb{display:block;font-size:11.5px;color:var(--dim);font-weight:600}
+.strip .v{display:block;font:700 22px var(--nc-mono);letter-spacing:-.02em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .s{display:block;font-size:11.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:820px){.strip{grid-template-columns:1fr 1fr}.strip>div:nth-child(3){border-left:0}.strip>div:nth-child(n+3){border-top:1px solid var(--bd)}}
+tr.jr{cursor:pointer}td .sub{display:block;font-size:11px;color:var(--dim);margin-top:1px;white-space:nowrap}
+td .sub .flag{font-size:9.5px;padding:1px 6px;margin:0 0 0 4px}
+td.go{color:var(--dim);text-align:right;font:600 11.5px var(--nc-font);padding-right:14px}td.go.rv2{color:var(--b)}
+tr.jr:hover td.go{color:var(--tx)}
+@media(max-width:700px){.sheet{max-height:none;overflow:visible;border:0;background:transparent}
+ .sheet table,.sheet tbody{display:block}.sheet thead{display:none}
+ .sheet tr.jr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tr nt" "op rr" "st ss";gap:6px 12px;align-items:center;
+  background:var(--p1);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+ .sheet tr.jr td{border:0;padding:0;background:none!important}.sheet tr.jr td.hs,.sheet tr.jr td.go,.sheet tr.jr td.nil{display:none}
+ .sheet td.tr{grid-area:tr}.sheet td.op{grid-area:op}.sheet td.st{grid-area:st;text-align:left}.sheet td.nt{grid-area:nt}.sheet td.rr{grid-area:rr}.sheet td.ss{grid-area:ss;text-align:right}
+ .jh .jact{width:100%}.jh .jact>*{flex:1}.jh .jact .nc-pill{width:100%}}
 .pos{color:var(--g)}.neg{color:var(--r)}.mut{color:var(--dim)}
-main{padding:12px 14px 40px}
-.sheet{border:1px solid var(--bd);border-radius:var(--radius);background:var(--p1);box-shadow:var(--shadow);overflow:auto;max-height:calc(100vh - 190px)}
+main{padding:16px 20px 40px}
+.sheet{border:1px solid var(--bd);border-radius:14px;background:var(--p1);overflow:auto;max-height:calc(100vh - 190px)}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
-th{position:sticky;top:0;z-index:2;background:var(--p2);text-align:left;font:600 9.5px var(--nc-font);letter-spacing:.9px;
-text-transform:uppercase;color:var(--dim);padding:9px 10px;border-bottom:1px solid var(--bd);white-space:nowrap;cursor:pointer;user-select:none}
+th{position:sticky;top:0;z-index:2;background:var(--p1);text-align:left;font:600 11.5px var(--nc-font);
+color:var(--dim);padding:9px 10px;border-bottom:1px solid var(--bd);white-space:nowrap;cursor:pointer;user-select:none}
 th.n,td.n{text-align:right}
 th .ar{opacity:.5;margin-left:3px}
 td{padding:7px 8px;border-bottom:1px solid var(--bd);white-space:nowrap;vertical-align:middle}
@@ -82,7 +100,7 @@ td .rv:hover{text-decoration:underline}
 color:var(--tx);padding:10px 14px;font-size:12.5px;box-shadow:var(--shadow-lg);border-radius:var(--radius-sm);opacity:0;transform:translateY(6px);
 transition:all .2s;z-index:60;pointer-events:none}
 .toast.show{opacity:1;transform:none}.toast.err{border-left-color:var(--r)}
-@media(max-width:700px){main{padding:8px}.strip>div{padding:7px 12px;min-width:92px}.strip .v{font-size:15px}}
+@media(max-width:700px){main{padding:8px 12px}.strip{margin:12px 12px 0}.strip>div{padding:10px 14px}.strip .v{font-size:18px}}
 
 .tag{display:inline-block;font:700 8.5px var(--nc-font);letter-spacing:.6px;text-transform:uppercase;padding:1px 5px;border-radius:4px;margin-left:4px;vertical-align:middle;white-space:nowrap}
 .tag.Broker{color:var(--b);background:var(--bt)}.tag.Desk{color:var(--a);background:var(--at)}.tag.You{color:var(--g);background:var(--gt)}
@@ -95,7 +113,7 @@ textarea.cell::placeholder{color:var(--dim2);font-style:italic}
 .mini{font:600 10.5px var(--nc-font);border:1px solid var(--bd2);background:var(--p2);color:var(--dim);border-radius:5px;padding:2px 7px;cursor:pointer;margin-top:3px}
 .mini:hover{color:var(--tx);background:var(--p3)}.mini.go{color:var(--g);border-color:var(--g)}
 
-.primary{font:600 12px var(--nc-font);background:var(--tx);color:var(--bg);border:0;border-radius:var(--radius-sm);padding:7px 13px;cursor:pointer}
+.primary{font:600 12.5px var(--nc-font);background:var(--b);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
 .primary[disabled]{opacity:.4;cursor:default}
 .scrim{position:fixed;inset:0;background:rgba(10,12,16,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:5vh 12px;overflow:auto}
 .scrim.on{display:flex}
@@ -126,35 +144,32 @@ background:var(--p1);color:var(--tx);cursor:pointer;text-decoration:none}
 .err{color:var(--r);font-size:12px;min-height:16px;margin-top:8px}
 @media(max-width:560px){.addg{grid-template-columns:1fr}}
 @media(max-width:640px){.grid{grid-template-columns:repeat(2,1fr)}}
+.jexp{position:relative}.jexp>summary{list-style:none;cursor:pointer}.jexp>summary::-webkit-details-marker{display:none}.jexp>div{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;min-width:160px;background:var(--p1);border:1px solid var(--bd2);border-radius:10px;padding:4px;box-shadow:0 12px 32px rgba(0,0,0,.35)}.jexp>div a{padding:8px 10px;border-radius:7px;color:var(--tx);font-size:13px;text-decoration:none}.jexp>div a:hover{background:var(--p3)}
 </style>
 <!--NC:HEAD-->
 </head>
 <body>
 <!--NC:NAV-->
+<header class="jh"><div><h1 class="nc-h1">Journal</h1><p class="nc-lede">Trades arrive by themselves. Review each one so it counts.</p></div>
+<div class="jact"><button class="nc-pill" id="addBtn" title="Add a closed trade by hand">+ Add trade</button><button class="nc-pill" id="sync" title="Journal any synced trades now">Sync</button>
+<details class="jexp"><summary class="nc-pill">Export</summary><div><a href="/api/tracker/workbook.xlsx">Excel workbook</a><a href="/api/tracker/export?kind=trades">CSV</a></div></details><script>(function(){var d=document.querySelector(".jexp");if(!d)return;d.addEventListener("toggle",function(){if(!d.open)return;var s=d.querySelector("summary").getBoundingClientRect(),m=d.querySelector("div");m.style.position="fixed";m.style.top=(s.bottom+6)+"px";m.style.left=Math.max(8,Math.min(innerWidth-176,s.left))+"px";m.style.right="auto"});document.addEventListener("click",function(e){if(d.open&&!d.contains(e.target))d.open=false});addEventListener("scroll",function(){d.open=false},true)})()</script></div></header>
+<div class="jhero" id="jhero" hidden><div class="nc-banner a"><div style="flex:1"><b id="jheroT"></b><span id="jheroS">About a minute each.</span></div>
+<button class="nc-btn pri" id="jheroBtn" type="button">Start review</button></div></div>
+<div class="strip" id="stats" aria-label="Journal statistics"></div>
 <div class="nc-sec bar2">
   <div class="seg" role="group" aria-label="Status">
     <button data-f="all" class="on">All</button><button data-f="To review">To review</button><button data-f="Complete">Complete</button><button data-f="Needs stop">Needs stop</button><button data-f="No stop used">No stop</button>
   </div>
   <select class="sel" id="acct" aria-label="Account"><option value="">All accounts</option></select>
   <select class="sel" id="inst" aria-label="Instrument"><option value="">All instruments</option></select>
-  <label class="chk"><input type="checkbox" id="paper"> Include desk paper trades</label>
-  <span class="sp"></span>
-  <button class="nc-pill" id="addBtn" title="Add a closed trade by hand">+ Add a trade</button>
-  <button class="primary" id="reviewBtn" disabled>Review</button>
-  <button class="nc-pill" id="sync" title="Journal any synced trades now">Sync now</button>
-  <a class="nc-pill" href="/api/tracker/export?kind=trades" title="Journal as CSV">CSV</a>
-  <a class="nc-pill" href="/api/tracker/workbook.xlsx" title="Excel workbook with live formulas">Excel</a>
+  <label class="chk" title="Include the desk's paper trades"><input type="checkbox" id="paper"> Paper</label>
 </div>
-<div class="strip" id="stats" aria-label="Journal statistics"></div>
 <main>
   <div class="sheet" id="sheet"><div class="empty">Loading your journal…</div></div>
-  <p class="note">Trades arrive by themselves from TradingView trade sync and broker connections, matched to the desk's view
-  when you entered. The coloured edge on a stop, emotion or note shows where it came from:
-  <span class="edge" style="background:var(--b)"></span>your broker <span class="edge" style="background:var(--gold)"></span>the desk
-  <span class="edge" style="background:var(--g)"></span>you. Grey italic text is a draft; ✓ accepts it. The ▾ next to a stop
-  holds "No stop used". Your entry always
-  wins and nothing automatic overwrites it. Emotion is only ever set by you; flags such as Revenge or FOMO suggest one for a
-  one-click confirm. Edits to journalled trades are saved as corrections, never overwrites.</p>
+  <details class="note"><summary>How the journal fills itself</summary>Trades arrive from TradingView trade sync and your broker, matched to the desk's view when you entered.
+  The edge on a stop shows where it came from: <span class="edge" style="background:var(--b)"></span>broker
+  <span class="edge" style="background:var(--gold)"></span>desk <span class="edge" style="background:var(--g)"></span>you. Click any trade to add its
+  emotion and notes. Your entry always wins, and edits to journalled trades are kept as corrections.</details>
 </main>
 
 <div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="rvTitle">
@@ -248,19 +263,20 @@ function fillFilters(){
   }
 }
 function stats(){
-  const s=data.stats||{}, net=Object.entries(s.net_by_currency||{});
-  const cells=[["To review",s.to_review??0,s.to_review?"neg":""],["Trades",s.trades??0,""],["Win rate",s.win_rate==null?"—":s.win_rate+"%",""],
-    ["Total R",s.total_r==null?"—":(s.total_r>0?"+":"")+s.total_r+"R",s.total_r>0?"pos":s.total_r<0?"neg":""],
-    ["Average R",s.avg_r==null?"—":(s.avg_r>0?"+":"")+s.avg_r+"R",s.avg_r>0?"pos":s.avg_r<0?"neg":""],
-    ["Net P/L",net.length?net.map(([c,v])=>money(v)+" "+c).join(" · "):"—",net.length&&net[0][1]>0?"pos":net.length&&net[0][1]<0?"neg":""],
-    ["Losing streak",s.max_losing_streak??0,""],["With / against desk",(s.with_desk??0)+" / "+(s.against_desk??0),""],
-    ["Discipline breaches",s.discipline_breaches??0,s.discipline_breaches?"neg":""],["Needs stop",s.needs_stop??0,s.needs_stop?"neg":""]];
-  $("stats").innerHTML=cells.map(([l,v,c])=>`<div><span class="lb">${l}</span><span class="v ${c}">${esc(v)}</span></div>`).join("");
-  const n=s.to_review||0; $("reviewBtn").disabled=!n; $("reviewBtn").hidden=!(s.trades||n); $("reviewBtn").textContent=n?`Review ${n} trade${n>1?"s":""}`:"All reviewed";
+  const s=data.stats||{}, net=Object.entries(s.net_by_currency||{}), t=s.trades??0;
+  const sg=v=>v==null?"—":(v>0?"+":"")+v+"R", cls=v=>v>0?"pos":v<0?"neg":"";
+  const cells=[
+    ["Net P/L",net.length?money(net[0][1])+" "+net[0][0]:"—",net.length?cls(net[0][1]):"",net.length>1?net.slice(1).map(([c,v])=>money(v)+" "+c).join(" · "):t?`From ${t} reviewed trade${t>1?"s":""}`:"Reviewed trades only"],
+    ["Win rate",s.win_rate==null?"—":s.win_rate+"%","",t?`${t} trade${t>1?"s":""}`:"None reviewed yet"],
+    ["Total R",sg(s.total_r),cls(s.total_r),s.avg_r==null?"No average yet":`Average ${sg(s.avg_r)} a trade`],
+    ["Discipline breaches",String(s.discipline_breaches??0),s.discipline_breaches?"neg":"",`Losing run ${s.max_losing_streak??0} · vs desk ${s.against_desk??0}`]];
+  $("stats").innerHTML=cells.map(([l,v,c,sub])=>`<div><span class="lb">${l}</span><span class="v ${c}">${esc(v)}</span><span class="s" title="${esc(sub)}">${esc(sub)}</span></div>`).join("");
+  const n=s.to_review||0, ns=s.needs_stop||0; $("jhero").hidden=!n;
+  if(n){ $("jheroT").textContent=`${n} trade${n>1?"s":""} waiting for review`;
+    $("jheroS").textContent=(ns?`${ns} still need${ns>1?"":"s"} a stop. `:"")+"About a minute each." }
 }
-const COLS=[["status","Status"],["opened","Opened"],["instrument","Trade"],
-  ["volume","Size","n"],["entry","Entry","n"],["stop","Stop","n"],["exit","Exit","n"],["risk","Risk","n"],["net","Net P/L","n"],
-  ["r","R","n"],["setup","Desk at entry"],["flags","Flags"],["emotion","Emotion"],["notes","Notes"]];
+const COLS=[["opened","Opened"],["instrument","Trade"],["volume","Size","n"],["entry","Entry","n"],["exit","Exit","n"],
+  ["stop","Stop","n"],["net","Net P/L","n"],["r","R","n"],["status","Status"],["",""]];
 function rowsView(){
   let rows=data.rows.filter(r=>(filter==="all"||r.status===filter||(filter==="To review"&&r.review==="To review"))
     &&(!$("acct").value||r.account===$("acct").value)&&(!$("inst").value||r.instrument===$("inst").value));
@@ -272,7 +288,7 @@ function rowsView(){
 function statusPill(r){
   if(r.origin==="Desk paper") return '<span class="pill paper">Desk paper</span>';
   const p=r.status==="Complete"?'<span class="pill ok">Complete</span>':r.status==="No stop used"?'<span class="pill no">No stop</span>':'<span class="pill need">Needs stop</span>';
-  return p+(r.review==="To review"?`<button class="rv" data-review="${esc(r.id)}" title="Review this trade">Review</button>`:"");
+  return p;
 }
 function render(){
   stats();
@@ -284,7 +300,7 @@ function render(){
       <a href="/account#brokers" data-import="1">Import a statement</a><button type="button" data-add="1">Add a trade by hand</button></div></div>`;
     $("sheet").querySelector("[data-add]").onclick=openAdd; return }
   const emo=data.emotions||[];
-  const head="<tr>"+COLS.map(([k,l,n])=>`<th class="${n||""}" data-k="${k}">${l}${sortKey===k?`<span class="ar">${sortDir>0?"▲":"▼"}</span>`:""}</th>`).join("")+"</tr>";
+  const head="<tr>"+COLS.map(([k,l,n])=>`<th class="${n||""}"${k?` data-k="${k}"`:""}>${l}${sortKey===k?`<span class="ar">${sortDir>0?"▲":"▼"}</span>`:""}</th>`).join("")+"</tr>";
   const body=rows.map(r=>{
     const paper=r.origin==="Desk paper", id=esc(r.id);
     const al=r.setup.startsWith("With")?"with":r.setup.startsWith("Against")?"against":"";
@@ -293,19 +309,16 @@ function render(){
     const stopCell=paper?num(r.stop,dp):r.status==="No stop used"
       ?`<span class="fld none" title="Marked as no stop used"><span class="val">No stop</span><button class="ic" data-menu="stop" data-id="${id}" aria-label="Stop options">▾</button></span>`
       :`<span class="fld src-${esc(r.stop_by||"none")}${r.status==="Needs stop"?" need":""}" title="${src?"Stop "+src:"Add the stop you used"}"><input class="cell num" data-id="${id}" data-f="stop" value="${r.stop==null?"":Number(r.stop).toFixed(dp)}" placeholder="add stop" inputmode="decimal" aria-label="Stop for ${esc(r.instrument)}"><button class="ic" data-menu="stop" data-id="${id}" aria-label="Stop options">▾</button></span>`;
-    const sug=!r.emotion&&r.emotion_suggest;
-    const emoCell=paper?esc(r.emotion):`<span class="fld${sug?" sug":r.emotion?" src-You":""}" title="${sug?"Flags suggest "+esc(r.emotion_suggest):""}"><select class="cell" data-id="${id}" data-f="emotion" aria-label="Emotion">
-      <option value="">${sug?esc(r.emotion_suggest)+"?":"Pick…"}</option>${emo.map(e=>`<option${e===r.emotion?" selected":""}>${e}</option>`).join("")}</select>`
-      +(sug?`<button class="ic go" data-emo="${id}" data-v="${esc(r.emotion_suggest)}" title="Confirm ${esc(r.emotion_suggest)}" aria-label="Confirm ${esc(r.emotion_suggest)}">✓</button>`:"")+`</span>`;
-    const noteCell=paper?esc(r.notes):`<span class="fld${r.notes?" src-You":""}" title="${esc(r.notes||r.notes_draft)}"><input class="cell nte" data-id="${id}" data-f="notes" value="${esc(r.notes)}" placeholder="${esc(r.notes_draft)}" aria-label="Notes">`
-      +(r.notes?"":`<button class="ic go" data-accept="${id}" title="Use the draft as your note" aria-label="Accept draft">✓</button>`)+`</span>`;
-    return `<tr><td>${statusPill(r)}</td><td>${when(r.opened)}</td><td title="${esc(r.instrument_raw)}"><span class="side ${esc(r.side)}">${esc(r.side)}</span> <b>${esc(r.instrument)}</b><div class="hint">${esc(r.account)}</div></td><td class="n">${num(r.volume)}</td><td class="n">${num(r.entry,dp)}</td>
-      <td class="n">${stopCell}</td><td class="n">${num(r.exit,dp)}</td><td class="n">${r.risk==null?"":money(r.risk)}</td>
-      <td class="n ${r.net>0?"pos":r.net<0?"neg":""}">${r.net==null?"":money(r.net)}</td>
-      <td class="n ${r.r>0?"pos":r.r<0?"neg":""}"><b>${r.r==null?"":(r.r>0?"+":"")+r.r.toFixed(2)}</b></td>
-      <td><span class="al ${al}" title="${esc(r.conditions)}">${esc(r.setup)}</span><div class="hint">${esc(r.session)}</div></td>
-      <td style="white-space:normal;min-width:120px">${(r.flags||[]).map(flagChip).join("")||'<span class="mut">—</span>'}</td>
-      <td>${emoCell}</td><td>${noteCell}</td></tr>`}).join("");
+    const desk=r.setup&&r.setup!=="No desk record"?` · <span class="al ${al}" title="${esc(r.conditions)}">${esc(r.setup)}</span>`:"";
+    const fl=(r.flags||[]).map(flagChip).join("");
+    const todo=r.review==="To review";
+    return `<tr class="jr"${paper?"":` data-open="${id}"`}><td class="op">${when(r.opened)}<span class="sub">${esc(r.session||"")}</span></td>
+      <td class="tr" title="${esc(r.instrument_raw)}"><span class="side ${esc(r.side)}">${esc(r.side)}</span> <b>${esc(r.instrument)}</b><span class="sub">${esc(r.account)}${desk}${fl}</span></td>
+      <td class="n hs">${num(r.volume)}</td><td class="n hs">${num(r.entry,dp)}</td><td class="n hs">${num(r.exit,dp)}</td>
+      <td class="n st">${stopCell}</td>
+      <td class="n nt ${r.net>0?"pos":r.net<0?"neg":""}">${r.net==null?"":money(r.net)}</td>
+      <td class="n rr ${r.r>0?"pos":r.r<0?"neg":r.r==null?"nil":""}"><b>${r.r==null?"—":(r.r>0?"+":"")+r.r.toFixed(2)+"R"}</b></td>
+      <td class="ss">${statusPill(r)}</td><td class="go${todo?" rv2":""}">${paper?"":todo?"Review ›":"›"}</td></tr>`}).join("");
   $("sheet").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
 }
 async function save(el){
@@ -327,8 +340,9 @@ document.querySelector(".seg").addEventListener("click",e=>{ const b=e.target.cl
 $("acct").onchange=render; $("inst").onchange=render; $("paper").onchange=load;
 $("sheet").addEventListener("click",async e=>{
   const th=e.target.closest("th");
-  if(th){ const k=th.dataset.k; if(sortKey===k) sortDir*=-1; else { sortKey=k; sortDir=-1 } return render() }
-  const b=e.target.closest("button"); if(!b) return;
+  if(th){ const k=th.dataset.k; if(!k) return; if(sortKey===k) sortDir*=-1; else { sortKey=k; sortDir=-1 } return render() }
+  const b=e.target.closest("button");
+  if(!b){ if(e.target.closest(".fld")) return; const tr=e.target.closest("tr[data-open]"); if(tr) openReview(tr.dataset.open); return }
   if(b.dataset.menu){ $("menu").classList.contains("on")&&$("menu").dataset.id===b.dataset.id?closeMenu():openMenu(b); return }
   try{
     if(b.dataset.review) return openReview(b.dataset.review);
@@ -368,7 +382,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("menu").classLis
 $("sheet").addEventListener("scroll",closeMenu,{passive:true}); addEventListener("resize",closeMenu);
 
 /* ---------------- review card: one trade at a time ---------------- */
-$("reviewBtn").onclick=()=>{ queue=data.rows.filter(r=>r.review==="To review").sort((a,b)=>(a.closed||a.opened).localeCompare(b.closed||b.opened)).map(r=>r.id); qi=0; if(queue.length) showCard() };
+$("jheroBtn").onclick=()=>{ queue=data.rows.filter(r=>r.review==="To review").sort((a,b)=>(a.closed||a.opened).localeCompare(b.closed||b.opened)).map(r=>r.id); qi=0; if(queue.length) showCard() };
 function openReview(id){ queue=[id]; qi=0; showCard() }
 function showCard(){
   const r=data.rows.find(x=>x.id===queue[qi]); if(!r) return closeCard();
@@ -380,6 +394,8 @@ function showCard(){
     <div class="grid">
       <div><span class="lb">Entry</span><span class="v">${num(r.entry,dp)}</span></div>
       <div><span class="lb">Exit</span><span class="v">${num(r.exit,dp)}</span></div>
+      <div><span class="lb">Size</span><span class="v">${num(r.volume)}</span></div>
+      <div><span class="lb">Risk</span><span class="v">${r.risk==null?"—":money(r.risk)}</span></div>
       <div><span class="lb">Net P/L</span><span class="v ${r.net>0?"pos":r.net<0?"neg":""}">${r.net==null?"—":money(r.net)+" "+esc(r.currency)}</span></div>
       <div><span class="lb">Result</span><span class="v ${r.r>0?"pos":r.r<0?"neg":""}">${r.r==null?"—":(r.r>0?"+":"")+r.r.toFixed(2)+"R"}</span></div>
       ${p.best_r!=null?`<div><span class="lb">Best / worst</span><span class="v">${p.best_r>0?"+":""}${p.best_r} / ${p.worst_r>0?"+":""}${p.worst_r}R</span></div>`:""}
