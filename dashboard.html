@@ -1941,7 +1941,7 @@ const app=createApp({
     stepHead(t){ const L=this.stepList(t);
       if(t.streaming){ const r=L.find(x=>x.state==='run'); if(r) return r.t.replace(/^(Checked|Read|Loaded|Asked|Scanned|Sized|Listed)/,m=>({Checked:'Checking',Read:'Reading',Loaded:'Loading',Asked:'Asking',Scanned:'Scanning',Sized:'Sizing',Listed:'Listing'})[m])+'…';
         return t.blocks.some(b=>b.type==='text')?'Writing the answer…':'Thinking…' }
-      const n=L.length; return 'Used '+n+' desk source'+(n===1?'':'s')+(t.t1&&t.t0?' · '+((t.t1-t.t0)/1000).toFixed(1)+' s':'') },
+      const n=L.length; return 'Used '+n+' desk source'+(n===1?'':'s')+(t.t1&&t.t0&&t.t1-t.t0>=100?' · '+((t.t1-t.t0)/1000).toFixed(1)+' s':'') },
     verdictOf(t){ const b=t.blocks.find(x=>x.type==='verdict'); return b?b.v:null },
     sparkOf(t){ const c=t.blocks.find(x=>x.type==='chart'&&x.chart&&x.chart.bars); const bars=c&&c.chart.bars; if(!bars||bars.length<3) return '';
       const pts=bars.slice(-60).map(b=>+(b.c??b.close??0)), lo=Math.min(...pts), hi=Math.max(...pts), sp=hi-lo||1;
