@@ -373,7 +373,7 @@ class DeskAgent:
         yield from self._run("get_market_snapshot", {"symbol": sym})
         ok, snap = self._last
         if not ok:
-            yield from self._stream_text(f"No live data for **{sym}** yet: {snap.get('error')}")
+            yield from self._stream_text(f"No live price for **{sym}** right now. The feed is reconnecting; ask again in a minute.")
             return
         yield from self._run("get_signal_detail", {"symbol": sym})   # levels for the chart
         ok_d, detail = self._last

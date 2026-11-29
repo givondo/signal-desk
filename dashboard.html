@@ -517,6 +517,34 @@ font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);fon
 .asteps{font-size:12.5px;line-height:1.6;padding-left:18px;color:var(--tx)}
 .asteps li{margin-bottom:3px}
 .anote{font-size:11.5px;color:var(--dim);line-height:1.55}
+/* agent: one clean answer view; question as a heading, the answer streams in as prose */
+.amark{width:26px;height:26px;border-radius:8px;background:#0b0d10;color:var(--gold);display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 1px rgba(201,162,39,.35)}
+.amark svg{width:14px;height:14px}
+.ahead h2{font-size:14.5px;font-weight:700;letter-spacing:-.01em;flex:1;margin:0 0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hpop{min-width:230px}
+.ahero .aq{display:flex;flex-direction:column;border:1px solid var(--bd);border-radius:14px;overflow:hidden;max-width:520px}
+.ahero .aq button{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--p1);border:0;border-top:1px solid var(--bd);color:var(--tx);
+ font:500 14px var(--font);padding:13px 14px;text-align:left;cursor:pointer}
+.ahero .aq button:first-child{border-top:0}.ahero .aq button:hover{background:var(--p2)}.ahero .aq .hic{width:16px;height:16px;color:var(--dim)}
+.ans{max-width:720px;width:100%;margin:0 auto;display:flex;flex-direction:column}
+.aqa{padding:18px 2px 22px;border-top:1px solid var(--bd);display:flex;flex-direction:column;gap:12px}.aqa:first-child{border-top:0;padding-top:6px}
+.aqq{font:700 18px/1.3 var(--font);letter-spacing:-.015em;margin:0;color:var(--tx);white-space:pre-wrap}
+.ans .md{font-size:14.5px;line-height:1.68}
+.ans .md h4{font-size:11.5px;margin:16px 0 6px}
+.aplan{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;background:var(--p2);font-size:12.5px}
+.aplan .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.aplan .r1 .sp{flex:1}
+.aplan .mono{font-family:var(--mono);font-weight:600}
+.aplan .tag{font:700 10.5px var(--font);letter-spacing:.4px;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:var(--at);color:var(--a)}
+.aplan .tag.go{background:var(--gt);color:var(--g)}
+.aplan.LONG .tag.go{background:var(--gt);color:var(--g)}.aplan.SHORT .tag.go{background:var(--rt);color:var(--r)}
+.aplan .r2{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;color:var(--dim)}.aplan .r2 b{font-family:var(--mono);color:var(--tx)}
+.aplan .r2 .st b{color:var(--r)}.aplan .r2 .tp b{color:var(--g)}
+.ans .aacts{gap:14px}
+.ans .aacts>button{border:0;background:none;padding:0;color:var(--dim);font:600 12px var(--font)}
+.ans .aacts>button:hover{color:var(--tx);background:none}
+.afollow{display:flex;flex-direction:column;border-top:1px solid var(--bd)}
+.afollow button{display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:0;border-bottom:1px solid var(--bd);color:var(--tx);font:500 13.5px var(--font);padding:10px 2px;text-align:left;cursor:pointer}
+.afollow button:hover{color:var(--b)}.afollow .hic{width:15px;height:15px;color:var(--dim)}
 /* agent chat: streaming answers, tool trail, inline charts */
 .chat{display:flex;flex-direction:column;gap:18px;max-width:860px;width:100%;margin:0 auto}
 .turn-u{align-self:flex-end;max-width:85%;background:var(--p3);color:var(--tx);padding:9px 13px;border-radius:16px 16px 4px 16px;
@@ -1109,122 +1137,91 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
   <div class="ascrim" v-if="agentOpen" @click="toggleAgent(false)"></div>
   <aside class="adrawer" :class="{open:agentOpen,wide:agentWide}" aria-label="Agent desk" :aria-hidden="!agentOpen">
     <div class="ahead">
-      <div class="aseg" role="tablist" aria-label="Agent views">
-        <button type="button" role="tab" :aria-selected="agentTab==='run'" :class="{on:agentTab==='run'}" @click="setAgentTab('run')">Chat</button>
-        <button type="button" role="tab" :aria-selected="agentTab==='activity'" :class="{on:agentTab==='activity'}" @click="setAgentTab('activity')">Activity<span v-if="agentUnread" class="adot">{{ agentUnread }}</span></button>
-        <button type="button" role="tab" :aria-selected="agentTab==='connect'" :class="{on:agentTab==='connect'}" @click="setAgentTab('connect')">Connect</button>
-      </div>
-      <span class="asp"></span>
+      <template v-if="agentTab==='run'">
+        <span class="amark" aria-hidden="true"><svg viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 52.5 L12.5 26.5 L42.5 48.5 L42.5 13.5"/><path d="M33.5 20.5 L42.5 11.5 L51.5 20.5"/></g></svg></span>
+        <h2>Ask the desk</h2>
+      </template>
+      <template v-else>
+        <button type="button" class="hbtn" @click="setAgentTab('run')" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" class="hic"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2>{{ agentTab==='activity'?'Activity':'Connect ChatGPT or Claude' }}</h2>
+      </template>
       <span v-if="agentLeft!==null" class="aleft" :class="{low:agentLeft<=1}" title="Questions left today on your plan">{{ agentLeft }} left today</span>
-      <button v-if="agentTab==='run'&&chat.length" type="button" class="hbtn" @click="newChat" title="New chat (Ctrl+Shift+O)" aria-label="New chat">
+      <button v-if="agentTab==='run'&&chat.length" type="button" class="hbtn" @click="newChat" title="New question (Ctrl+Shift+O)" aria-label="New question">
         <svg viewBox="0 0 24 24" class="hic"><path d="M12 5v14M5 12h14"/></svg></button>
-      <button type="button" class="hbtn awide" @click="agentWide=!agentWide" :title="agentWide?'Narrower panel':'Wider panel'" :aria-label="agentWide?'Narrower panel':'Wider panel'">
-        <svg viewBox="0 0 24 24" class="hic"><path v-if="!agentWide" d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/><path v-else d="M4 9h5V4M20 15h-5v5M9 9L3 3M15 15l6 6"/></svg></button>
+      <div class="hmenu">
+        <button type="button" class="hbtn" @click.stop="agentMenu=!agentMenu" title="More" aria-label="More" :aria-expanded="agentMenu">
+          <svg viewBox="0 0 24 24" class="hic"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span v-if="agentUnread" class="hdot"></span></button>
+        <div v-if="agentMenu" class="hpop" @click="agentMenu=false">
+          <button type="button" @click="setAgentTab('activity')">Activity <span class="anote" v-if="agentUnread">{{ agentUnread }} new</span></button>
+          <button type="button" @click="setAgentTab('connect')">Connect ChatGPT or Claude</button>
+          <button type="button" @click="agentWide=!agentWide">{{ agentWide?'Narrower panel':'Wider panel' }}</button>
+        </div>
+      </div>
       <button type="button" class="hbtn aclose" @click="toggleAgent()" title="Close (Esc)" aria-label="Close the agent panel">
         <svg viewBox="0 0 24 24" class="hic"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    </div>
-    <div class="actx" v-if="agentTab==='run'&&chat.length&&agentCtx.length" aria-label="What the agents can see">
-      <button type="button" v-for="c in agentCtx" :key="c.k" class="actxc" :class="c.tone" @click="ask(c.q)" :title="'Ask: '+c.q"><i></i>{{ c.t }}</button>
     </div>
 
     <div class="abody" v-if="agentTab==='run'" ref="arun" @scroll.passive="onChatScroll">
       <div v-if="!chat.length" class="ahero">
         <h3>What do you want to know?</h3>
-        <p>The plan first, then the reasons. Research only.</p>
-        <div class="atiles">
-          <button type="button" v-for="t in agentTiles" :key="t[0]" @click="ask(t[0])"><span class="ati" aria-hidden="true">{{ t[2] }}</span><b>{{ t[0] }}</b><small>{{ t[1] }}</small></button>
+        <p>Straight answers from live desk data. Research, not advice.</p>
+        <div class="aq">
+          <button type="button" v-for="t in agentTiles" :key="t[0]" @click="ask(t[0])"><span>{{ t[0] }}</span><svg viewBox="0 0 24 24" class="hic"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
       </div>
-      <div class="chat" v-else>
-        <template v-for="t in chat" :key="t.id">
-          <div v-if="t.role==='user'" class="turn-u">{{ t.text }}</div>
-          <div v-else class="turn-a">
-            <div class="av" aria-hidden="true"><svg viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 52.5 L12.5 26.5 L42.5 48.5 L42.5 13.5"/><path d="M33.5 20.5 L42.5 11.5 L51.5 20.5"/></g></svg></div>
-            <div class="col">
-              <div v-if="t.streaming" class="astage"><span class="spin-s"></span>{{ agentStage(t) }}<span class="anote" v-if="t.symbol"> · {{ t.symbol }}</span></div>
-              <div v-if="t.notice" class="noticebar">{{ t.notice }}</div>
-              <template v-for="(bk,bi) in visibleBlocks(t)" :key="bi">
-                <div v-if="bk.type==='verdict'" class="vcard" :class="bk.v.direction">
-                  <div class="vtop">
-                    <span class="vname">{{ bk.v.name }} <small>{{ bk.v.symbol }}</small></span>
-                    <span class="vpx">{{ vfmt(bk.v,bk.v.price) }}<small v-if="bk.v.change_pct!=null" :class="bk.v.change_pct>=0?'dirL':'dirS'">{{ bk.v.change_pct>=0?'+':'' }}{{ Number(bk.v.change_pct).toFixed(2) }}%</small></span>
-                  </div>
-                  <div class="vmain">
-                    <span class="vdir">{{ bk.v.direction==='NEUTRAL'?'No clear bias':bk.v.direction }}</span>
-                    <span class="vchip" v-if="bk.v.grade">Grade <b>{{ bk.v.grade }}</b></span>
-                    <span class="vchip" v-if="bk.v.confidence!=null"><b>{{ bk.v.confidence }}%</b> confidence</span>
-                    <span class="vact" :class="bk.v.tradeable?'go':'wait'" :title="bk.v.action_title||''">{{ bk.v.tradeable?'Tradeable now':(bk.v.action==='CLOSED'?'Market closed':'Wait') }}</span>
-                  </div>
-                  <div class="vgrid" v-if="bk.v.entry!=null">
-                    <div><label>Entry</label><b>{{ vfmt(bk.v,bk.v.entry) }}</b><small v-if="bk.v.model">{{ String(bk.v.model).toLowerCase() }}</small></div>
-                    <div class="st"><label>Stop</label><b>{{ vfmt(bk.v,bk.v.stop) }}</b></div>
-                    <div v-for="(tp,ti) in bk.v.targets" :key="ti" class="tp"><label>Target {{ ti+1 }}</label><b>{{ vfmt(bk.v,tp) }}</b></div>
-                    <div v-if="bk.v.rr"><label>Reward : risk</label><b>{{ bk.v.rr }} : 1</b></div>
-                  </div>
-                  <div class="vfoot">{{ [bk.v.session,bk.v.regime&&(String(bk.v.regime).toLowerCase()+' regime'),bk.v.time&&('data '+bk.v.time)].filter(Boolean).join(' · ') }} · Research, not advice</div>
-                </div>
-                <div v-else-if="bk.type==='text'" class="md" v-html="mdCaret(bk.text,(t.streaming||t.revealing)&&bk.text.length<bk.full.length||t.streaming&&bi===visibleBlocks(t).length-1)"></div>
-                <nc-chart v-else-if="bk.type==='chart'" :chart="bk.chart" :dark="darkMode"></nc-chart>
-                <div v-else-if="bk.type==='team'" class="team2" role="group" aria-label="Specialists">
-                  <div class="t2h"><span>Specialists</span><span class="anote">{{ teamLine(bk) }}</span></div>
-                  <div class="t2row">
-                    <button v-for="ag in bk.agents" :key="ag.id" type="button" class="t2chip" :class="[ag.status==='running'?'run':ag.verdict.replace(' ',''),{open:ag.open}]"
-                      @click="ag.open=!ag.open" :aria-expanded="!!ag.open" :title="ag.summary||ag.role">
-                      <span v-if="ag.status==='running'" class="spin-s"></span><i v-else></i>{{ ag.name.replace(' analyst','').replace(' manager','') }}
-                      <em>{{ ag.status==='running'?'working':ag.verdict }}</em></button>
-                  </div>
-                  <template v-for="ag in bk.agents" :key="'d'+ag.id">
-                    <div v-if="ag.open" class="t2det"><b>{{ ag.name }}</b> <span class="anote">{{ ag.summary }}</span>
-                      <ul v-if="ag.points&&ag.points.length"><li v-for="(pt,pi) in ag.points" :key="pi">{{ pt }}</li></ul></div>
-                  </template>
-                </div>
-                <div v-else-if="bk.type==='card'&&bk.card.kind==='route'" class="acard">
-                  <div class="top"><span>Route preview · {{ bk.card.symbol }}</span><span>preview only</span></div>
-                  <div class="in"><table class="atbl"><tr><th>Account</th><th>Answer</th><th>Size</th><th>Risk</th></tr>
-                    <tr v-for="ac in bk.card.accounts" :key="ac.account"><td><b>{{ ac.account }}</b> <span class="anote">{{ ac.type }}</span>
-                      <div class="anote" v-if="ac.reasons.length">{{ ac.reasons.join(' · ') }}</div></td>
-                      <td><span class="dec" :class="ac.decision">{{ ac.decision }}</span></td><td class="num">{{ ac.lots }} lots</td><td class="num">{{ ac.risk ?? '—' }}</td></tr>
-                  </table></div></div>
-                <div v-else-if="bk.type==='card'&&bk.card.kind==='journal'" class="vcard">
-                  <div class="vtop"><span class="vname">Your journal</span><a class="anote" href="/journal">Open the journal ›</a></div>
-                  <div class="vgrid">
-                    <div><label>Trades</label><b>{{ bk.card.stats.trades??0 }}</b></div>
-                    <div><label>Win rate</label><b>{{ bk.card.stats.win_rate==null?'—':bk.card.stats.win_rate+'%' }}</b></div>
-                    <div :class="(bk.card.stats.total_r||0)>=0?'tp':'st'"><label>Total R</label><b>{{ bk.card.stats.total_r==null?'—':(bk.card.stats.total_r>0?'+':'')+bk.card.stats.total_r }}</b></div>
-                    <div><label>To review</label><b>{{ bk.card.stats.to_review??0 }}</b></div>
-                    <div :class="bk.card.stats.breaches?'st':''"><label>Breaches</label><b>{{ bk.card.stats.breaches??0 }}</b></div>
-                  </div></div>
-                <details v-else-if="bk.type==='card'" class="trail"><summary>{{ bk.card.title||'Data' }} <span class="chev">›</span></summary>
-                  <pre style="padding:10px;margin:0;font:11px var(--mono);white-space:pre-wrap;max-height:320px;overflow:auto">{{ JSON.stringify(bk.card.data,null,2) }}</pre></details>
-              </template>
-              <div class="aacts" v-if="!t.streaming&&!t.revealing&&t.blocks.length">
-                <button type="button" @click="copyAnswer(t)" title="Copy the plan and the answer"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copy</button>
-                <button type="button" v-if="t.blocks.some(b=>b.type==='verdict'&&b.v.entry!=null)" @click="showOnChart(t)" title="Open the main chart with these levels"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg>Show on chart</button>
-                <details v-if="t.steps.length" class="srcs"><summary>Sources · {{ t.steps.length }} desk tool{{ t.steps.length>1?'s':'' }}</summary>
-                  <div class="step" v-for="st in t.steps" :key="st.id">
-                    <span :class="st.ok?'dirL':'dirS'">{{ st.ok?'✓':'✕' }}</span>
-                    <span style="min-width:0"><span class="nm">{{ toolTitle(st.name) }}</span> <span class="sm">{{ st.summary || argText(st.args) }}</span></span>
-                    <span class="ms">{{ st.ms?st.ms+' ms':'' }}</span>
-                  </div></details>
+      <div class="ans" v-else>
+        <section v-for="qa in agentQA" :key="qa.a.id" class="aqa">
+          <h3 class="aqq">{{ qa.q }}</h3>
+          <div v-if="qa.a.streaming&&!qa.a.blocks.some(b=>b.type==='text')" class="astage"><span class="spin-s"></span>{{ agentStage(qa.a) }}</div>
+          <template v-for="(bk,bi) in qa.a.blocks" :key="bi">
+            <div v-if="bk.type==='text'" class="md" v-html="mdCaret(bk.text,(qa.a.streaming||qa.a.revealing)&&bk.text.length<bk.full.length||qa.a.streaming&&bk===lastText(qa.a))"></div>
+          </template>
+          <template v-if="!qa.a.streaming&&!qa.a.revealing">
+            <template v-for="(bk,bi) in qa.a.blocks" :key="'x'+bi">
+              <div v-if="bk.type==='verdict'" class="aplan" :class="bk.v.direction">
+                <div class="r1"><b>{{ bk.v.name }}</b><span class="mono">{{ vfmt(bk.v,bk.v.price) }}</span>
+                  <span v-if="bk.v.change_pct!=null" class="mono" :class="bk.v.change_pct>=0?'dirL':'dirS'">{{ bk.v.change_pct>=0?'+':'' }}{{ Number(bk.v.change_pct).toFixed(2) }}%</span>
+                  <span class="sp"></span><span class="tag" :class="bk.v.tradeable?'go':'wait'">{{ bk.v.direction==='NEUTRAL'?'No clear bias':bk.v.direction }} · {{ bk.v.tradeable?'Tradeable now':(bk.v.action==='CLOSED'?'Market closed':'Wait') }}</span></div>
+                <div class="r2" v-if="bk.v.entry!=null">
+                  <span>Entry <b>{{ vfmt(bk.v,bk.v.entry) }}</b></span><span class="st">Stop <b>{{ vfmt(bk.v,bk.v.stop) }}</b></span>
+                  <span v-for="(tp,ti) in bk.v.targets" :key="ti" class="tp">Target {{ ti+1 }} <b>{{ vfmt(bk.v,tp) }}</b></span>
+                  <span v-if="bk.v.rr">R:R <b>{{ bk.v.rr }}</b></span></div>
               </div>
-
-              <div v-if="t.error" class="noticebar" style="color:var(--r);background:var(--rt)">{{ t.error }}</div>
-              <div v-if="t.upgrade" class="upcard"><div class="upk">Northcharts {{ t.upgrade.plan_name }}</div>
-                <div class="upm">{{ t.upgrade.message }}</div>
-                <div class="upa"><a class="upb" :href="t.upgrade.href">See {{ t.upgrade.plan_name }}</a>
-                <span>Desk calls on the main screen stay free.</span></div></div>
-              <div class="sugg" v-if="!t.streaming&&!t.revealing&&t.suggestions.length&&t===chat[chat.length-1]">
-                <button v-for="sg in t.suggestions" :key="sg" @click="ask(sg)">{{ sg }}</button>
-              </div>
-            </div>
+              <div v-else-if="bk.type==='card'&&bk.card.kind==='route'" class="acard">
+                <div class="top"><span>Route preview · {{ bk.card.symbol }}</span><span>preview only</span></div>
+                <div class="in"><table class="atbl"><tr><th>Account</th><th>Answer</th><th>Size</th><th>Risk</th></tr>
+                  <tr v-for="ac in bk.card.accounts" :key="ac.account"><td><b>{{ ac.account }}</b> <span class="anote">{{ ac.type }}</span>
+                    <div class="anote" v-if="ac.reasons.length">{{ ac.reasons.join(' · ') }}</div></td>
+                    <td><span class="dec" :class="ac.decision">{{ ac.decision }}</span></td><td class="num">{{ ac.lots }} lots</td><td class="num">{{ ac.risk ?? '—' }}</td></tr>
+                </table></div></div>
+              <div v-else-if="bk.type==='card'&&bk.card.kind==='journal'" class="aplan"><div class="r1"><b>Your journal</b><span class="sp"></span><a class="anote" href="/journal">Open the journal ›</a></div>
+                <div class="r2"><span>Trades <b>{{ bk.card.stats.trades??0 }}</b></span><span>Win rate <b>{{ bk.card.stats.win_rate==null?'—':bk.card.stats.win_rate+'%' }}</b></span>
+                  <span>Total R <b>{{ bk.card.stats.total_r==null?'—':(bk.card.stats.total_r>0?'+':'')+bk.card.stats.total_r }}</b></span><span>To review <b>{{ bk.card.stats.to_review??0 }}</b></span>
+                  <span :class="bk.card.stats.breaches?'st':''">Breaches <b>{{ bk.card.stats.breaches??0 }}</b></span></div></div>
+              <nc-chart v-else-if="bk.type==='chart'&&qa.a.showChart" :chart="bk.chart" :dark="darkMode"></nc-chart>
+            </template>
+          </template>
+          <div v-if="qa.a.notice" class="noticebar">{{ qa.a.notice }}</div>
+          <div v-if="qa.a.error" class="noticebar" style="color:var(--r);background:var(--rt)">{{ qa.a.error }}</div>
+          <div v-if="qa.a.upgrade" class="upcard"><div class="upk">Northcharts {{ qa.a.upgrade.plan_name }}</div>
+            <div class="upm">{{ qa.a.upgrade.message }}</div>
+            <div class="upa"><a class="upb" :href="qa.a.upgrade.href">See {{ qa.a.upgrade.plan_name }}</a>
+            <span>Desk calls on the main screen stay free.</span></div></div>
+          <div class="aacts" v-if="!qa.a.streaming&&!qa.a.revealing&&qa.a.blocks.length">
+            <button type="button" @click="copyAnswer(qa.a)">Copy</button>
+            <button type="button" v-if="qa.a.blocks.some(b=>b.type==='chart')" @click="qa.a.showChart=!qa.a.showChart">{{ qa.a.showChart?'Hide chart':'Chart' }}</button>
+            <button type="button" v-if="qa.a.blocks.some(b=>b.type==='verdict'&&b.v.entry!=null)" @click="showOnChart(qa.a)">Show on main chart</button>
           </div>
-        </template>
+          <div class="afollow" v-if="!qa.a.streaming&&!qa.a.revealing&&qa.a.suggestions.length&&qa.a===chat[chat.length-1]">
+            <button v-for="sg in qa.a.suggestions.slice(0,3)" :key="sg" type="button" @click="ask(sg)">{{ sg }}<svg viewBox="0 0 24 24" class="hic"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+        </section>
       </div>
     </div>
 
     <div class="abody" v-else-if="agentTab==='activity'">
       <div class="anote">Every tool call, from this panel and from connected agents, newest first.</div>
-      <div v-if="!agentFeed.length" class="aempty">No agent activity yet. Connect ChatGPT or Claude from the Connect tab.</div>
+      <div v-if="!agentFeed.length" class="aempty">No agent activity yet. Connect ChatGPT or Claude from the ⋯ menu.</div>
       <div class="afeed">
         <div class="row" v-for="(a,i) in agentFeed" :key="i">
           <span class="who" :class="{ui:a.client==='Northcharts UI'}">{{ a.client }}</span>
@@ -1266,15 +1263,13 @@ html[data-theme="light"] .nx-chart .cseg button.on{background:#fff}
 
     <div class="composer" v-if="agentTab==='run'">
       <div class="box">
-        <textarea ref="ainput" v-model="agentQ" rows="1" :placeholder="listening?'Listening… speak your question':'Ask about '+sym+', or any market…'" aria-label="Agent command"
+        <textarea ref="ainput" v-model="agentQ" rows="1" :placeholder="listening?'Listening… speak your question':'Ask about '+sym+' or any market'" aria-label="Agent command"
           @keydown.enter.exact.prevent="ask()" @input="autoGrow"></textarea>
         <button v-if="speechOk" class="mic" :class="{on:listening}" @click="toggleMic" :title="listening?'Stop listening':'Speak your question'" :aria-label="listening?'Stop listening':'Voice input'" :aria-pressed="listening">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/></svg></button>
         <button v-if="streaming||(chat.length&&chat[chat.length-1].revealing)" class="send stop" @click="stopStream" title="Stop" aria-label="Stop">■</button>
         <button v-else class="send" :disabled="!agentQ.trim()" @click="ask()" title="Send (Enter)" aria-label="Send">↑</button>
       </div>
-      <div class="hint"><span><span class="nc-kbd">/</span> opens this panel</span>
-        <span><button class="speedbtn" @click="cycleSpeed" title="How fast answers appear">Speed: {{ speeds[speed].label }}</button></span></div>
     </div>
   </aside>
   <div class="toastwrap"><transition-group name="toast">
@@ -1326,7 +1321,7 @@ const app=createApp({
       {id:'priceLine',label:'Price label',icon:'<svg viewBox="0 0 24 24"><path d="M3 12h11"/><path d="M14 8h6l2 4-2 4h-6z"/></svg>'},
       {id:'simpleAnnotation',label:'Note',icon:'<svg viewBox="0 0 24 24"><path d="M5 4h14v11H10l-5 5z"/></svg>'}],
     darkMode:false, roster:[], refreshing:false,
-    agentOpen:false, agentTab:'run', agentQ:'', agentFeed:[], agentStatus:{}, agentLeft:null, agentUnread:0, agentSeenTs:0, agentId:0,
+    agentOpen:false, agentMenu:false, agentTab:'run', agentQ:'', agentFeed:[], agentStatus:{}, agentLeft:null, agentUnread:0, agentSeenTs:0, agentId:0,
     chat:[], streaming:false, abortCtl:null, agentWide:false, agentMode:'desk', stick:true, menuOpen:false, installPrompt:null, isStandalone:false, installHelp:false, installHint:'other',
     listening:false, speechOk:false, speed:'normal',
     speeds:{slow:{label:'Slow',cps:30,sentence:420,para:650},normal:{label:'Normal',cps:55,sentence:200,para:340},fast:{label:'Fast',cps:120,sentence:90,para:160}},
@@ -1338,6 +1333,7 @@ const app=createApp({
       if(f===d) return {ok:true,text:'With the trend'};
       if(f==='NEUTRAL') return {ok:false,text:'No trend: half size'};
       return {ok:false,text:'Against the trend: A+ only, half size'} },
+    agentQA(){ const out=[]; this.chat.forEach((t,i)=>{ if(t.role==='assistant') out.push({q:(this.chat[i-1]||{}).text||'',a:t}) }); return out },
     agentTiles(){ const s=this.sym;
       return [['Can I trade today?','Session, regime, your daily risk and accounts','✓'],
         ['Analyse '+s,'The plan first: bias, entry, stop and targets','▲'],
@@ -1791,6 +1787,7 @@ const app=createApp({
       if(pre!==null) html+='<pre>'+esc(pre.join('\n'))+'</pre>';
       flushP(); flushL(); return html;
     },
+    lastText(t){ const x=t.blocks.filter(b=>b.type==='text'); return x[x.length-1] },
     mdCaret(text,on){ const h=this.md(text); if(!on) return h; const c='<span class="caret"></span>';
       const m=h.match(/<\/(p|li|h4|pre)>(<\/(ul|ol)>)?$/); return m?h.slice(0,m.index)+c+h.slice(m.index):h+c },
     autoGrow(e){ const el=e?e.target:this.$refs.ainput; if(!el) return; el.style.height='auto'; el.style.height=Math.min(160,el.scrollHeight)+'px' },
@@ -1810,7 +1807,7 @@ const app=createApp({
       const history=this.chat.filter(t=>!t.streaming).map(t=>t.role==='user'?{role:'user',content:t.text}
         :{role:'assistant',content:t.blocks.filter(b=>b.type==='text').map(b=>b.full).join('\n')}).slice(-10);
       this.chat.push({id:++this.agentId,role:'user',text:q});
-      this.chat.push({id:++this.agentId,role:'assistant',mode:null,symbol:this.sym,steps:[],blocks:[],suggestions:[],streaming:true,revealing:false,error:null,notice:null,upgrade:null});
+      this.chat.push({id:++this.agentId,role:'assistant',mode:null,symbol:this.sym,steps:[],blocks:[],suggestions:[],streaming:true,revealing:false,error:null,notice:null,upgrade:null,showChart:false});
       const t=this.chat[this.chat.length-1];
       this.streaming=true; this.abortCtl=new AbortController(); this.scrollAgent(true);
       if(this.agentLeft>0) this.agentLeft--;
@@ -1852,23 +1849,17 @@ const app=createApp({
       else if(ev.type==='upgrade'){ t.upgrade=ev; if(this.agentLeft!==null) this.agentLeft=0 }
       this.scrollAgent();
     },
-    // Reveal streamed text at a human reading pace. Speed is the user's choice (Slow, Normal, Fast);
-    // there is a short pause after each sentence and paragraph, and only a very long answer speeds up.
-    pace(t){ if(t._raf) return; let prev=performance.now(), carry=0, hold=0;
-      const step=now=>{ const dt=Math.min(100,now-prev); prev=now;
+    // Stream the answer in steadily, word by word, as soon as text arrives. A long answer speeds up.
+    pace(t){ if(t._raf) return; let prev=performance.now(), carry=0;
+      const step=now=>{ const dt=Math.min(64,now-prev); prev=now;
         const blk=t.blocks.find(b=>b.type==='text'&&b.text.length<b.full.length);
         if(!blk){ t._raf=null; t.revealing=false; return }
         t.revealing=true;
-        if(hold>0){ hold-=dt; t._raf=requestAnimationFrame(step); return }
-        const sp=this.speeds[this.speed]; const backlog=t.blocks.filter(b=>b.type==='text').reduce((a,b)=>a+b.full.length-b.text.length,0);
-        const cps=sp.cps+Math.max(0,backlog-1500)*0.25;      // characters per second
-        carry+=cps*dt/1000;
-        if(carry>=1){ const len=blk.text.length; let end=len+Math.floor(carry);
-          const ws=blk.full.indexOf(' ',end); if(ws>-1&&ws-end<8) end=ws+1;       // whole words only
-          end=Math.min(end,blk.full.length);
-          const seg=blk.full.slice(len,end), m=seg.search(/[.!?]\s|\n/);      // stop at a sentence end and breathe
-          if(m>-1){ end=len+m+1; hold=blk.full[len+m]==='\n'?sp.para:sp.sentence }
-          carry-=end-len; blk.text=blk.full.slice(0,end); this.scrollAgent() }
+        const backlog=t.blocks.filter(b=>b.type==='text').reduce((a,b)=>a+b.full.length-b.text.length,0);
+        carry+=(170+Math.max(0,backlog-600)*0.4)*dt/1000;
+        if(carry>=1){ const len=blk.text.length; let end=Math.min(blk.full.length,len+Math.floor(carry));
+          const ws=blk.full.indexOf(' ',end); if(ws>-1&&ws-end<6) end=ws+1;
+          end=Math.min(end,blk.full.length); carry=Math.max(0,carry-(end-len)); blk.text=blk.full.slice(0,end); this.scrollAgent() }
         t._raf=requestAnimationFrame(step) };
       t._raf=requestAnimationFrame(step) },
     cycleSpeed(){ const order=['slow','normal','fast']; this.speed=order[(order.indexOf(this.speed)+1)%3];
@@ -1953,11 +1944,13 @@ const app=createApp({
       this.darkMode=(localStorage.getItem('sd-theme-v2')!=='light');
     }catch(e){}
     this.applyTheme();
+    document.addEventListener('click',()=>{ this.agentMenu=false });
     try{ this.agentSeenTs=+(localStorage.getItem('nc-agent-seen')||0) }catch(e){}
     this.tick(); this.fetchRoster(); this.fetchInbox(); this.fetchAgentFeed(); this.fetchMe();
     if(location.hash==='#tradingview') this.openAuth();
     setInterval(()=>this.fetchAgentFeed(),10000);
     if(location.hash==='#agents') this.toggleAgent(true);
+    if(location.hash.startsWith('#ask=')){ const q=decodeURIComponent(location.hash.slice(5)).trim(); this.agentTab='run'; this.toggleAgent(true); if(q) setTimeout(()=>this.ask(q),400) }
     document.addEventListener('click',()=>{this.menuOpen=false;this.installHelp=false});
     this.isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
     this.speechOk=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
