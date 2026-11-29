@@ -2208,15 +2208,14 @@ def copilot_answer(sym, q):
     if "wait" in ql or "should i" in ql:
         act = sig.get("desk_action") or {}
         if act.get("mode") == "WAIT":
-            return act.get("detail", "Wait — no edge in the neutral band.")
+            return act.get("detail", "Wait: no edge in the neutral band.")
         if not sig["tradeable"]:
-            return (f"Yes — wait. {act.get('detail', 'Filters blocking a live ticket.')} "
-                    f"MTF agreement {sig.get('mtf_agreement', 0)}%.")
+            return f"Not yet. {act.get('detail', 'Filters are blocking a live ticket.')}"
         g = sig["grade"]
         return (f"Desk says {act.get('mode', 'PREPARE')}: grade {g}, {conf}% confidence, "
                 f"{sig['regime']['state']}. "
                 + ("Actionable with risk-engine sizing."
-                   if g in ("A+", "A", "B") else "Low grade — waiting costs nothing."))
+                   if g in ("A+", "A", "B") else "Low grade: waiting costs nothing."))
     if ("trend" in ql and "strong" in ql) or "how strong" in ql:
         r = sig["regime"]
         al = "aligned" if sig["aligned"] else "mixed"
@@ -2241,11 +2240,11 @@ def copilot_answer(sym, q):
         c = rec or next((m for m in ms if m["name"] == "CONSERVATIVE"), None)
         if not c:
             return "No trade - signal is neutral."
-        return (f"Desk pick: {c['name']} {d} — entry {c['entry']}, stop {c['sl']}, "
+        return (f"Desk pick: {c['name']} {d}, entry {c['entry']}, stop {c['sl']}, "
                 f"TP2 {c['tp2']} (RR 1:{c.get('rr', TP_R[1])}, {c['prob']}% est). {c.get('note', '')}")
     if "risk" in ql or "size" in ql:
         return (f"Use the risk engine: {conf}% confidence, stop distance {sig.get('sl_dist')}, "
-                f"grade {sig['grade']}. Journal {'ON' if sig.get('tradeable') else 'PAUSED'} — "
+                f"grade {sig['grade']}. Journal {'ON' if sig.get('tradeable') else 'PAUSED'}. "
                 f"{(sig.get('desk_action') or {}).get('detail', '')}")
     # default: summary
     act = (sig.get("desk_action") or {}).get("mode", "")
