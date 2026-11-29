@@ -2571,7 +2571,8 @@ class Handler(BaseHTTPRequestHandler):
                 "risk_usd": rr.get("combined_risk_usd") if rr.get("accounts") else None,
                 "accounts": len(rr.get("accounts") or []), "stopped": bool(rr.get("stopped")), "queue": q,
                 "desk": bool(pb), "next": (nadv.next_runs(nadv.load_config(), datetime.now()) or [None])[0],
-                "brain": adv.brain.mode if adv else st["brain"], "thinking": bool(adv and adv.thinking)}
+                "brain": adv.brain.mode if adv else st["brain"], "thinking": bool(adv and adv.thinking),
+                "live": dict(adv.live) if adv and adv.live else None}
 
     def _deny(self):
         path = urllib.parse.urlparse(self.path).path

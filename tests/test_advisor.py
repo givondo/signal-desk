@@ -257,7 +257,7 @@ class AppServer(Base):
             r = c.getresponse()
             html = r.read().decode()
             self.assertEqual(r.status, 200)
-            self.assertIn("Message your Advisor", html)
+            self.assertIn("Ask your Advisor", html)
             c.request("GET", "/manifest.webmanifest")
             m = json.loads(c.getresponse().read())
             self.assertEqual(m["name"], "Northcharts Advisor")

@@ -572,9 +572,9 @@ class Brain:
                   shutil.which("claude") or ""]
         return next((c for c in cands if c and os.path.exists(c)), "")
 
-    def _run(self, prompt, timeout=240):
+    def _run(self, prompt, timeout=240, on_text=None):
         if self.mode == "api" or (not self.path and os.environ.get("ANTHROPIC_API_KEY")):
-            return self._api(prompt, timeout)
+            return self._api(prompt, timeout, on_text)
         flags = 0x08000000 if os.name == "nt" else 0          # CREATE_NO_WINDOW
         r = subprocess.run([self.path, "-p", "--output-format", "text", "--max-turns", "1"],
                            input=prompt, capture_output=True, text=True, encoding="utf-8",
@@ -585,20 +585,39 @@ class Brain:
         return txt
 
     @staticmethod
-    def _api(prompt, timeout=120):
-        """Claude through the Anthropic API (the server's key), for the cloud Advisor."""
+    def _api(prompt, timeout=120, on_text=None):
+        """Claude through the Anthropic API (the server's key), for the cloud Advisor.
+        With on_text, the reply streams and on_text gets the text so far as it grows."""
         key = os.environ.get("ANTHROPIC_API_KEY")
         if not key:
             raise RuntimeError("no API key")
         url = os.environ.get("NORTHCHART_ANTHROPIC_URL", "https://api.anthropic.com/v1/messages")
-        body = json.dumps({"model": os.environ.get("NORTHCHART_ADVISOR_MODEL",
-                                                   os.environ.get("NORTHCHART_AGENT_MODEL", "claude-sonnet-5-5")),
-                           "max_tokens": 700, "messages": [{"role": "user", "content": prompt}]}).encode()
-        req = urllib.request.Request(url, data=body, method="POST", headers={
+        payload = {"model": os.environ.get("NORTHCHART_ADVISOR_MODEL",
+                                           os.environ.get("NORTHCHART_AGENT_MODEL", "claude-sonnet-5-5")),
+                   "max_tokens": 700, "messages": [{"role": "user", "content": prompt}]}
+        if on_text:
+            payload["stream"] = True
+        req = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST", headers={
             "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            out = json.loads(r.read())
-        txt = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text").strip()
+            if on_text:
+                txt = ""
+                for raw in r:
+                    line = raw.decode("utf-8", "replace").strip()
+                    if not line.startswith("data:"):
+                        continue
+                    try:
+                        ev = json.loads(line[5:])
+                    except Exception:
+                        continue
+                    d = ev.get("delta") or {}
+                    if ev.get("type") == "content_block_delta" and d.get("type") == "text_delta":
+                        txt += d.get("text", "")
+                        on_text(txt)
+                txt = txt.strip()
+            else:
+                out = json.loads(r.read())
+                txt = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text").strip()
         if not txt:
             raise RuntimeError("empty reply")
         return txt
@@ -745,7 +764,7 @@ def gmail_draft(address, app_password, subject, body):
             pass
 
 
-def desk_agent_answer(desk, question, sym):
+def desk_agent_answer(desk, question, sym, on_text=None):
     """Ask the desk's specialist team (rules engine, or Claude if the desk has an API key)."""
     try:
         req = urllib.request.Request(desk.base + "/api/agent/stream", method="POST",
@@ -763,6 +782,8 @@ def desk_agent_answer(desk, question, sym):
                     continue
                 if ev.get("type") == "text":
                     parts.append(ev.get("delta", ""))
+                    if on_text:
+                        on_text(condense_desk("".join(parts)))
                 elif ev.get("type") == "done":
                     break
         return "".join(parts).strip()
@@ -784,7 +805,13 @@ class Advisor:
         self.state.setdefault("done_cmds", [])
         self.state.setdefault("armed", {})
         self.thinking = 0
+        self.live = None          # {"q", "text"} while a reply is being written, for the app to stream
         self.save_lock = threading.Lock()
+
+    def _grow(self, t):
+        live = self.live
+        if live is not None:
+            live["text"] = t
 
     def first_name(self):
         return ((self.cfg.get("profile") or {}).get("name") or "").split(" ")[0]
@@ -970,7 +997,9 @@ class Advisor:
                 for i in items]
 
     def answer(self, text):
-        """Reply to a message, like a head trader would. Returns (text, by)."""
+        """Reply to a message, like a head trader would. Returns (text, by).
+        While handle_message runs, the reply so far is kept in self.live for the app to stream."""
+        on_text = self._grow if self.live is not None else None
         roster = self.desk.safe("/api/roster", {}) or {}
         syms = [s.get("sym") for s in roster.get("symbols") or [] if s.get("sym")]
         sym = self.symbol_in(text, syms) or "XAUUSD"
@@ -993,10 +1022,11 @@ class Advisor:
                 "\n\nRECENT CONVERSATION:\n" + "\n".join(f"{m['who']}: {m['text']}" for m in self.thread()) +
                 "\n\nFACTS:\n" + json.dumps(facts, default=str)[:22000] + "\n\nHIS MESSAGE: " + text)
             try:
-                return plain(self.brain._run(prompt, timeout=180)), "claude"
+                return plain(self.brain._run(prompt, timeout=180,
+                                             on_text=(lambda t: on_text(plain(t))) if on_text else None)), "claude"
             except Exception as e:
                 self.brain.mode, self.brain.note = "rules", "Claude Code failed on the last reply: " + str(e)[:160]
-        out = desk_agent_answer(self.desk, text, sym)
+        out = desk_agent_answer(self.desk, text, sym, on_text) if on_text else desk_agent_answer(self.desk, text, sym)
         if out:
             return condense_desk(out), "desk"
         return rules_brief("chat", facts, []), "rules"
@@ -1045,10 +1075,12 @@ class Advisor:
             reply = "Noted. I'll keep that in mind in every brief and proposal."
         else:
             self.thinking = time.time()
+            self.live = {"q": text, "text": ""}
             try:
                 reply, by = self.answer(text)
             finally:
                 self.thinking = 0
+                self.live = None
             item = self.deliver("reply", "", reply, {"by": by, "source": source}, push=False)
             decide(item["id"], "read")
             return item
