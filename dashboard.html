@@ -162,6 +162,7 @@ color:var(--dim);text-transform:uppercase;font-weight:700;display:flex;justify-c
 .tk-wait{font-size:13px;color:var(--dim);line-height:1.5;padding:4px 0}
 .st-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
 .st-head b{color:var(--tx);font-size:12px}.st-head .mut{font-size:11px}
+.st-takeable{display:inline-block;margin-right:8px;padding:2px 9px;border-radius:999px;background:var(--g);color:#fff;font-weight:700}
 .st-empty{font-size:12px;color:var(--dim);background:var(--p2);border-radius:10px;padding:8px 12px;margin-bottom:8px}
 .st-list{display:flex;flex-direction:column;gap:6px}
 .st-row{display:grid;grid-template-columns:42px minmax(90px,1.2fr) repeat(3,minmax(70px,1fr)) 44px 92px;align-items:center;gap:10px;width:100%;
@@ -501,7 +502,7 @@ kbd{background:var(--p2);border:1px solid var(--bd2);padding:1px 6px;font-size:1
     </section>
 
     <section class="setups" aria-label="A+ setups">
-      <div class="st-head"><b>A+ setups</b><span class="mut">{{ aSetups.length }} graded A+ or A · {{ roster.length }} watched</span></div>
+      <div class="st-head"><b>A+ setups</b><span class="mut"><span class="st-takeable" v-if="takeableN">{{ takeableN }} to take now</span>{{ aSetups.length }} graded A+ or A · {{ roster.length }} watched</span></div>
       <div v-if="!aSetups.length" class="st-empty">No A+ or A setups right now. Next best below, graded B: watch, don't force.</div>
       <div class="st-list num">
         <button type="button" class="st-row" v-for="r in (aSetups.length?aSetups:bSetups).slice(0,6)" :key="r.sym"
@@ -965,10 +966,11 @@ createApp({
     entryGap(){ const d=this.d, l=d.levels; if(!l||d.price==null||l.entry==null) return '';
       const g=d.price-l.entry, tol=Math.pow(10,-(d.dp!=null?d.dp:2))*2;
       return Math.abs(g)<=tol?'at the entry price':this.fmt(Math.abs(g))+(g>0?' above':' below')+' the entry' },
-    // setups ranked by grade, then confidence; only live, directional calls
-    rankedSetups(){ const rank={'A+':0,'A':1,'B':2,'C':3,'D':4};
+    // only live, directional calls; takeable setups first ("Take it", then "Set order", then "Watch only"), then grade, then confidence
+    rankedSetups(){ const rank={'A+':0,'A':1,'B':2,'C':3,'D':4}, st={go:0,prep:1,watch:2};
       return this.roster.filter(r=>r.status==='ok'&&(r.direction==='LONG'||r.direction==='SHORT')&&r.grade&&rank[r.grade]!=null)
-        .sort((a,b)=>(rank[a.grade]-rank[b.grade])||((b.confidence||0)-(a.confidence||0))) },
+        .sort((a,b)=>(st[this.setupState(a).k]-st[this.setupState(b).k])||(rank[a.grade]-rank[b.grade])||((b.confidence||0)-(a.confidence||0))) },
+    takeableN(){ return this.aSetups.filter(r=>this.setupState(r).k==='go').length },
     aSetups(){ return this.rankedSetups.filter(r=>r.grade==='A+'||r.grade==='A') },
     bSetups(){ return this.rankedSetups.filter(r=>r.grade==='B') },
     maxOutcome(){ return Math.max(1,...Object.values(this.perf.outcomes||{})) },
