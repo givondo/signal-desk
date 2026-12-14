@@ -33,6 +33,8 @@ from collections import deque
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import desk_pwa  # installable app: manifest, service worker, icons
+
 # Optional HTTP Basic auth: set SIGNALDESK_PASS (and optionally
 # SIGNALDESK_USER, default "trader") to require login on every route.
 # Unset = open, for localhost/Tailscale-only deployments.
@@ -2108,6 +2110,18 @@ class Handler(BaseHTTPRequestHandler):
                 "macro_ts": macro_cache.get("ts"),
                 "port": PORT,
             }).encode(), "application/json")
+            return
+        # App install files (manifest, service worker, icons) carry no data, so they skip the
+        # password; phones and browsers fetch them without credentials when installing.
+        _app = desk_pwa.asset(parsed.path)
+        if _app:
+            ctype, body = _app
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-cache" if parsed.path == "/sw.js" else "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(body)
             return
         if not self._authorized():
             return self._deny()
