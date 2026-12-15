@@ -9,6 +9,7 @@ Serves http://localhost:8899 (dashboard.html) and a JSON API:
   /api/ask?sym=..&q=..            rule-based copilot answers from live state
   /api/desk/brief?sym=XAUUSD      Precifarm analyst brief (plain text)
   /api/roster                     every instrument + desk risk governor
+  /api/push/key|subscribe|test    phone and PC alerts for A+ "Take it" setups
   /api/tv_login (POST)            TradingView account session
   /tracker                        Trading OS tracker (journal, prop, capital)
   /api/tracker/*                  tracker API, see trading_tracker.py
@@ -34,6 +35,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import desk_pwa  # installable app: manifest, service worker, icons
+import desk_push  # A+ "Take it" alerts to phone and PC (Web Push)
 
 # Optional HTTP Basic auth: set SIGNALDESK_PASS (and optionally
 # SIGNALDESK_USER, default "trader") to require login on every route.
@@ -1707,6 +1709,7 @@ class Tracker:
 
 trackers = {s: Tracker(SYMBOLS[s]["pred_file"], SYMBOLS[s]["spread_est"])
             for s in SYMBOLS}
+pusher = desk_push.Pusher(DATA_DIR)
 governor_state = {}
 
 
@@ -1927,6 +1930,10 @@ def poller():
                     price_history[sym].append([int(time.time()), sig["price"]])
                     trackers[sym].update(sym, sig)
                     detect_alerts(sym, sig)
+                    try:
+                        pusher.check(sym, sig)
+                    except Exception:
+                        pass
                     sig["alerts"] = list(alerts[sym])
                 sig["history"] = list(price_history[sym])
                 sig["perf"] = trackers[sym].perf()
@@ -2055,6 +2062,16 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 body = {}
             return self._tracker("POST", parsed, body)
+        if parsed.path.startswith("/api/push/"):
+            ln = int(self.headers.get("Content-Length", 0) or 0)
+            if ln > 8192:
+                return self._send_full(413, "application/json",
+                                       b'{"ok": false, "error": "body too large"}')
+            try:
+                body = json.loads(self.rfile.read(ln) or b"{}")
+            except Exception:
+                body = {}
+            return self._push("POST", parsed.path, body if isinstance(body, dict) else {})
         if self.path != "/api/tv_login":
             self.send_response(404)
             self.end_headers()
@@ -2096,6 +2113,28 @@ class Handler(BaseHTTPRequestHandler):
         else:
             resp = {"ok": False, "error": "bad request"}
         self._send(json.dumps(resp).encode(), "application/json")
+
+    def _push(self, method, path, body):
+        """Phone and PC alerts for A+ "Take it" setups (desk_push)."""
+        try:
+            if method == "GET" and path == "/api/push/key":
+                ep = (urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                      .get("endpoint") or [""])[0]
+                out = dict(pusher.status(ep), ok=True, key=pusher.public_key())
+            elif method == "POST" and path == "/api/push/subscribe":
+                n = pusher.subscribe(body.get("subscription"), body.get("label", ""))
+                out = {"ok": True, "devices": n}
+            elif method == "POST" and path == "/api/push/unsubscribe":
+                out = {"ok": True, "devices": pusher.unsubscribe(body.get("endpoint", ""))}
+            elif method == "POST" and path == "/api/push/test":
+                sent = pusher.send_all(desk_push.test_alert(), only=body.get("endpoint") or None)
+                out = {"ok": sent > 0, "sent": sent,
+                       "error": None if sent else "the push service did not accept the alert"}
+            else:
+                return self._send_full(404, "application/json", b'{"ok": false}')
+        except ValueError as e:
+            out = {"ok": False, "error": str(e)}
+        self._send(json.dumps(out).encode(), "application/json")
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -2177,6 +2216,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(json.dumps({"ts": time.strftime("%H:%M:%S"),
                                    "symbols": rows, "governor": gov}).encode(),
                        "application/json")
+        elif parsed.path.startswith("/api/push/"):
+            self._push("GET", parsed.path, {})
         elif parsed.path.startswith("/api/tracker/"):
             self._tracker("GET", parsed)
         elif parsed.path.startswith("/api/router/"):
