@@ -411,13 +411,30 @@ kbd{background:var(--p2);border:1px solid var(--bd2);padding:1px 6px;font-size:1
 .apphead{padding-top:env(safe-area-inset-top)}
 body{padding-bottom:env(safe-area-inset-bottom)}
 .tvlink.install{color:#fff;background:var(--g);border-color:var(--g);font-weight:700}
+/* A+ "Take it" alerts (desk_push) */
+.alertwrap{position:relative;display:inline-flex}
+.alertbtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 11px;border-radius:var(--radius-sm);border:1px solid var(--bd2);background:var(--p2);color:var(--dim);font-size:12px;font-weight:600;cursor:pointer}
+.alertbtn .bell{font-size:15px;line-height:1}
+.alertbtn.on{color:var(--g);border-color:rgba(13,155,110,.45);background:var(--gt)}
+.alertbtn.on .dot{width:7px;height:7px;border-radius:50%;background:var(--g)}
+.alertpop{position:absolute;right:0;top:44px;z-index:60;width:290px;background:var(--p1,var(--p2));border:1px solid var(--bd2);border-radius:12px;padding:14px;box-shadow:0 12px 32px rgba(0,0,0,.18);font-size:12px;color:var(--tx);line-height:1.5}
+.alertpop h4{margin:0 0 4px;font-size:13px}
+.alertpop p{margin:0 0 10px;color:var(--dim)}
+.alertpop .row{display:flex;gap:8px}
+.alertpop button{flex:1;height:34px;border-radius:8px;border:1px solid var(--bd2);background:var(--p2);color:var(--tx);font-weight:600;cursor:pointer;font-size:12px}
+.alertpop button.pri{background:var(--g);border-color:var(--g);color:#fff}
+.alertpop .recent{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px;color:var(--dim);font-size:11px}
+.alertpop .recent div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .head-sync,.clockline{color:var(--dim)}
 @media(max-width:700px){
-  .appbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:10px 12px}
+  .appbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;padding:10px 12px}
   .brand{grid-column:1;grid-row:1}
   .head-actions{display:contents}
   .head-actions .tvlink{grid-row:1;align-self:center;padding:8px 10px}
-  .head-actions .iconbtn{grid-row:1;grid-column:3}
+  .head-actions .alertwrap{grid-row:1;grid-column:3;align-self:center}
+  .alertbtn .lbl{display:none}
+  .alertpop{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));width:auto}
+  .head-actions .iconbtn{grid-row:1;grid-column:4}
   .instr{grid-column:1/-1;grid-row:2;max-width:none;min-width:0}
   .head-sync{grid-column:1;grid-row:3;font-size:11px}
   .clockline{grid-column:2/-1;grid-row:3;justify-self:end;font-size:11px}
@@ -468,6 +485,29 @@ body{padding-bottom:env(safe-area-inset-bottom)}
         <button type="button" class="tvlink" :class="{on:d.tv_user}" @click="openAuth" :title="d.tv_user?'TradingView connected':'Connect TradingView'">
           TV {{ d.tv_user||'Connect' }}
         </button>
+        <span class="alertwrap">
+          <button type="button" class="alertbtn" :class="{on:pushState==='on'}" @click="pushOpen=!pushOpen"
+            :aria-expanded="pushOpen?'true':'false'" :title="pushState==='on'?'A+ Take it alerts are on':'Get an alert when an A+ setup says Take it'">
+            <span class="bell" aria-hidden="true">🔔</span><span class="dot" v-if="pushState==='on'"></span>
+            <span class="lbl">{{ pushState==='on'?'Alerts on':'Alerts' }}</span></button>
+          <div class="alertpop" v-if="pushOpen" role="dialog" aria-label="A+ setup alerts">
+            <h4>A+ "Take it" alerts</h4>
+            <template v-if="pushState==='on'">
+              <p>On for this device{{ pushDevices>1?(' and '+(pushDevices-1)+' other'+(pushDevices>2?'s':'')):'' }}. You get one alert, with entry, stop and target, when an A+ setup turns "Take it". Tap it to open that market.</p>
+              <div class="row"><button type="button" class="pri" @click="pushTest" :disabled="pushBusy">Send a test</button>
+                <button type="button" @click="pushDisable" :disabled="pushBusy">Turn off</button></div>
+            </template>
+            <template v-else-if="pushState==='ios'"><p>On iPhone, alerts work from the installed app: tap Share, then Add to Home Screen, open Signal Desk from your home screen and turn alerts on there.</p></template>
+            <template v-else-if="pushState==='denied'"><p>Notifications are blocked for this site. Allow them in your browser or phone settings for Signal Desk, then come back here.</p></template>
+            <template v-else-if="pushState==='unsupported'"><p>This browser can't receive alerts. Use Chrome, Edge or the installed app.</p></template>
+            <template v-else>
+              <p>Get one alert on this device whenever an A+ setup turns "Take it", even when the app is closed.</p>
+              <div class="row"><button type="button" class="pri" @click="pushEnable" :disabled="pushBusy">{{ pushBusy?'Turning on…':'Turn on alerts' }}</button></div>
+            </template>
+            <div class="recent" v-if="pushRecent.length"><b>Recent</b>
+              <div v-for="a in pushRecent.slice(0,4)" :key="a.ts+a.title">{{ a.ts.slice(5,16) }} · {{ a.title.replace('Take it: ','') }}</div></div>
+          </div>
+        </span>
         <button type="button" class="tvlink install" v-if="installEvt" @click="installApp" title="Install Signal Desk as an app">Install app</button>
         <button type="button" class="iconbtn" @click="toggleTheme" :aria-label="darkMode?'Switch to light mode':'Switch to dark mode'" :title="darkMode?'Light mode':'Dark mode'">{{ darkMode?'☀':'☾' }}</button>
       </div>
@@ -931,7 +971,7 @@ createApp({
     d:{status:'loading'}, flash:'', prevPx:null, prevDir:null, alertSeen:0,
     acct:10000, riskpct:1,
     now:Date.now(), toasts:[], tid:0,
-    installEvt:null, full:(function(){try{return localStorage.getItem('sd-full')==='1'}catch(e){return false}})(), cpQ:'', cpLog:[], quickQs:['Why this bias?','Should I wait?','How strong is this trend?','Is this a fake breakout?','Where are institutions positioned?','Safest entry?',"Summarize today's market"],
+    installEvt:null, pushState:'off', pushOpen:false, pushBusy:false, pushDevices:0, pushRecent:[], full:(function(){try{return localStorage.getItem('sd-full')==='1'}catch(e){return false}})(), cpQ:'', cpLog:[], quickQs:['Why this bias?','Should I wait?','How strong is this trend?','Is this a fake breakout?','Where are institutions positioned?','Safest entry?',"Summarize today's market"],
     tvu:'',tvp:'',tvsid:'',tvsign:'',tverrMsg:'',authOpen:false,authStep:'signin',authLoading:false,
     tvWidgetSym:null, curvePts:[], macroHelp:false,
     darkMode:false, roster:[], refreshing:false,
@@ -1031,6 +1071,48 @@ createApp({
     signed(v){ return v==null?'--':(v>0?'+':'')+v },
     setupState(r){ if(r.mode==='EXECUTE'&&r.tradeable) return {k:'go',t:'Take it'};
       if(r.mode==='PREPARE') return {k:'prep',t:'Set order'}; return {k:'watch',t:'Watch only'} },
+    // ---- A+ "Take it" alerts (Web Push through the service worker; server side in desk_push.py)
+    pushKeyBytes(k){ const p='='.repeat((4-k.length%4)%4), b=atob((k+p).replace(/-/g,'+').replace(/_/g,'/'));
+      return Uint8Array.from(b,c=>c.charCodeAt(0)) },
+    async pushServer(ep){ const r=await fetch('/api/push/key'+(ep?'?endpoint='+encodeURIComponent(ep):'')); const j=await r.json();
+      this.pushDevices=j.devices||0; this.pushRecent=j.recent||[]; return j },
+    async pushInit(){
+      const ios=/iPad|iPhone|iPod/.test(navigator.userAgent), standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+      if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){ this.pushState=ios&&!standalone?'ios':'unsupported'; return }
+      try{
+        const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription();
+        const j=await this.pushServer(sub&&sub.endpoint);
+        if(sub){ const want=this.pushKeyBytes(j.key), have=new Uint8Array(sub.options.applicationServerKey||[]);
+          if(have.length!==want.length||have.some((v,i)=>v!==want[i])){ await sub.unsubscribe(); this.pushState='off'; return }
+          if(!j.this_device) await this.pushSave(sub);
+          this.pushState='on'; return }
+        this.pushState=Notification.permission==='denied'?'denied':'off';
+      }catch(e){ this.pushState='off' } },
+    async pushSave(sub){ const r=await fetch('/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({subscription:sub.toJSON(),label:(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||''})});
+      const j=await r.json(); if(!j.ok) throw new Error(j.error||'not saved'); this.pushDevices=j.devices },
+    async pushEnable(){ this.pushBusy=true;
+      try{
+        const perm=await Notification.requestPermission();
+        if(perm!=='granted'){ this.pushState=perm==='denied'?'denied':'off'; return }
+        const j=await this.pushServer(), reg=await navigator.serviceWorker.ready;
+        const old=await reg.pushManager.getSubscription(); if(old) await old.unsubscribe();
+        const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:this.pushKeyBytes(j.key)});
+        await this.pushSave(sub); this.pushState='on'; this.toast('Alerts on: you will hear about A+ Take it setups');
+        await this.pushTest();
+      }catch(e){ this.toast('Could not turn alerts on: '+(e.message||e)) }
+      finally{ this.pushBusy=false } },
+    async pushTest(){ this.pushBusy=true;
+      try{ const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription();
+        const r=await fetch('/api/push/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub?sub.endpoint:''})});
+        const j=await r.json(); this.toast(j.ok?'Test alert sent':'Test failed: '+(j.error||'unknown'));
+      }catch(e){ this.toast('Test failed') } finally{ this.pushBusy=false } },
+    async pushDisable(){ this.pushBusy=true;
+      try{ const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription();
+        if(sub){ await fetch('/api/push/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})});
+          await sub.unsubscribe() }
+        this.pushState='off'; this.toast('Alerts off on this device');
+      }catch(e){} finally{ this.pushBusy=false; this.pushOpen=false } },
     async installApp(){ const e=this.installEvt; if(!e) return; this.installEvt=null; e.prompt(); try{ await e.userChoice }catch(x){} },
     toggleFull(){ this.full=!this.full; try{ localStorage.setItem('sd-full',this.full?'1':'0') }catch(e){} this.$nextTick(()=>{ this.mountChart(); this.drawSpark(); this.drawEquity(); this.drawDaily() }) },
     rMult(l,k){ if(!l||l.entry==null||l.sl==null||l[k]==null) return '--'; const risk=Math.abs(l.entry-l.sl);
@@ -1212,7 +1294,11 @@ createApp({
     this.applyTheme();
     window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); this.installEvt=e });
     window.addEventListener('appinstalled',()=>{ this.installEvt=null });
-    if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+    try{ const q=new URLSearchParams(location.search).get('sym'); if(q&&/^[A-Z0-9]{3,12}$/.test(q)) this.sym=q }catch(e){}
+    if('serviceWorker' in navigator){ navigator.serviceWorker.register('/sw.js').then(()=>this.pushInit()).catch(()=>{ this.pushState='unsupported' });
+      navigator.serviceWorker.addEventListener('message',e=>{ const m=e.data||{}; if(m.type==='open-sym'&&m.sym) this.switchSym(m.sym) }); }
+    else this.pushInit();
+    document.addEventListener('click',e=>{ if(this.pushOpen&&!e.target.closest('.alertwrap')) this.pushOpen=false });
     this.tick(); this.fetchRoster(); this.fetchInbox();
     setInterval(()=>this.fetchInbox(),60000);
     setInterval(()=>this.tick(),15000);

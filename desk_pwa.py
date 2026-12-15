@@ -25,10 +25,27 @@ MANIFEST = json.dumps({
 }).encode()
 
 # Network only: prices must always be live, so nothing is cached. The fetch handler makes the
-# desk installable on every browser that still asks for one.
+# desk installable on every browser that still asks for one. The push handlers show the A+
+# "Take it" alerts from desk_push and open the desk on that instrument when tapped.
 SW = b"""self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{});
+self.addEventListener('push',e=>{
+  let m={};try{m=e.data?e.data.json():{}}catch(x){m={title:'Signal Desk',body:e.data?e.data.text():''}}
+  e.waitUntil(self.registration.showNotification(m.title||'Signal Desk',{
+    body:m.body||'',tag:m.tag||'signal-desk',renotify:true,requireInteraction:m.tag!=='test',
+    icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',vibrate:[200,100,200],
+    timestamp:(m.ts||0)*1000||Date.now(),data:{url:m.url||'/',sym:m.sym||null}}));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const d=e.notification.data||{},url=new URL(d.url||'/',self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{
+    for(const c of cs){ if(new URL(c.url).origin===self.location.origin&&'focus' in c){
+      if(d.sym) c.postMessage({type:'open-sym',sym:d.sym}); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
+});
 """
 
 _ICONS = {

@@ -10,3 +10,8 @@ trading_os_data/
 .pytest_cache/
 tools/tv_sync.log
 desk_local.log
+# Alert keys and device subscriptions (desk_push): the VAPID private key must never be committed
+push_vapid.json
+push_subs.json
+push_state.json
+.tz-test-data/
