@@ -1,5 +1,5 @@
 # Signal Desk - works on Render, Koyeb, Hugging Face Spaces (set app_port), etc.
-FROM python:3.12-slim
+FROM python:3.15-slim
 WORKDIR /app
 COPY *.py *.html ./
 COPY trading_os ./trading_os

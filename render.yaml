@@ -9,7 +9,7 @@ services:
     startCommand: python xauusd_trader.py
     envVars:
       - key: PYTHON_VERSION
-        value: "3.12.8"
+        value: "3.15.3"
       - key: SIGNALDESK_USER
         value: trader
       - key: SIGNALDESK_PASS
