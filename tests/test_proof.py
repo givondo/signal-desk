@@ -257,5 +257,15 @@ class Pages(unittest.TestCase):
                 self.assertIn("Signal Desk", h.read())
 
 
+class Refused(unittest.TestCase):
+    def test_each_refusal_waits_longer_up_to_an_hour(self):
+        with mock.patch.dict(sd.tv_pause, {"until": 0, "wait": 0}):
+            waits = []
+            for _ in range(6):
+                sd.tv_refused(1000)
+                waits.append(sd.tv_pause["until"] - 1000)
+        self.assertEqual(waits, [300, 600, 1200, 2400, 3600, 3600])
+
+
 if __name__ == "__main__":
     unittest.main()

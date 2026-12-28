@@ -453,6 +453,15 @@ def fetch_tv(tv_symbol):
                      cookie=tv_cookie_header())
 
 
+tv_pause = {"until": 0, "wait": 0}
+
+
+def tv_refused(now=None):
+    """TradingView said no (403 or 429). Stop asking: 5 minutes, then 10, 20, 40, 60."""
+    tv_pause["wait"] = min(3600, tv_pause["wait"] * 2 or 300)
+    tv_pause["until"] = (now or time.time()) + tv_pause["wait"]
+
+
 def fetch_yahoo_quote(sym):
     url = ("https://query1.finance.yahoo.com/v8/finance/chart/"
            f"{urllib.parse.quote(sym)}?interval=5m&range=1d")
@@ -2133,7 +2142,15 @@ def poller():
                         fetch_news(sym)
                     except Exception:
                         pass
-                raw = fetch_tv(SYMBOLS[sym]["tv"])
+                if time.time() < tv_pause["until"]:
+                    raise RuntimeError("TradingView refused; waiting")
+                try:
+                    raw = fetch_tv(SYMBOLS[sym]["tv"])
+                    tv_pause["wait"] = 0
+                except urllib.error.HTTPError as e:
+                    if e.code in (403, 429):
+                        tv_refused()
+                    raise
                 sig = build_signal(sym, raw)
                 gov = desk_governor()
                 if sig.get("price"):
@@ -2166,8 +2183,10 @@ def poller():
                 if rmod is not None:
                     rmod.on_signal(sym, sig)
             except Exception as e:
+                gov = desk_governor()
                 with state_lock:
-                    latest[sym] = {"status": "error", "error": str(e),
+                    latest[sym] = {"status": "error", "error": str(e), "governor": gov,
+                                   "paused_until": int(tv_pause["until"]) if time.time() < tv_pause["until"] else None,
                                    "ts": time.strftime("%H:%M:%S"),
                                    "history": list(price_history[sym])}
         n += 1

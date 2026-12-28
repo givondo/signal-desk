@@ -11,6 +11,8 @@ python -m unittest discover -s tests
 
 Every 15 seconds the engine pulls multi-timeframe technicals from the TradingView scanner, the macro complex (DXY, yields, VIX and more) and 15m structure, and scores a composite bias per instrument. A signal is only marked tradeable when regime, multi-timeframe agreement, daily bias, macro, session liquidity and extension filters all agree.
 
+Run one desk per internet connection. Two at once doubles the requests, and TradingView then refuses both. When it refuses (403 or 429) the desk stops asking for 5 minutes, then 10, 20, 40 and at most 60.
+
 Tradeable signals are paper-executed and journaled so the statistics are honest:
 
 - limit entries wait for a real fill and expire if they are not filled

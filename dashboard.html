@@ -219,7 +219,7 @@ canvas{width:100%;display:block}
 
   <div v-if="d.status!=='ok' && d.status!=='error' && !roster.length" class="load">Getting live prices…</div>
   <main v-else class="wrap">
-    <div v-if="d.status==='error'" class="err">Can't reach the price feed. Trying again every 15 seconds.</div>
+    <div v-if="d.status==='error'" class="err">{{ d.paused_until ? 'TradingView is refusing requests from this desk. Next try at '+clock(d.paused_until)+'. Trades keep their levels, and the missed time is checked on candles afterwards.' : "Can't reach the price feed. Trying again every 15 seconds." }}</div>
 
     <!-- desk -->
     <div v-show="tab==='desk'">
@@ -379,7 +379,8 @@ createApp({
     aSetups(){ return this.rankedSetups.filter(r=>r.grade==='A+'||r.grade==='A') },
     bSetups(){ return this.rankedSetups.filter(r=>r.grade==='B') },
     groups(){ const o=[]; for(const r of this.roster){ const n={'FX Majors':'Currencies'}[r.grp]||r.grp; let g=o.find(x=>x.name===n); if(!g) o.push(g={name:n,rows:[]}); g.rows.push(r) } return o },
-    headline(){ const g=this.gov, n=this.takeableN, p=this.rankedSetups.filter(r=>this.setupState(r).k==='paper').length;
+    headline(){ if(this.d.status==='error') return 'No live prices right now.';
+      const g=this.gov, n=this.takeableN, p=this.rankedSetups.filter(r=>this.setupState(r).k==='paper').length;
       if(g.halted) return g.halt_why||'The desk has stopped for today.';
       if(n) return n===1?'One proven setup to take now.':n+' proven setups to take now.';
       if(p) return 'Nothing to take. '+(p===1?'One setup is being tested on paper.':p+' setups are being tested on paper.');
@@ -456,6 +457,7 @@ createApp({
     async installApp(){ const e=this.installEvt; if(!e) return; this.installEvt=null; e.prompt(); try{ await e.userChoice }catch(x){} },
     go(){ const h=location.hash.slice(1); this.tab=this.tabs.some(t=>t[0]===h)?h:'desk'; this.menuOpen=this.pushOpen=false; if(this.tab==='record') this.fetchRecord();
       this.$nextTick(()=>{ this.mountChart(); this.drawEquity() }) },
+    clock(t){ return new Date(t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) },
     async fetchRecord(){ try{ this.record=await (await fetch('/api/record')).json(); this.$nextTick(()=>this.drawEquity()) }catch(e){} },
     pct(v){ return v==null?'':(v>0?'+':'')+(+v).toFixed(2)+'%' },
     low(s){ if(!s) return ''; s=String(s).replace(' (proxy)',''); return s.charAt(0).toUpperCase()+s.slice(1).toLowerCase() },
@@ -465,7 +467,7 @@ createApp({
       .replace('Market structure intact','No recent swing has been broken').replace('Market structure broken down','Broke below the last swing').replace('Market structure broken up','Broke above the last swing').replace('Daily rating supports bias (or neutral)','Daily chart does not disagree').replace('15m and 1h aligned','15m and 1h agree')
       .replace(' - ',', ') },
     ud(v){ return v>0?'Up':v<0?'Down':'Flat' },
-    biasText(r){ if(r.status!=='ok') return 'Loading'; if(r.mode==='CLOSED') return 'No live price'; if(!r.direction||r.direction==='NEUTRAL') return 'No trade';
+    biasText(r){ if(r.status==='error') return 'No live price'; if(r.status!=='ok') return 'Loading'; if(r.mode==='CLOSED') return 'No live price'; if(!r.direction||r.direction==='NEUTRAL') return 'No trade';
       return (r.direction==='LONG'?'Buy':'Sell')+', '+r.grade },
     endText(o){ return {SL:'Stopped out',TP2:'Hit second exit','TP1-BE':'Half banked, rest at entry',EXPIRY:'Time ran out',FLIP:'Signal reversed',VOID:'Could not be checked'}[o]||o },
     // how far price has travelled towards the trigger, on a scale of one risk
