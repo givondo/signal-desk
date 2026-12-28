@@ -387,10 +387,18 @@ class Pusher:
     def send_async(self, msg):
         threading.Thread(target=self.send_all, args=(msg,), daemon=True).start()
 
+    def announce(self, msg):
+        """Send one ready-made alert (trend trades) and keep it in the recent list."""
+        self.log.insert(0, {"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "title": msg["title"],
+                            "body": msg["body"], "devices": len(self.subs)})
+        del self.log[20:]
+        if self.subs:
+            self.send_async(msg)
+
     # trigger
     def is_take(self, sig):
         a = sig.get("desk_action") or {}
-        return (sig.get("status") == "ok" and a.get("mode") == "EXECUTE"
+        return (sig.get("status") == "ok" and a.get("mode") in ("EXECUTE", "PAPER")
                 and bool(sig.get("tradeable")) and sig.get("grade") in self.grades
                 and sig.get("direction") in ("LONG", "SHORT"))
 
@@ -425,7 +433,7 @@ class Pusher:
 
 def test_alert():
     return {"title": "Signal Desk alerts are on",
-            "body": "You will get an alert like this when an A+ setup turns \"Take it\".",
+            "body": "You will get one like this for each A+ setup and trend trade.",
             "tag": "test", "url": "/", "ts": int(time.time())}
 
 
@@ -433,6 +441,19 @@ def _fmt(v, dp):
     if v is None:
         return "-"
     return f"{v:,.{dp}f}"
+
+
+def trend_alert(kind, sym, p, off, dp):
+    side = "BUY" if p["dir"] == "LONG" else "SELL"
+    if kind == "open":
+        title = f"Paper only: {sym} {side} · trend trade"
+        body = (f"Entry {_fmt(p['entry'] + off, dp)} · Stop {_fmt(p['stop'] + off, dp)} · "
+                "no target, the stop follows price")
+    else:
+        title = f"Trend trade closed: {sym} {p['r']:+.1f}R"
+        body = f"Out at {_fmt(p['exit'] + off, dp)} · paper trade"
+    return {"title": title, "body": body, "tag": f"trend-{sym}", "url": f"/?sym={sym}",
+            "sym": sym, "ts": int(time.time())}
 
 
 def build_alert(sym, sig):
@@ -447,7 +468,10 @@ def build_alert(sym, sig):
             body += f" · 1:{abs(lv['tp2'] - lv['entry']) / risk:.1f}"
     except (KeyError, TypeError):
         pass
-    body += f"\nConfidence {sig.get('confidence', '-')}% · now {_fmt(sig.get('price'), dp)}"
-    return {"title": f"Take it: {sym} {side} · {sig.get('grade')}",
+    paper = (sig.get("desk_action") or {}).get("mode") == "PAPER"
+    body += f"\nNow {_fmt(sig.get('price'), dp)}"
+    if paper:
+        body += " · not proven yet, don't risk real money"
+    return {"title": f"{'Paper only' if paper else 'Take it'}: {sym} {side} · {sig.get('grade')}",
             "body": body, "tag": f"take-{sym}", "url": f"/?sym={sym}",
             "sym": sym, "ts": int(time.time())}

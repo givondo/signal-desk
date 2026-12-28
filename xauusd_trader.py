@@ -1,5 +1,5 @@
 """
-Signal Desk v4.4 - institutional-grade terminal backend
+Signal Desk v5.0 - trading desk backend
 -----------------------------------------------------
 Serves http://localhost:8899 (dashboard.html) and a JSON API:
 
@@ -8,7 +8,7 @@ Serves http://localhost:8899 (dashboard.html) and a JSON API:
                                   alerts, performance analytics
   /api/ask?sym=..&q=..            rule-based copilot answers from live state
   /api/desk/brief?sym=XAUUSD      Precifarm analyst brief (plain text)
-  /api/roster                     every instrument + desk risk governor
+  /api/roster                     every instrument, risk governor, proof, trend trades
   /api/push/key|subscribe|test    phone and PC alerts for A+ "Take it" setups
   /api/tv_login (POST)            TradingView account session
   /tracker                        Trading OS tracker (journal, prop, capital)
@@ -31,11 +31,13 @@ import time
 import urllib.request
 import urllib.parse
 from collections import deque
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import desk_pwa  # installable app: manifest, service worker, icons
+import desk_proof  # candle replay and the "is it proven?" verdicts
 import desk_push  # A+ "Take it" alerts to phone and PC (Web Push)
+import desk_trend  # trend trades on paper trial
 
 # Optional HTTP Basic auth: set SIGNALDESK_PASS (and optionally
 # SIGNALDESK_USER, default "trader") to require login on every route.
@@ -43,7 +45,7 @@ import desk_push  # A+ "Take it" alerts to phone and PC (Web Push)
 AUTH_USER = os.environ.get("SIGNALDESK_USER", "trader")
 AUTH_PASS = os.environ.get("SIGNALDESK_PASS")
 
-ENGINE_V = "4.4"
+ENGINE_V = "5.0"
 PORT = int(os.environ.get("PORT", 8899))   # PaaS hosts inject PORT
 POLL_SECONDS = 15
 MACRO_EVERY = 4          # macro/candles every 60s
@@ -221,18 +223,18 @@ SYMBOLS = {
     "US30": {"tv": "OANDA:US30USD", "name": "DOW 30", "word": "the Dow",
              "cls": "index", "grp": "Indices", "dp": 1, "per_point": 1,
              "size_note": "$1 / point (CFD)", "spread_est": 2.0,
-             "candles": "^DJI", "news_sym": "^DJI", "session_filter": True,
+             "candles": "YM=F", "news_sym": "^DJI", "session_filter": True,
              "rt": True, "pred_file": _pf("predictions_us30.json")},
-    "NAS100": {"tv": "NASDAQ:NDX", "name": "NASDAQ 100", "word": "the Nasdaq",
+    "NAS100": {"tv": "FOREXCOM:NAS100", "name": "NASDAQ 100", "word": "the Nasdaq",
                "cls": "index", "grp": "Indices", "dp": 1, "per_point": 1,
                "size_note": "$1 / point (CFD)", "spread_est": 1.5,
-               "candles": "^NDX", "news_sym": "^NDX", "session_filter": True,
+               "candles": "NQ=F", "news_sym": "^NDX", "session_filter": True,
                "rt": True, "pred_file": _pf("predictions_nas.json")},
-    "USOIL": {"tv": "NYMEX:CL1!", "name": "WTI CRUDE", "word": "oil",
+    "USOIL": {"tv": "TVC:USOIL", "name": "WTI CRUDE", "word": "oil",
               "cls": "energy", "grp": "Energy", "dp": 2, "per_point": 1000,
               "size_note": "1 lot = 1000 bbl = $1000/pt", "spread_est": 0.03,
               "candles": "CL=F", "news_sym": "CL=F", "session_filter": True,
-              "rt": False, "pred_file": _pf("predictions_oil.json")},
+              "rt": True, "pred_file": _pf("predictions_oil.json")},
 }
 for _s, _c in SYMBOLS.items():
     _c["tv_chart"] = _c["tv"]
@@ -248,7 +250,7 @@ BASE_FIELDS = ["close", "change", "high", "low", "volume",
                "Stoch.K|15", "EMA200|60", "EMA200",
                "Pivot.M.Classic.S1", "Pivot.M.Classic.S2",
                "Pivot.M.Classic.R1", "Pivot.M.Classic.R2",
-               "Pivot.M.Classic.Middle"]
+               "Pivot.M.Classic.Middle", "current_session"]
 TV_FIELDS = BASE_FIELDS + [f + suf for _, suf in TFS for f in TF_FIELDS]
 
 MACRO_SYMS = [
@@ -288,15 +290,21 @@ SCALE_OUT = 0.5            # fraction banked at TP1; runner stop moves to entry
 TP_R = (1.5, 3.0, 4.5)     # TP1/TP2/TP3 in R; protocol minimum is 1.5R to TP1
 
 # Desk risk governor (all instruments combined, desk-timezone trading day).
-# Defaults follow the analyst protocol: 0.5% per trade, 2% daily stop = 4R,
-# max 2% concurrent risk = 4 open tickets, A-grade only after 2 straight losses.
-DAILY_STOP_R = float(os.environ.get("DESK_DAILY_STOP_R", "4"))
+# Defaults are David's Trading OS limits at 0.25% a trade: 0.5% a day = 2R,
+# 1.5% a week = 6R, done for the day after two losses in a row.
+DAILY_STOP_R = float(os.environ.get("DESK_DAILY_STOP_R", "2"))
+WEEKLY_STOP_R = float(os.environ.get("DESK_WEEKLY_STOP_R", "6"))
+STOP_AFTER_LOSSES = int(os.environ.get("DESK_STOP_AFTER_LOSSES", "2"))   # 0 = off
 MAX_OPEN = int(os.environ.get("DESK_MAX_OPEN", "4"))
 LOSS_STREAK_TIGHTEN = int(os.environ.get("DESK_LOSS_STREAK_TIGHTEN", "2"))
 # Correlated exposure: three crypto shorts are one bet, not three. Open tickets
 # are capped per risk cluster (crypto, metals, indices, energy, and FX majors by
 # the direction they put on the US dollar).
 MAX_PER_CLUSTER = int(os.environ.get("DESK_MAX_PER_CLUSTER", "1"))
+# "Take it" needs proof. 0 brings back the old behaviour (every top grade says it).
+REQUIRE_PROOF = os.environ.get("DESK_REQUIRE_PROOF", "1") != "0"
+FROZEN_S = 600             # a live market that has not ticked for this long is shut
+GAP_S = 180                # unseen for longer than this: replay candles, do not guess
 
 try:
     # ZoneInfo when tz data exists; exact rule-based zones otherwise (Windows
@@ -358,6 +366,14 @@ def desk_day(epoch=None):
     if DESK_TZ is None:
         return time.strftime("%m-%d", time.gmtime(epoch))
     return datetime.fromtimestamp(epoch, DESK_TZ).strftime("%m-%d")
+
+
+def desk_week_start(epoch=None):
+    """Monday 00:00 in the desk timezone, as an epoch."""
+    epoch = time.time() if epoch is None else epoch
+    tz = DESK_TZ or timezone.utc
+    d = datetime.fromtimestamp(epoch, tz).replace(hour=0, minute=0, second=0, microsecond=0)
+    return (d - timedelta(days=d.weekday())).timestamp()
 
 
 def market_session(cfg, now=None):
@@ -923,7 +939,7 @@ def desk_action(direction, tradeable, grade, confidence, regime, session, aligne
                           "logged until the Sunday 17:00 New York open."}
     if direction == "NEUTRAL":
         return {"mode": "WAIT", "title": "Stand aside",
-                "detail": "Composite score is inside the neutral band — no directional edge."}
+                "detail": "Composite score is inside the neutral band: no directional edge."}
     blockers = []
     if regime.get("state") == "RANGING":
         blockers.append("ranging chop (ADX filter)")
@@ -940,7 +956,7 @@ def desk_action(direction, tradeable, grade, confidence, regime, session, aligne
     if quality and quality < 58:
         blockers.append(f"signal quality {quality}/100")
     if not tradeable:
-        detail = "Bias only — " + ", ".join(blockers) if blockers else "filters blocking auto-journal"
+        detail = "Bias only: " + ", ".join(blockers) if blockers else "filters blocking auto-journal"
         return {"mode": "CAUTION", "title": f"{direction} observation", "detail": detail}
     if grade in ("A+", "A") and confidence >= 60 and quality >= 62:
         return {"mode": "EXECUTE", "title": "Actionable setup",
@@ -1066,6 +1082,33 @@ def push_alert(sym, typ, msg):
                             "type": typ, "msg": msg})
 
 
+feed_state = {}
+
+
+def feed_guard(sym, sig, now=None, session=None):
+    """Block tickets on a dead price: exchange out of session, a holiday, a stalled
+    feed, or a desk that has just started and has not seen the price move yet."""
+    now = time.time() if now is None else now
+    px, st = sig.get("price"), feed_state.get(sym)
+    if st is None:
+        st = feed_state[sym] = {"px": px, "at": now, "moved": False}
+    elif px != st["px"]:
+        st.update(px=px, at=now, moved=True)
+    why = None
+    if session and session != "market" and SYMBOLS[sym].get("session_filter"):
+        why = "The exchange is closed right now, so this price is not live."
+    elif now - st["at"] > FROZEN_S:
+        why = (f"The price has not moved for {round((now - st['at']) / 60)} minutes. "
+               "Holiday, daily break or a stalled feed.")
+    elif not st["moved"]:
+        why = "Checking that the price is live. This takes a minute after a start."
+    sig["feed"] = {"ok": why is None, "why": why}
+    if why and (sig.get("desk_action") or {}).get("mode") != "CLOSED":
+        sig["tradeable"] = False
+        sig["desk_action"] = {"mode": "CLOSED", "title": "No live price", "detail": why}
+    return why is None
+
+
 def detect_alerts(sym, sig):
     p = prev_state[sym]
     if p.get("direction") and p["direction"] != sig["direction"]:
@@ -1146,7 +1189,7 @@ def build_signal(sym, d):
     macro_age = time.time() - macro_cache.get("epoch", 0)
     macro_scale = 1.0 if macro_age < 150 else 0.55
     if macro_age >= 150:
-        warn.append("Macro feed stale — macro weight reduced")
+        warn.append("Macro feed stale, macro weight reduced")
     blend = CLASS_BLEND.get(cfg["cls"], {"tech": 0.68, "macro": 0.27})
     score = blend["tech"] * tech + blend["macro"] * macro * macro_scale
     stack = 0
@@ -1158,16 +1201,16 @@ def build_signal(sym, d):
     if stack != 0:
         score += 0.045 * stack
         if stack > 0 and tech < 0:
-            warn.append("Price above EMA stack but TA negative — mixed")
+            warn.append("Price above EMA stack but TA negative, mixed")
         if stack < 0 and tech > 0:
-            warn.append("Price below EMA stack but TA positive — mixed")
+            warn.append("Price below EMA stack but TA positive, mixed")
     if tech * macro < -0.03:
         warn.append("Macro and technicals disagree - reduced conviction")
 
     chop_mult, is_chop = tf_chop_penalty(rec15, rec60, rec240)
     if is_chop:
         score *= (1.0 - chop_mult)
-        warn.append("15m/1h/4h mixed — chop filter applied")
+        warn.append("15m/1h/4h mixed, chop filter applied")
 
     cc = candle_cache[sym]
     structure_s = structure_strength(cc)
@@ -1193,7 +1236,7 @@ def build_signal(sym, d):
             score += push
             vol_confirm = True
         elif vr >= 1.8:
-            warn.append("Volume spike — check for climax / news shock")
+            warn.append("Volume spike, check for climax / news shock")
 
     adx = d.get("ADX|60") if intraday else d.get("ADX")
     atr_h = d.get("ATR|60") or d.get("ATR|15") or (d.get("ATR", 0) / 4) \
@@ -1252,30 +1295,30 @@ def build_signal(sym, d):
         sgn_d = 1 if direction == "LONG" else -1
         if rec240 * sgn_d < 0:
             confidence = max(20, confidence - 7)
-            warn.append("4h flow disagrees with bias — reduced confidence")
+            warn.append("4h flow disagrees with bias, reduced confidence")
 
     daily_ok = daily_bias_ok(direction, rec1d)
     if direction != "NEUTRAL" and not daily_ok:
         confidence = max(20, confidence - 9)
         score *= 0.92
-        warn.append("Daily timeframe opposes intraday bias — stand down or reduce size")
+        warn.append("Daily timeframe opposes intraday bias, stand down or reduce size")
 
     extension_atr = price_extension_atr(px, e20h, atr_h)
     if direction == "LONG" and extension_atr >= 1.6:
         confidence = max(20, confidence - int(min(14, (extension_atr - 1.2) * 8)))
-        warn.append(f"Price extended {extension_atr}× ATR above 1h EMA20 — late long")
+        warn.append(f"Price extended {extension_atr}× ATR above 1h EMA20, late long")
     elif direction == "SHORT" and extension_atr >= 1.6:
         confidence = max(20, confidence - int(min(14, (extension_atr - 1.2) * 8)))
-        warn.append(f"Price extended {extension_atr}× ATR below 1h EMA20 — late short")
+        warn.append(f"Price extended {extension_atr}× ATR below 1h EMA20, late short")
 
     matrix = build_matrix(d)
     stoch_k = d.get("Stoch.K|15")
     if stoch_k is not None and direction == "LONG" and stoch_k > 85:
         confidence = max(20, confidence - 8)
-        warn.append("15m Stoch overbought — late long risk")
+        warn.append("15m Stoch overbought, late long risk")
     elif stoch_k is not None and direction == "SHORT" and stoch_k < 15:
         confidence = max(20, confidence - 8)
-        warn.append("15m Stoch oversold — late short risk")
+        warn.append("15m Stoch oversold, late short risk")
     if tech * macro < -0.03 and direction != "NEUTRAL":
         confidence = max(20, round(confidence * 0.88))
 
@@ -1454,6 +1497,9 @@ def build_signal(sym, d):
 class Tracker:
     """Paper-execution journal for one instrument.
 
+    If the desk was not watching (PC asleep, restart), the missed time is replayed on
+    real candles; a ticket nobody can check is voided, never guessed.
+
     Execution is simulated conservatively so the stats can be trusted:
     limit/stop entries wait for price to trade through them, 50% is banked
     at TP1 with the runner stop moved to entry, losses gapping past a stop
@@ -1521,8 +1567,10 @@ class Tracker:
                   "r": round(gross - cost, 2), "acct": 2})
         return p
 
-    def _close(self, outcome, gross, px, now):
+    def _close(self, outcome, gross, px, now, chk="live"):
         p = self.active
+        p.pop("seen", None)
+        p["chk"] = chk
         cost = self._cost_r(p["sl_dist"])
         start = p.get("filled", p["opened"])
         p.update({"outcome": outcome, "gross_r": round(gross, 2),
@@ -1544,11 +1592,95 @@ class Tracker:
         push_alert(sym, "TICKET", f"#{p['id']} {p['dir']} {p['order'].lower()} "
                                   f"@ {p['entry']} cancelled ({why})")
 
-    def update(self, sym, sig, now=None):
+    def catch_up(self, sym, now, bars, px):
+        """Settle the time the desk did not see, on real candles."""
+        p = self.active
+        seen = p.get("seen") or p.get("filled") or p["opened"]
+        i = next((k for k in range(len(bars) - 1, -1, -1) if bars[k][0] <= seen), None)
+        res = None
+        if i is not None:
+            ref = p.get("seen_px")
+            if ref is None:
+                ref = p["entry"] if p["order"] == "MARKET" and seen == p["opened"] else None
+            # futures against spot: the gap between them now, or when last seen
+            basis = bars[i][4] - ref if ref is not None else bars[-1][4] - px
+            res = desk_proof.replay(p, bars, basis, start=seen, expiry=EXPIRY_S,
+                                    pending_ttl=PENDING_TTL_S, bank=SCALE_OUT)
+        if res is None:
+            if p["state"] == "pending":
+                return self._cancel(sym, "desk was offline", now)
+            closed = self._close("VOID", 0.0, px, now, chk="none")
+            closed["r"] = 0.0
+            self.save()
+            push_alert(sym, "TICKET", f"#{closed['id']} voided: desk was offline and no "
+                                      "candles cover the gap")
+            return
+        if res["state"] == "cancelled":
+            return self._cancel(sym, "not filled in time", now)
+        p.update(mfe_r=res["mfe_r"], mae_r=res["mae_r"])
+        if res.get("filled"):
+            p["filled"] = res["filled"]
+        if res["state"] == "closed":
+            closed = self._close(res["outcome"], res["gross"],
+                                 round(res["px"], SYMBOLS[sym]["dp"]), res["at"],
+                                 chk="candles")
+            push_alert(sym, "TICKET", f"#{closed['id']} {closed['dir']} closed "
+                                      f"{closed['outcome']} {closed['r']:+.2f}R net while "
+                                      "the desk was offline (from candles)")
+            return
+        p["state"] = res["state"]
+        if res.get("tp1_ts"):
+            p["tp1_ts"] = res["tp1_ts"]
+        self.save()
+
+    def recheck_old(self, bars, dp=5):
+        """Once: re-score tickets booked before v5 on real candles. The first booking is
+        kept in the ticket and the untouched file is saved beside this one."""
+        todo = [p for p in self.resolved if "chk" not in p]
+        if not todo:
+            return 0
+        bak = self.path + ".before-check"
+        if os.path.exists(self.path) and not os.path.exists(bak):
+            with open(self.path, "rb") as a, open(bak, "wb") as b:
+                b.write(a.read())
+        for p in todo:
+            res = desk_proof.recheck(p, bars, EXPIRY_S)
+            p["booked"] = {k: p.get(k) for k in ("outcome", "gross_r", "r", "exit", "closed")}
+            if res is None:
+                p["chk"] = "none"
+                continue
+            void = res["outcome"] == "VOID"
+            p.update(chk="candles", outcome=res["outcome"], gross_r=round(res["gross"], 2),
+                     r=0.0 if void else round(res["gross"] - self._cost_r(p["sl_dist"]), 2),
+                     exit=round(res["px"], dp), closed=int(res["at"]),
+                     mfe_r=res.get("mfe_r", 0.0), mae_r=res.get("mae_r", 0.0),
+                     dur_min=round((res["at"] - (res.get("filled") or p["opened"])) / 60))
+        self.save()
+        return len(todo)
+
+    def update(self, sym, sig, now=None, bars=None):
+        """`bars()` fetches 5m candles; it is only called after a gap."""
         if sig.get("status") != "ok":
             return
         px, now = sig["price"], (time.time() if now is None else now)
         d = sig["direction"]
+        if self.active and bars is not None:
+            last = self.active.get("seen") or self.active.get("filled") or self.active["opened"]
+            if now - last > GAP_S:
+                try:
+                    got = bars()
+                except Exception:
+                    got = None
+                if got is None and now - last < 24 * 3600:
+                    return                       # no candles right now: try again next poll
+                self.catch_up(sym, now, got or [], px)
+        if self.active:
+            stale = now - (self.active.get("seen") or 0) > 60
+            self.active.update(seen=int(now), seen_px=px)
+            if stale:
+                self.save()
+        if not (sig.get("feed") or {"ok": True})["ok"]:
+            return                               # a dead price can fill or stop nothing
         p = self.active
         if p and p["state"] == "pending":
             sgn = 1 if p["dir"] == "LONG" else -1
@@ -1614,7 +1746,8 @@ class Tracker:
                            "dir": d, "order": order, "model": lv.get("model"),
                            "entry": lv["entry"], "sl": lv["sl"],
                            "tp1": lv["tp1"], "tp2": lv["tp2"],
-                           "sl_dist": sig["sl_dist"],
+                           "sl_dist": sig["sl_dist"], "px0": px, "seen": int(now),
+                           "seen_px": px,
                            "conf": sig["confidence"],
                            "grade": sig.get("grade", "-"),
                            "state": "open" if order == "MARKET" else "pending",
@@ -1629,11 +1762,12 @@ class Tracker:
                        f"#{self.active['id']} {d} {verb} @ {lv['entry']}")
 
     def perf(self):
-        rs = [p["r"] for p in self.resolved]
+        resolved = [p for p in self.resolved if p.get("outcome") != "VOID"]
+        rs = [p["r"] for p in resolved]
         wins = [r for r in rs if r > 0.05]
         losses = [r for r in rs if r < -0.05]
         cum, curve, peak, max_dd = 0.0, [], 0.0, 0.0
-        for p in self.resolved:
+        for p in resolved:
             cum += p["r"]
             peak = max(peak, cum)
             max_dd = max(max_dd, peak - cum)
@@ -1661,15 +1795,15 @@ class Tracker:
             streak_w = max(streak_w, cw)
             streak_l = max(streak_l, cl)
         daily = {}
-        for p in self.resolved:
+        for p in resolved:
             day = desk_day(p.get("closed", p["opened"]))
             daily[day] = round(daily.get(day, 0) + p["r"], 2)
         outcomes = {}
-        for p in self.resolved:
+        for p in resolved:
             outcomes[p["outcome"]] = outcomes.get(p["outcome"], 0) + 1
         by_dir = {}
         for side in ("LONG", "SHORT"):
-            sub = [p["r"] for p in self.resolved if p["dir"] == side]
+            sub = [p["r"] for p in resolved if p["dir"] == side]
             if sub:
                 by_dir[side] = {"n": len(sub),
                                 "wins": sum(1 for r in sub if r > 0.05),
@@ -1683,8 +1817,8 @@ class Tracker:
             kelly = round(max(0.0, (wr / 100) - (1 - wr / 100) / b) * 100, 1)
         filled = len(rs) + (1 if self.active and self.active["state"] != "pending" else 0)
         placed = filled + self.cancelled
-        mfe = [p["mfe_r"] for p in self.resolved if "mfe_r" in p]
-        mae = [p["mae_r"] for p in self.resolved if "mae_r" in p]
+        mfe = [p["mfe_r"] for p in resolved if "mfe_r" in p]
+        mae = [p["mae_r"] for p in resolved if "mae_r" in p]
         return {"n": len(rs), "wins": len(wins), "losses": len(losses),
                 "win_rate": wr, "total_r": round(sum(rs), 2),
                 "avg_r": round(statistics.mean(rs), 2) if rs else None,
@@ -1692,10 +1826,10 @@ class Tracker:
                 "expectancy": round(statistics.mean(rs), 2) if rs else None,
                 "max_dd": round(max_dd, 2) if rs else None,
                 "avg_hold": round(statistics.mean(
-                    [p["dur_min"] for p in self.resolved]), 0) if rs else None,
+                    [p["dur_min"] for p in resolved]), 0) if rs else None,
                 "streak_w": streak_w, "streak_l": streak_l,
                 "kelly": kelly, "avg_win": avg_w, "avg_loss": avg_l,
-                "cost_r": round(sum(p.get("cost_r", 0) for p in self.resolved), 2),
+                "cost_r": round(sum(p.get("cost_r", 0) for p in resolved), 2),
                 "cancelled": self.cancelled,
                 "fill_rate": round(100 * filled / placed) if placed else None,
                 "avg_mfe": round(statistics.mean(mfe), 2) if mfe else None,
@@ -1710,6 +1844,11 @@ class Tracker:
 trackers = {s: Tracker(SYMBOLS[s]["pred_file"], SYMBOLS[s]["spread_est"])
             for s in SYMBOLS}
 pusher = desk_push.Pusher(DATA_DIR)
+trend_book = desk_trend.TrendBook(_pf("trend_book.json"),
+                                  {s: c["spread_est"] for s, c in SYMBOLS.items()},
+                                  {s: c["cls"] for s, c in SYMBOLS.items()})
+trend_state = {"hour": {}, "rows": [], "proof": desk_proof.verdict([])}
+proof_state = {}
 governor_state = {}
 
 
@@ -1727,11 +1866,16 @@ def risk_cluster(sym, direction):
 
 def desk_governor(now=None):
     """Desk-wide risk state across every instrument for today (desk tz)."""
+    now = time.time() if now is None else now
     today = desk_day(now)
-    closed = sorted((p for t in trackers.values() for p in t.resolved
-                     if desk_day(p.get("closed", p["opened"])) == today),
+    done = [p for t in trackers.values() for p in t.resolved if p.get("outcome") != "VOID"]
+    closed = sorted((p for p in done
+                     if now - p.get("closed", p["opened"]) < 36 * 3600
+                     and desk_day(p.get("closed", p["opened"])) == today),
                     key=lambda p: p.get("closed", p["opened"]))
     day_r = round(sum(p["r"] for p in closed), 2)
+    week = desk_week_start(now)
+    week_r = round(sum(p["r"] for p in done if p.get("closed", p["opened"]) >= week), 2)
     streak = 0
     for p in reversed(closed):
         if p["r"] >= -0.05:
@@ -1743,10 +1887,18 @@ def desk_governor(now=None):
         if t.active:
             c = risk_cluster(s, t.active.get("dir"))
             clusters.setdefault(c, []).append(f"{s} {t.active.get('dir')}")
-    halted = day_r <= -DAILY_STOP_R
+    why = None
+    if day_r <= -DAILY_STOP_R:
+        why = f"Daily stop hit: {day_r:+.2f}R against a -{DAILY_STOP_R:g}R limit. Done until tomorrow."
+    elif week_r <= -WEEKLY_STOP_R:
+        why = f"Weekly stop hit: {week_r:+.2f}R against a -{WEEKLY_STOP_R:g}R limit. Done until Monday."
+    elif STOP_AFTER_LOSSES and streak >= STOP_AFTER_LOSSES:
+        why = f"{streak} losses in a row today. Done until tomorrow."
+    halted = why is not None
     tight = streak >= LOSS_STREAK_TIGHTEN
     return {"day": today, "day_r": day_r, "trades_today": len(closed),
-            "daily_stop_r": DAILY_STOP_R,
+            "daily_stop_r": DAILY_STOP_R, "week_r": week_r,
+            "weekly_stop_r": WEEKLY_STOP_R, "halt_why": why,
             "risk_left_r": round(max(0.0, DAILY_STOP_R + min(0.0, day_r)), 2),
             "loss_streak": streak, "tighten_after": LOSS_STREAK_TIGHTEN,
             "open": open_n, "max_open": MAX_OPEN,
@@ -1763,10 +1915,8 @@ def apply_governor(sym, sig, gov):
     if gov["halted"]:
         sig["tradeable"] = False
         sig["desk_action"] = {
-            "mode": "HALT", "title": "Desk halted for the day",
-            "detail": f"Daily stop hit: {gov['day_r']:+.2f}R against a "
-                      f"-{gov['daily_stop_r']:g}R limit. No new tickets until the "
-                      "desk day resets. Review the journal; do not chase losses."}
+            "mode": "HALT", "title": "Desk stopped",
+            "detail": gov["halt_why"]}
         return
     if sig["direction"] == "NEUTRAL" or not sig.get("tradeable"):
         return
@@ -1853,15 +2003,17 @@ def copilot_answer(sym, q):
     if "wait" in ql or "should i" in ql:
         act = sig.get("desk_action") or {}
         if act.get("mode") == "WAIT":
-            return act.get("detail", "Wait — no edge in the neutral band.")
+            return act.get("detail", "Wait: no edge in the neutral band.")
         if not sig["tradeable"]:
-            return (f"Yes — wait. {act.get('detail', 'Filters blocking a live ticket.')} "
+            return (f"Yes, wait. {act.get('detail', 'Filters blocking a live ticket.')} "
                     f"MTF agreement {sig.get('mtf_agreement', 0)}%.")
         g = sig["grade"]
+        if act.get("mode") == "PAPER":
+            return "Paper only. " + act.get("detail", "")
         return (f"Desk says {act.get('mode', 'PREPARE')}: grade {g}, {conf}% confidence, "
                 f"{sig['regime']['state']}. "
                 + ("Actionable with risk-engine sizing."
-                   if g in ("A+", "A", "B") else "Low grade — waiting costs nothing."))
+                   if g in ("A+", "A", "B") else "Low grade, waiting costs nothing."))
     if ("trend" in ql and "strong" in ql) or "how strong" in ql:
         r = sig["regime"]
         al = "aligned" if sig["aligned"] else "mixed"
@@ -1886,11 +2038,11 @@ def copilot_answer(sym, q):
         c = rec or next((m for m in ms if m["name"] == "CONSERVATIVE"), None)
         if not c:
             return "No trade - signal is neutral."
-        return (f"Desk pick: {c['name']} {d} — entry {c['entry']}, stop {c['sl']}, "
+        return (f"Desk pick: {c['name']} {d}: entry {c['entry']}, stop {c['sl']}, "
                 f"TP2 {c['tp2']} (RR 1:{c.get('rr', TP_R[1])}, {c['prob']}% est). {c.get('note', '')}")
     if "risk" in ql or "size" in ql:
         return (f"Use the risk engine: {conf}% confidence, stop distance {sig.get('sl_dist')}, "
-                f"grade {sig['grade']}. Journal {'ON' if sig.get('tradeable') else 'PAUSED'} — "
+                f"grade {sig['grade']}. Journal {'ON' if sig.get('tradeable') else 'PAUSED'}: "
                 f"{(sig.get('desk_action') or {}).get('detail', '')}")
     # default: summary
     act = (sig.get("desk_action") or {}).get("mode", "")
@@ -1903,9 +2055,53 @@ def copilot_answer(sym, q):
 
 # ---------------------------------------------------------------- loop
 
+def refresh_trend(sym, now=None):
+    """Once an hour per market, just after the candle closes."""
+    now = time.time() if now is None else now
+    hour = int(now // 3600)
+    if sym not in desk_trend.MARKETS or now % 3600 < 45 or trend_state["hour"].get(sym) == hour:
+        return
+    bars = desk_proof.fetch_bars(SYMBOLS[sym]["candles"], "1h", "1y")
+    trend_state["hour"][sym] = hour
+    with state_lock:
+        px = (latest.get(sym) or {}).get("price")
+    events = trend_book.step(sym, bars, now)
+    trend_book.set_spot(sym, px)
+    for kind, p in events:
+        off = (trend_book.view.get(sym) or {}).get("off", 0.0)
+        pusher.announce(desk_push.trend_alert(kind, sym, p, off, SYMBOLS[sym]["dp"]))
+
+
+def refresh_proof():
+    """Verdicts and trend rows for the page and for the "Take it" gate."""
+    with state_lock:
+        spot = {s: (latest.get(s) or {}).get("price") for s in desk_trend.MARKETS}
+    groups = desk_proof.desk_groups(trackers)
+    rows = trend_book.rows(spot)
+    for r in rows:
+        r.update(dp=SYMBOLS[r["sym"]]["dp"], per_point=SYMBOLS[r["sym"]]["per_point"],
+                 grp=SYMBOLS[r["sym"]]["grp"])
+    trend_state.update(rows=rows, proof=desk_proof.verdict([p["r"] for p in trend_book.closed]))
+    proof_state.clear()
+    proof_state.update(groups)
+
+
 def poller():
     n = 0
     while True:
+        try:
+            todo = [s for s, t in trackers.items()
+                    if any("chk" not in p for p in t.resolved)]
+            if todo:                                 # one market per poll, in turn
+                old = todo[n % len(todo)]
+                trackers[old].recheck_old(desk_proof.fetch_bars(SYMBOLS[old]["candles"]),
+                                          SYMBOLS[old]["dp"])
+        except Exception as e:
+            print(f"recheck: {e}", file=sys.stderr)
+        try:
+            refresh_proof()
+        except Exception as e:
+            print(f"proof: {e}", file=sys.stderr)
         if n % MACRO_EVERY == 0:
             try:
                 refresh_macro()
@@ -1923,12 +2119,19 @@ def poller():
                         fetch_news(sym)
                     except Exception:
                         pass
-                sig = build_signal(sym, fetch_tv(SYMBOLS[sym]["tv"]))
+                raw = fetch_tv(SYMBOLS[sym]["tv"])
+                sig = build_signal(sym, raw)
                 gov = desk_governor()
+                if sig.get("price"):
+                    feed_guard(sym, sig, session=raw.get("current_session"))
                 apply_governor(sym, sig, gov)
+                if REQUIRE_PROOF:
+                    desk_proof.apply_proof(sig, proof_state)
                 if sig.get("price"):
                     price_history[sym].append([int(time.time()), sig["price"]])
-                    trackers[sym].update(sym, sig)
+                    trackers[sym].update(
+                        sym, sig, bars=lambda s=sym: desk_proof.fetch_bars(
+                            SYMBOLS[s]["candles"], "5m", "5d"))
                     detect_alerts(sym, sig)
                     try:
                         pusher.check(sym, sig)
@@ -1941,6 +2144,10 @@ def poller():
                 with state_lock:
                     latest[sym] = sig
                     governor_state.update(sig["governor"])
+                try:
+                    refresh_trend(sym)
+                except Exception as e:
+                    trend_state["error"] = str(e)
                 rmod = _router_module()
                 if rmod is not None:
                     rmod.on_signal(sym, sig)
@@ -2214,7 +2421,13 @@ class Handler(BaseHTTPRequestHandler):
                     })
                 gov = dict(governor_state)
             self._send(json.dumps({"ts": time.strftime("%H:%M:%S"),
-                                   "symbols": rows, "governor": gov}).encode(),
+                                   "symbols": rows, "governor": gov,
+                                   "proof": {"desk": dict(proof_state),
+                                             "trend": trend_state["proof"],
+                                             "test": desk_proof.TWO_YEAR_TEST,
+                                             "need": desk_proof.PROVEN_TRADES,
+                                             "since": trend_book.started},
+                                   "trend": trend_state["rows"]}).encode(),
                        "application/json")
         elif parsed.path.startswith("/api/push/"):
             self._push("GET", parsed.path, {})

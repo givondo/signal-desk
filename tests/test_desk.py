@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
+from unittest import mock
 
 os.environ["DATA_DIR"] = tempfile.mkdtemp(prefix="sd-test-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -154,9 +155,10 @@ class Governor(unittest.TestCase):
 
     def test_loss_streak_tightens_to_a_grade(self):
         now = 1_800_000_000
-        self.book("XAUUSD", -1.0, now - 200)
-        self.book("EURUSD", -1.0, now - 100)
-        gov = sd.desk_governor(now)
+        self.book("XAUUSD", -0.6, now - 200)
+        self.book("EURUSD", -0.6, now - 100)
+        with mock.patch.object(sd, "STOP_AFTER_LOSSES", 0):
+            gov = sd.desk_governor(now)
         self.assertEqual(gov["loss_streak"], 2)
         s = self.live_sig("B")
         sd.apply_governor("XAUUSD", s, gov)
@@ -167,10 +169,11 @@ class Governor(unittest.TestCase):
 
     def test_daily_stop_halts_desk(self):
         now = 1_800_000_000
-        for i, sym in enumerate(("XAUUSD", "EURUSD", "BTCUSD", "US30")):
-            self.book(sym, -1.03, now - 400 + i)
+        self.book("XAUUSD", -2.05, now - 400)
+        self.book("EURUSD", 0.02, now - 300)
         gov = sd.desk_governor(now)
         self.assertTrue(gov["halted"])
+        self.assertIn("Daily stop", gov["halt_why"])
         s = self.live_sig("A+")
         sd.apply_governor("XAUUSD", s, gov)
         self.assertEqual(s["desk_action"]["mode"], "HALT")

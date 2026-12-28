@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Signal Desk — multi-asset trading terminal with live confluence scores, macro context, and performance analytics.">
+<meta name="description" content="Signal Desk, multi-asset trading terminal with live confluence scores, macro context, and performance analytics.">
 <meta name="theme-color" content="#ffffff" id="meta-theme">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -139,6 +139,26 @@ color:var(--dim);text-transform:uppercase;font-weight:700;display:flex;justify-c
 .tk-rows span,.tk-rows em,.tk-foot,.st-id,.st-lv i,.st-st,.st-rr,.pulse .meta,.pulse .px{font-family:var(--font)!important}
 .st-st{font-size:11px;font-weight:700;text-align:center;padding:5px 8px;border-radius:999px;white-space:nowrap}
 .st-st.s-go{background:var(--g);color:#fff}.st-st.s-prep{background:var(--bt);color:var(--b)}.st-st.s-watch{background:var(--at);color:var(--a)}
+.st-st.s-paper{background:var(--p3);color:var(--dim)}
+.tk-verdict.v-paper{background:var(--p3);border-color:var(--bd2)}
+/* trend trades and the evidence card */
+.duo2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;max-width:1896px;margin:10px auto 0;padding:0 12px}
+@media(max-width:1000px){.duo2{grid-template-columns:1fr;padding:0 8px;gap:8px}}
+.card2{background:var(--p1);border:1px solid var(--bd);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;min-width:0}
+.card2 h2{font-size:14px;font-weight:800;margin:0}.card2 .sub2{font-size:12px;color:var(--dim);line-height:1.5;margin:2px 0 10px}
+.tr-row{display:grid;grid-template-columns:112px minmax(0,1fr) 64px;gap:4px 12px;align-items:center;width:100%;padding:9px 10px;border:0;border-top:1px solid var(--bd);
+background:none;color:var(--tx);text-align:left;font-family:var(--font);cursor:pointer}
+.tr-row:hover{background:var(--p2)}
+.tr-row b{font-size:13px}.tr-row small{display:block;font-size:11px;font-weight:700}
+.tr-tx{font-size:12.5px;line-height:1.45;color:var(--dim)}.tr-tx b{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--tx);font-size:12.5px}
+.tr-r{font-family:var(--mono);font-size:14px;font-weight:800;text-align:right;white-space:nowrap}
+@media(max-width:700px){.card2{padding:12px}.tr-row{grid-template-columns:1fr auto;padding:9px 4px}.tr-row .tr-tx{grid-column:1/3;grid-row:2}}
+.pf{width:100%;border-collapse:collapse;font-size:12.5px}
+.pf th{font-size:11px;font-weight:600;color:var(--dim);text-align:right;padding:4px 6px}.pf td{padding:8px 6px;border-top:1px solid var(--bd);text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.pf th:first-child,.pf td:first-child{text-align:left;font-family:var(--font);font-weight:700;padding-left:0}
+.pf .vd{font-family:var(--font);font-weight:700;font-size:11.5px;white-space:normal;padding-right:0}
+.pf .k-proven{color:var(--g)}.pf .k-losing{color:var(--r)}.pf .k-none,.pf .k-promising{color:var(--a)}.pf .k-early{color:var(--dim)}
+@media(max-width:480px){.pf .opt{display:none}}
 .pulse .pc.idle{opacity:.5}.pulse .pc.idle:hover,.pulse .pc.idle.on{opacity:1}
 .pulse .meta{font-size:10px}
 @media(max-width:700px){.st-row .st-st{grid-column:span 2}}
@@ -487,13 +507,13 @@ body{padding-bottom:env(safe-area-inset-bottom)}
         </button>
         <span class="alertwrap">
           <button type="button" class="alertbtn" :class="{on:pushState==='on'}" @click="pushOpen=!pushOpen"
-            :aria-expanded="pushOpen?'true':'false'" :title="pushState==='on'?'A+ Take it alerts are on':'Get an alert when an A+ setup says Take it'">
+            :aria-expanded="pushOpen?'true':'false'" :title="pushState==='on'?'Trade alerts are on':'Turn on trade alerts'">
             <span class="bell" aria-hidden="true">🔔</span><span class="dot" v-if="pushState==='on'"></span>
             <span class="lbl">{{ pushState==='on'?'Alerts on':'Alerts' }}</span></button>
           <div class="alertpop" v-if="pushOpen" role="dialog" aria-label="A+ setup alerts">
-            <h4>A+ "Take it" alerts</h4>
+            <h4>Trade alerts</h4>
             <template v-if="pushState==='on'">
-              <p>On for this device{{ pushDevices>1?(' and '+(pushDevices-1)+' other'+(pushDevices>2?'s':'')):'' }}. You get one alert, with entry, stop and target, when an A+ setup turns "Take it". Tap it to open that market.</p>
+              <p>On for this device{{ pushDevices>1?(' and '+(pushDevices-1)+' other'+(pushDevices>2?'s':'')):'' }}. You get one alert for each A+ setup and trend trade. It says "Paper only" until that setup is proven.</p>
               <div class="row"><button type="button" class="pri" @click="pushTest" :disabled="pushBusy">Send a test</button>
                 <button type="button" @click="pushDisable" :disabled="pushBusy">Turn off</button></div>
             </template>
@@ -501,11 +521,11 @@ body{padding-bottom:env(safe-area-inset-bottom)}
             <template v-else-if="pushState==='denied'"><p>Notifications are blocked for this site. Allow them in your browser or phone settings for Signal Desk, then come back here.</p></template>
             <template v-else-if="pushState==='unsupported'"><p>This browser can't receive alerts. Use Chrome, Edge or the installed app.</p></template>
             <template v-else>
-              <p>Get one alert on this device whenever an A+ setup turns "Take it", even when the app is closed.</p>
+              <p>Get one alert on this device for each A+ setup and trend trade, even when the app is closed. It says "Paper only" until that setup is proven.</p>
               <div class="row"><button type="button" class="pri" @click="pushEnable" :disabled="pushBusy">{{ pushBusy?'Turning on…':'Turn on alerts' }}</button></div>
             </template>
             <div class="recent" v-if="pushRecent.length"><b>Recent</b>
-              <div v-for="a in pushRecent.slice(0,4)" :key="a.ts+a.title">{{ a.ts.slice(5,16) }} · {{ a.title.replace('Take it: ','') }}</div></div>
+              <div v-for="a in pushRecent.slice(0,4)" :key="a.ts+a.title">{{ a.ts.slice(5,16) }} · {{ a.title }}</div></div>
           </div>
         </span>
         <button type="button" class="tvlink install" v-if="installEvt" @click="installApp" title="Install Signal Desk as an app">Install app</button>
@@ -520,7 +540,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
         </div></div>
       <div><span class="lb">Bias</span><span class="big" :class="dirClass">{{ d.direction||'--' }}</span></div>
       <div><span class="lb">Quality</span><span class="v" :class="(d.signal_quality||0)>=65?'dirL':(d.signal_quality||0)>=50?'dirN':'dirS'">{{ d.signal_quality!=null?d.signal_quality+'/100':(d.confidence!=null?d.confidence+'%':'--') }}</span></div>
-      <div><span class="lb">Confidence</span><span class="v">{{ d.confidence!=null?d.confidence+'%':'--' }}</span></div>
+      <div><span class="lb">Strength</span><span class="v">{{ d.confidence!=null?d.confidence+'/100':'--' }}</span></div>
       <div><span class="lb">Grade</span><span class="big" :style="{color:gradeColor}">{{ d.grade||'-' }}</span></div>
       <div><span class="lb">MTF agree</span><span class="v" :class="(d.mtf_agreement||0)>=70?'dirL':(d.mtf_agreement||0)>=45?'dirN':'dirS'">{{ d.mtf_agreement!=null?d.mtf_agreement+'%':'--' }}</span></div>
       <div><span class="lb">Aligned</span><span class="v" :class="d.aligned?'dirL':'mut'">{{ d.aligned?'YES':'NO' }}</span></div>
@@ -542,7 +562,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
       <div class="sk" v-for="n in 3" :key="n"><div class="sk-line w60"></div><div class="sk-line w80"></div><div class="sk-line tall"></div></div>
     </div>
   </div>
-  <div v-else-if="d.status==='error'" class="errbanner">Feed error: {{ d.error||'unknown' }} — retrying every 15s</div>
+  <div v-else-if="d.status==='error'" class="errbanner">Feed error: {{ d.error||'unknown' }}, retrying every 15s</div>
 
   <div v-if="d.status==='ok' && d.desk_action && full" class="actionbar" :class="d.desk_action.mode">
     <div class="inner">
@@ -565,7 +585,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
         <div class="tk-grade" :style="{color:gradeColor,borderColor:gradeColor}">{{ d.grade||'-' }}</div>
       </div>
       <div class="tk-dir" :class="dirClass">{{ d.direction==='LONG'?'BUY':d.direction==='SHORT'?'SELL':'NO TRADE' }}
-        <span v-if="d.direction!=='NEUTRAL'" class="tk-conf">{{ d.confidence }}% confidence · 1:{{ bestRr }} reward to risk</span></div>
+        <span v-if="d.direction!=='NEUTRAL'" class="tk-conf">Strength {{ d.confidence }}/100 · 1:{{ bestRr }} reward to risk</span></div>
       <div class="tk-verdict" :class="'v-'+verdict.k"><b>{{ verdict.t }}</b><span>{{ verdict.why }}</span></div>
       <template v-if="d.direction!=='NEUTRAL' && d.levels">
         <div class="tk-rows num">
@@ -583,12 +603,12 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 
     <section class="setups" aria-label="A+ setups">
       <div class="st-head"><b>A+ setups</b><span class="mut"><span class="st-takeable" v-if="takeableN">{{ takeableN }} to take now</span>{{ aSetups.length }} graded A+ or A · {{ roster.length }} watched</span></div>
-      <div v-if="!aSetups.length" class="st-empty">No A+ or A setups right now. Next best below, graded B: watch, don't force.</div>
+      <div v-if="!aSetups.length" class="st-empty">No A+ or A setups right now. The best B grades are below.</div>
       <div class="st-list num">
         <button type="button" class="st-row" v-for="r in (aSetups.length?aSetups:bSetups).slice(0,6)" :key="r.sym"
           :class="{on:sym===r.sym, ap:r.grade==='A+'}" @click="switchSym(r.sym)">
           <span class="st-g" :class="'g'+r.grade.replace('+','p')">{{ r.grade }}</span>
-          <span class="st-id"><b>{{ r.sym }}</b><small :class="r.direction==='LONG'?'up':'dn'">{{ r.direction==='LONG'?'BUY':'SELL' }} · {{ r.confidence }}%</small></span>
+          <span class="st-id"><b>{{ r.sym }}</b><small :class="r.direction==='LONG'?'up':'dn'">{{ r.direction==='LONG'?'BUY':'SELL' }}</small></span>
           <span class="st-lv" v-if="r.levels"><i>Entry</i>{{ fmt(r.levels.entry,r.dp) }}</span>
           <span class="st-lv dn" v-if="r.levels"><i>Stop</i>{{ fmt(r.levels.sl,r.dp) }}</span>
           <span class="st-lv up" v-if="r.levels"><i>Target</i>{{ fmt(r.levels.tp2,r.dp) }}</span>
@@ -596,6 +616,32 @@ body{padding-bottom:env(safe-area-inset-bottom)}
           <span class="st-st" :class="'s-'+setupState(r).k">{{ setupState(r).t }}</span>
         </button>
       </div>
+    </section>
+  </div>
+
+  <!-- ============ Trend trades and the evidence behind every setup (29 Dec 2026) ============ -->
+  <div v-if="d.status==='ok' && proof" class="duo2">
+    <section class="card2" aria-label="Trend trades">
+      <h2>Trend trades</h2>
+      <p class="sub2">Slow trades that follow the daily trend in metals and crypto. Paper only while they are on trial.
+        <template v-if="cryptoOpen>1">{{ cryptoOpen }} crypto trades in the same direction are one bet, so split one risk between them.</template></p>
+      <button type="button" class="tr-row" v-for="t in trend" :key="t.sym" @click="switchSym(t.sym)">
+        <span><b>{{ t.sym }}</b><small :class="t.dir==='LONG'?'up':t.dir==='SHORT'?'dn':'mut'">{{ trendLabel(t) }}</small></span>
+        <span class="tr-tx" v-if="t.state==='open'">In at <b>{{ fmt(t.entry,t.dp) }}</b>, stop now <b>{{ fmt(t.stop,t.dp) }}</b>. {{ trendAge(t) }}</span>
+        <span class="tr-tx" v-else-if="t.state==='wait'">{{ t.dir==='LONG'?'Buy if an hour closes above':'Sell if an hour closes below' }} <b>{{ fmt(t.trigger,t.dp) }}</b>, stop <b>{{ fmt(t.stop,t.dp) }}</b>. {{ trendSize(t) }}</span>
+        <span class="tr-tx" v-else-if="t.state==='aside'">The daily trend is mixed.</span>
+        <span class="tr-tx" v-else>Reading the last year of prices…</span>
+        <span class="tr-r" :class="rClass(t.r)">{{ t.state==='open'?r2(t.r):'' }}</span>
+      </button>
+    </section>
+    <section class="card2" aria-label="What has earned trust">
+      <h2>What has earned trust</h2>
+      <p class="sub2">A setup says "Take it" only after {{ proof.need }} checked paper trades with a clear profit. {{ provenN?'':'Nothing has earned it yet.' }}</p>
+      <table class="pf"><thead><tr><th>Setup</th><th>Trades</th><th class="opt">Won</th><th>Average</th><th>Verdict</th></tr></thead><tbody>
+        <tr v-for="p in proofRows" :key="p.name"><td>{{ p.name }}</td><td>{{ p.v.n }}</td><td class="opt">{{ p.v.win!=null?p.v.win+'%':'-' }}</td>
+          <td :class="rClass(p.v.avg_r)">{{ p.v.avg_r!=null?r2(p.v.avg_r):'-' }}</td><td class="vd" :class="'k-'+p.v.k">{{ p.v.t }}</td></tr>
+      </tbody></table>
+      <p class="sub2" style="margin:10px 0 0">Two-year test, last 10 months unseen: desk grades {{ r2(proof.test.desk.holdout.avg_r) }} a trade over {{ proof.test.desk.holdout.n.toLocaleString('en-GB') }} trades, trend trades {{ r2(proof.test.trend.holdout.avg_r) }} over {{ proof.test.trend.holdout.n }}. 1R is the amount risked on one trade.</p>
     </section>
   </div>
 
@@ -607,7 +653,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
           <div class="pc" v-for="r in roster" :key="r.sym" :class="{on:sym===r.sym, idle:!(r.direction==='LONG'||r.direction==='SHORT')}" @click="switchSym(r.sym)">
             <div class="nm">{{ r.sym }}</div>
             <div class="px" :class="r.direction==='LONG'?'up':r.direction==='SHORT'?'dn':'mut'">{{ r.direction==='LONG'?'Buy':r.direction==='SHORT'?'Sell':'No trade' }}</div>
-            <div class="meta">{{ (r.grade&&/[A-D]/.test(r.grade))?('Grade '+r.grade+' · '+r.confidence+'%'):(r.confidence!=null?r.confidence+'%':'') }}</div>
+            <div class="meta">{{ (r.grade&&/[A-D]/.test(r.grade))?('Grade '+r.grade):'' }}</div>
           </div>
         </div>
       </div>
@@ -675,7 +721,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
             <div class="mtx-bar"><i :style="{width:(d.mtf_agreement||0)+'%'}"></i></div>
             <span :class="d.mtf_agreement>=70?'up':d.mtf_agreement>=45?'nt':'dn'">{{ d.mtf_agreement||0 }}%</span>
           </div>
-          <div style="font-size:9px;color:var(--dim2);padding:3px 4px">1m is the data floor — sub-minute frames are not served by the scanner</div>
+          <div style="font-size:9px;color:var(--dim2);padding:3px 4px">1m is the data floor, sub-minute frames are not served by the scanner</div>
         </div>
       </div>
 
@@ -710,7 +756,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
       <div v-if="full" class="panel">
         <div class="ph">Alerts<span class="mut">{{ (d.alerts||[]).length }}</span></div>
         <div class="pb" style="max-height:130px;overflow-y:auto">
-          <div v-if="!(d.alerts||[]).length" class="mut" style="font-size:11px">Alert engine armed — direction flips, alignment, regime and macro shifts, volume spikes, A-grade setups, ticket events.</div>
+          <div v-if="!(d.alerts||[]).length" class="mut" style="font-size:11px">Alert engine armed, direction flips, alignment, regime and macro shifts, volume spikes, A-grade setups, ticket events.</div>
           <div class="alrow" v-for="(a,i) in d.alerts" :key="i">
             <span class="t num">{{ a.ts }}</span><span class="ty">{{ a.type }}</span><span>{{ a.msg }}</span>
           </div>
@@ -758,9 +804,9 @@ body{padding-bottom:env(safe-area-inset-bottom)}
             <div style="border-bottom:1px solid var(--p2)"></div>
           </template>
           <div style="font-size:9px;color:var(--dim2);margin-top:4px">
-            <template v-if="macroHelp">▲ = currently pushing {{ assetWord }} up · ▼ = pushing it down · dot = no meaningful effect right now. Only DXY, 10Y and VIX are scored into the signal — the rest are context.</template>
+            <template v-if="macroHelp">▲ = currently pushing {{ assetWord }} up · ▼ = pushing it down · dot = no meaningful effect right now. Only DXY, 10Y and VIX are scored into the signal, the rest are context.</template>
             <template v-else>▲▼ = current effect on {{ assetWord }} · toggle EXPLAIN for plain-English detail</template>
-            · Fed odds / real yields / calendar need a paid feed — not shown rather than faked</div>
+            · Fed odds / real yields / calendar need a paid feed, not shown rather than faked</div>
         </div>
       </div>
 
@@ -791,7 +837,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
           <div class="recgrid num">
             <div><div class="lb">Est. Win Prob</div><div class="vv">{{ bestProb }}%</div></div>
             <div><div class="lb">Target RR</div><div class="vv">1:{{ bestRr }}</div></div>
-            <div><div class="lb">Confidence</div><div class="vv">{{ d.confidence }}%</div></div>
+            <div><div class="lb">Strength</div><div class="vv">{{ d.confidence }}/100</div></div>
             <div><div class="lb">Est. Hold</div><div class="vv">{{ d.hold_est }}</div></div>
             <div><div class="lb">Exp. Drawdown</div><div class="vv">{{ fmt(d.exp_dd) }}</div></div>
             <div><div class="lb">Stop Dist</div><div class="vv">{{ fmt(d.sl_dist) }}</div></div>
@@ -814,12 +860,12 @@ body{padding-bottom:env(safe-area-inset-bottom)}
               <td class="dn">{{ fmt(m.sl) }}</td><td class="up">{{ fmt(m.tp1) }}</td>
               <td class="up">{{ fmt(m.tp2) }}</td><td>{{ m.rr }}</td><td>{{ m.prob }}</td>
             </tr></tbody></table>
-          <div v-else class="mut" style="padding:8px;font-size:11px">NEUTRAL — no entries. Standing aside is a position.</div>
+          <div v-else class="mut" style="padding:8px;font-size:11px">NEUTRAL, no entries. Standing aside is a position.</div>
         </div>
       </div>
 
       <div class="panel">
-        <div class="ph">{{ d.reasons.headline }}<span class="num">{{ d.confidence }}%</span></div>
+        <div class="ph">{{ d.reasons.headline }}<span class="num">{{ d.confidence }}/100</span></div>
         <div class="pb">
           <div class="chk" v-for="(it,i) in d.reasons.items" :key="i">
             <span class="c" :class="it.ok?'up':'mut'">{{ it.ok?'✓':'✗' }}</span>
@@ -840,7 +886,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
       <div class="panel">
         <div class="ph">Risk Engine</div>
         <div class="pb">
-          <div class="rin">ACCT $<input type="number" v-model.number="acct" class="num"> RISK %<input type="number" v-model.number="riskpct" step="0.25" class="num"></div>
+          <div class="rin">ACCT $<input type="number" v-model.number="acct" class="num"> RISK %<input type="number" v-model.number="riskpct" step="0.05" class="num"></div>
           <div class="riskgrid num">
             <div><div class="lb">Position Size</div><div class="vv">{{ risk.lots }} lots</div></div>
             <div><div class="lb">$ Risk</div><div class="vv dn">${{ risk.usd }}</div></div>
@@ -856,7 +902,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
             <span v-for="c in clusterList" :key="c.name" class="cl" :class="c.full?'full':''">{{ c.name }} {{ c.n }}/{{ gov.max_per_cluster }} <small>{{ c.syms }}</small></span>
           </div>
           <div class="govbar" :title="'Desk day '+signed(gov.day_r)+'R'"><i :style="{width:riskUsedPct+'%',background:riskUsedPct>=75?'var(--r)':riskUsedPct>=40?'var(--a)':'var(--g)'}"></i></div>
-          <div style="font-size:9px;color:var(--dim2);margin-top:5px">{{ d.size_note }} · Kelly from tracked history · desk governor: daily stop, max open tickets, {{ gov.max_per_cluster||1 }} per correlated group, A-grade only after {{ gov.tighten_after||2 }} straight losses</div>
+          <div style="font-size:9px;color:var(--dim2);margin-top:5px">{{ d.size_note }} · Kelly from tracked history · desk stops at -{{ gov.daily_stop_r }}R a day, -{{ gov.weekly_stop_r }}R a week or 2 losses in a row · {{ gov.max_per_cluster||1 }} trade per correlated group</div>
         </div>
       </div>
 
@@ -923,7 +969,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 
   <div class="morebar" v-if="d.status==='ok'"><button type="button" @click="toggleFull">{{ full?'Hide full analysis':'Show full analysis' }}</button></div>
 <footer class="foot">15 instruments · Metals, Crypto, FX, Indices, Energy · hotkeys <kbd>1</kbd>–<kbd>9</kbd> · refresh 15s · TradingView + Yahoo<br>
-  Rule-based copilot (no LLM). All R figures net of estimated spread. <strong style="font-weight:600;color:var(--dim)">Educational only — not financial advice.</strong></footer>
+  Rule-based copilot (no LLM). All R figures net of estimated spread. <strong style="font-weight:600;color:var(--dim)">Educational only, not financial advice.</strong></footer>
 
   <!-- auth modal -->
   <div class="overlay" v-if="authOpen" @click.self="closeAuth">
@@ -947,7 +993,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
         <button class="mbtn" :disabled="authLoading" @click="tvCookie"><span v-if="authLoading" class="spin"></span>{{ authLoading?'CONNECTING…':'CONNECT' }}</button>
         <button class="blink" @click="authStep='signin';tverrMsg=''">← Back</button>
       </template>
-      <div class="mnote">Credentials go from this PC directly to tradingview.com.<br>Only the session token is stored locally — never your password.</div>
+      <div class="mnote">Credentials go from this PC directly to tradingview.com.<br>Only the session token is stored locally, never your password.</div>
     </div>
   </div>
 
@@ -969,12 +1015,12 @@ createApp({
       ['Energy',[['USOIL','WTI Crude · USOIL']]],
     ],
     d:{status:'loading'}, flash:'', prevPx:null, prevDir:null, alertSeen:0,
-    acct:10000, riskpct:1,
+    acct:10000, riskpct:0.25,
     now:Date.now(), toasts:[], tid:0,
     installEvt:null, pushState:'off', pushOpen:false, pushBusy:false, pushDevices:0, pushRecent:[], full:(function(){try{return localStorage.getItem('sd-full')==='1'}catch(e){return false}})(), cpQ:'', cpLog:[], quickQs:['Why this bias?','Should I wait?','How strong is this trend?','Is this a fake breakout?','Where are institutions positioned?','Safest entry?',"Summarize today's market"],
     tvu:'',tvp:'',tvsid:'',tvsign:'',tverrMsg:'',authOpen:false,authStep:'signin',authLoading:false,
     tvWidgetSym:null, curvePts:[], macroHelp:false,
-    darkMode:false, roster:[], refreshing:false,
+    darkMode:false, roster:[], refreshing:false, proof:null, trend:[],
   }},
   computed:{
     perf(){ return this.d.perf||{} },
@@ -1040,6 +1086,7 @@ createApp({
       if(!d.direction||d.direction==='NEUTRAL') return {k:'wait',t:'Stand aside',why:a.detail||'No directional edge right now.'};
       if(m==='CLOSED') return {k:'wait',t:'Market closed',why:a.detail||''};
       if(m==='HALT') return {k:'stop',t:'Desk stopped for today',why:a.detail||''};
+      if(m==='PAPER') return {k:'paper',t:'Paper trade only',why:a.detail||'Not proven yet.'};
       if(m==='EXECUTE'&&d.tradeable) return {k:'go',t:'Take it',why:a.detail||'Every desk check passes.'};
       if(m==='PREPARE') return {k:'prep',t:'Set the order at the entry',why:a.detail||'Wait for price to reach the entry.'};
       return {k:'watch',t:"Watch only, don't trade yet",why:a.detail||'One or more desk checks failed.'} },
@@ -1047,9 +1094,14 @@ createApp({
       const g=d.price-l.entry, tol=Math.pow(10,-(d.dp!=null?d.dp:2))*2;
       return Math.abs(g)<=tol?'at the entry price':this.fmt(Math.abs(g))+(g>0?' above':' below')+' the entry' },
     // only live, directional calls; takeable setups first ("Take it", then "Set order", then "Watch only"), then grade, then confidence
-    rankedSetups(){ const rank={'A+':0,'A':1,'B':2,'C':3,'D':4}, st={go:0,prep:1,watch:2};
+    rankedSetups(){ const rank={'A+':0,'A':1,'B':2,'C':3,'D':4}, st={go:0,prep:1,paper:2,watch:3};
       return this.roster.filter(r=>r.status==='ok'&&(r.direction==='LONG'||r.direction==='SHORT')&&r.grade&&rank[r.grade]!=null)
         .sort((a,b)=>(st[this.setupState(a).k]-st[this.setupState(b).k])||(rank[a.grade]-rank[b.grade])||((b.confidence||0)-(a.confidence||0))) },
+    proofRows(){ const p=this.proof||{}, d=p.desk||{}, e={n:0,k:'early',t:'No checked trades yet'};
+      return [['Trend trades',p.trend],['Desk A+',d['A+']],['Desk A',d.A],['Desk B',d.B]].map(x=>({name:x[0],v:x[1]||e})) },
+    provenN(){ return this.proofRows.filter(p=>p.v.k==='proven').length },
+    cryptoOpen(){ const o=this.trend.filter(t=>t.state==='open'&&t.grp==='Crypto'), n=d=>o.filter(t=>t.dir===d).length;
+      return Math.max(n('LONG'),n('SHORT')) },
     takeableN(){ return this.aSetups.filter(r=>this.setupState(r).k==='go').length },
     aSetups(){ return this.rankedSetups.filter(r=>r.grade==='A+'||r.grade==='A') },
     bSetups(){ return this.rankedSetups.filter(r=>r.grade==='B') },
@@ -1068,8 +1120,16 @@ createApp({
   methods:{
     fmt(v,n){ if(n==null) n=(this.d.dp!=null?this.d.dp:2);
       return v==null?'--':(+v).toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}) },
+    trendLabel(t){ const side=t.dir==='LONG'?'BUY':'SELL';
+      return t.state==='open'?side+' running':t.state==='wait'?'Waiting to '+(t.dir==='LONG'?'buy':'sell'):t.state==='aside'?'Stand aside':'Loading' },
+    trendAge(t){ const h=Math.max(0,(this.now/1000-t.opened)/3600), a=h<1?'Just opened':h<48?'Open '+Math.round(h)+' h':'Open '+Math.round(h/24)+' days';
+      return a+(t.trial?'.':', not counted in the trial.') },
+    trendSize(t){ if(!t.risk||!t.per_point) return ''; const usd=this.acct*this.riskpct/100, lots=Math.floor(usd/(t.risk*t.per_point)*100)/100;
+      return lots>=0.01?lots.toFixed(2)+' lots risks $'+Math.round(usd)+'.':'The smallest size, 0.01 lots, risks $'+Math.round(t.risk*t.per_point/100)+', above your $'+Math.round(usd)+'.' },
+    r2(v){ return (v>0?'+':'')+(+v).toFixed(2)+'R' },
     signed(v){ return v==null?'--':(v>0?'+':'')+v },
-    setupState(r){ if(r.mode==='EXECUTE'&&r.tradeable) return {k:'go',t:'Take it'};
+    setupState(r){ if(r.mode==='PAPER') return {k:'paper',t:'Paper only'}; if(r.mode==='CLOSED') return {k:'watch',t:'No live price'};
+      if(r.mode==='EXECUTE'&&r.tradeable) return {k:'go',t:'Take it'};
       if(r.mode==='PREPARE') return {k:'prep',t:'Set order'}; return {k:'watch',t:'Watch only'} },
     // ---- A+ "Take it" alerts (Web Push through the service worker; server side in desk_push.py)
     pushKeyBytes(k){ const p='='.repeat((4-k.length%4)%4), b=atob((k+p).replace(/-/g,'+').replace(/_/g,'/'));
@@ -1098,7 +1158,7 @@ createApp({
         const j=await this.pushServer(), reg=await navigator.serviceWorker.ready;
         const old=await reg.pushManager.getSubscription(); if(old) await old.unsubscribe();
         const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:this.pushKeyBytes(j.key)});
-        await this.pushSave(sub); this.pushState='on'; this.toast('Alerts on: you will hear about A+ Take it setups');
+        await this.pushSave(sub); this.pushState='on'; this.toast('Alerts are on');
         await this.pushTest();
       }catch(e){ this.toast('Could not turn alerts on: '+(e.message||e)) }
       finally{ this.pushBusy=false } },
@@ -1134,7 +1194,7 @@ createApp({
         const j=await r.json(); this.inboxN=(j.fills||[]).length; }catch(e){}
     },
     async fetchRoster(){ try{
-      const r=await fetch('/api/roster'); this.roster=(await r.json()).symbols||[];
+      const r=await fetch('/api/roster'); const j=await r.json(); this.roster=j.symbols||[]; this.proof=j.proof||null; this.trend=j.trend||[];
     }catch(e){} },
     async refreshNow(){ this.refreshing=true; await this.tick(); await this.fetchRoster(); this.refreshing=false },
     switchSym(s){ if(this.sym===s)return; this.sym=s; this.prevPx=null; this.prevDir=null;
@@ -1275,7 +1335,7 @@ createApp({
     async tvLogin(){ this.tverrMsg='';this.authLoading=true;
       try{ const r=await this.tvpost({mode:'password',username:this.tvu.trim(),password:this.tvp});
         if(r.ok){this.tvp='';this.authOpen=false;this.toast('TV connected: '+r.username);this.tick()}
-        else this.tverrMsg=(r.error||'login failed')+' — Google-created accounts have no password: use Continue with Google';
+        else this.tverrMsg=(r.error||'login failed')+', Google-created accounts have no password: use Continue with Google';
       } finally{this.authLoading=false} },
     async tvCookie(){ this.tverrMsg='';this.authLoading=true;
       try{ const r=await this.tvpost({mode:'cookie',sessionid:this.tvsid.trim(),sessionid_sign:this.tvsign.trim()});
