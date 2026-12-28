@@ -599,7 +599,7 @@ createApp({
       navigator.serviceWorker.addEventListener('message',e=>{ const m=e.data||{}; if(m.type==='open-sym'&&m.sym) this.switchSym(m.sym) }); }
     else this.pushInit();
     document.addEventListener('click',e=>{ if(!e.target.closest('.popwrap')) this.pushOpen=this.menuOpen=false });
-    window.addEventListener('hashchange',()=>this.go()); this.go();
+    window.addEventListener('hashchange',()=>{ this.go(); scrollTo(0,0) }); this.go();
     this.tick(); this.fetchRoster();
     setInterval(()=>{ if(this.tab==='record') this.fetchRecord() },60000);
     setInterval(()=>this.tick(),15000);
