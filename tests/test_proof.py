@@ -239,5 +239,23 @@ class Trend(unittest.TestCase):
         self.assertTrue(all(p["dir"] == "LONG" for p in book.closed))
 
 
+class Pages(unittest.TestCase):
+    def test_record_lists_checked_and_first_booking(self):
+        t = tracker()
+        t.resolved = [{"id": 1, "dir": "LONG", "grade": "A", "opened": 1, "closed": 5, "entry": 1,
+                       "exit": 2, "outcome": "SL", "r": -1.0, "booked": {"r": 2.2}},
+                      {"id": 2, "dir": "LONG", "grade": "A", "opened": 1, "closed": 3, "entry": 1,
+                       "exit": 2, "outcome": "TP2", "r": 2.1}]
+        with mock.patch.dict(sd.trackers, {"XAUUSD": t}, clear=True):
+            rows = sd.closed_tickets()
+        self.assertEqual([(p["id"], p["r"], p["booked"]) for p in rows],
+                         [(2, 2.1, 2.1), (1, -1.0, 2.2)])
+
+    def test_pages_ship_with_the_desk(self):
+        for f in (sd.DASH_FILE, sd.LEARN_FILE):
+            with open(f, encoding="utf-8") as h:
+                self.assertIn("Signal Desk", h.read())
+
+
 if __name__ == "__main__":
     unittest.main()

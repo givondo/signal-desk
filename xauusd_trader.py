@@ -317,6 +317,7 @@ except Exception:          # unknown DESK_TZ without tzdata: fixed UTC session h
     _LON = _NY = DESK_TZ = None
 AUTH_FILE = os.path.join(DATA_DIR, "tv_auth.json")
 DASH_FILE = os.path.join(BASE_DIR, "dashboard.html")   # read-only shipped asset
+LEARN_FILE = os.path.join(BASE_DIR, "learn.html")      # the trading course
 TRACKER_FILE = os.path.join(BASE_DIR, "tracker.html")  # Trading OS tracker page
 ROUTER_FILE = os.path.join(BASE_DIR, "router.html")  # live/prop portfolio router page
 TRACKER_MAX_BODY = 1024 * 1024  # broker history imports can be large
@@ -2072,6 +2073,19 @@ def refresh_trend(sym, now=None):
         pusher.announce(desk_push.trend_alert(kind, sym, p, off, SYMBOLS[sym]["dp"]))
 
 
+def closed_tickets():
+    """Every closed desk ticket, oldest first, with the checked and the first result."""
+    out = []
+    for s, t in trackers.items():
+        for p in list(t.resolved):
+            out.append({"sym": s, "id": p.get("id"), "dir": p.get("dir"),
+                        "grade": p.get("grade"), "opened": p.get("opened"),
+                        "closed": p.get("closed"), "entry": p.get("entry"),
+                        "exit": p.get("exit"), "outcome": p.get("outcome"), "r": p.get("r"),
+                        "booked": (p.get("booked") or p).get("r"), "dp": SYMBOLS[s]["dp"]})
+    return sorted(out, key=lambda p: p["closed"] or 0)
+
+
 def refresh_proof():
     """Verdicts and trend rows for the page and for the "Take it" gate."""
     with state_lock:
@@ -2408,6 +2422,7 @@ class Handler(BaseHTTPRequestHandler):
                         "status": st.get("status", "starting"),
                         "direction": st.get("direction"),
                         "price": st.get("price"),
+                        "change_pct": st.get("change_pct"),
                         "grade": st.get("grade"),
                         "confidence": st.get("confidence"),
                         "tradeable": st.get("tradeable"),
@@ -2429,6 +2444,15 @@ class Handler(BaseHTTPRequestHandler):
                                              "since": trend_book.started},
                                    "trend": trend_state["rows"]}).encode(),
                        "application/json")
+        elif parsed.path == "/api/record":
+            self._send(json.dumps({"desk": closed_tickets()}).encode(), "application/json")
+        elif parsed.path in ("/learn", "/learn/"):
+            try:
+                with open(LEARN_FILE, "rb") as f:
+                    body = f.read()
+            except OSError:
+                body = b"<h3>learn.html missing</h3>"
+            self._send(body, "text/html; charset=utf-8")
         elif parsed.path.startswith("/api/push/"):
             self._push("GET", parsed.path, {})
         elif parsed.path.startswith("/api/tracker/"):

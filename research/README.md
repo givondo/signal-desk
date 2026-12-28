@@ -4,7 +4,7 @@ Run in this folder (needs `numpy` and `pandas`; the desk itself does not):
 
 ```
 python fetch_bars.py && python features.py
-python test_desk_rules.py && python test_entries.py && python holdout.py
+python test_desk_rules.py && python test_entries.py && python test_daily.py && python holdout.py
 ```
 
 **Method.** Two years of hourly candles, 15 markets. Entries fill at the next open, a candle that
@@ -24,5 +24,12 @@ charged. March to December 2026 was kept back and looked at once, after the rule
 - The trend rule stayed positive, but the unseen result is weak (weekly t about 0.2) and well within
   luck. Its worst unseen run was 37R with every market traded, 19R with one trade per group.
   That is why it is on paper trial and not marked proven.
-- Seven entry ideas were compared, so some of the good result while choosing is luck.
-  Do not pick another rule from the unseen period: it has now been used.
+- One Ethereum trade (17 August 2026, +25R) made the whole unseen gain. Without it the unseen months lose
+  19R with one trade per group, 11R with every market traded.
+- Nine entry ideas were compared (seven hourly in `test_entries.py`, two daily in `test_daily.py`), so
+  some of the good result while choosing is luck. The unseen period has now been used: the chosen rule and
+  the two runners-up were all looked at there. Do not pick another rule from it.
+- Yahoo's futures candles are wrong on 22 June and 6 July 2026 (the high and low stop resetting). Leaving
+  those hours out moves the metals result on unseen data from -0.01R to -0.04R a trade; the overall
+  +0.05R does not change.
+- Costs, not direction, sink the desk rules: about +0.05R a trade before costs, 0.09R paid.
