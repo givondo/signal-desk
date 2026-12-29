@@ -319,7 +319,7 @@ createApp({
     ans(){ if(this.d.status==='error') return {h:'No live prices',p:'Do nothing until they are back.'};
       const g=this.gov, go=this.aSetups.concat(this.bSetups).find(r=>this.setupState(r).k==='go');
       if(g.halted){ const w=/Monday/.test(g.halt_why||''), s=86400-((this.now/1000+10800)%86400), h=Math.floor(s/3600), m=Math.floor(s%3600/60);
-        return {h:w?'Done for this week':'Done for today',p:(g.halt_why||'').split(/[.:] /)[0]+'. '+(w?'Desk setups start again on Monday.':'Desk setups start again at midnight, in '+(h?h+' h ':'')+m+' min.')} }
+        return {h:w?'Done for this week':'Done for today',p:(g.halt_why||'').split(/[.:] /)[0]+'. '+(w?'New setups from Monday.':'New setups in '+(h?h+' h ':'')+m+' min.')} }
       if(go) return {h:(go.direction==='LONG'?'Buy ':'Sell ')+this.names[go.sym],p:'Grade '+go.grade+' is proven and every check passes.',go:go.sym};
       const n=this.trendSorted.find(t=>t.state==='wait'), p=this.rankedSetups.filter(r=>this.setupState(r).k==='paper').length;
       return {h:'Nothing to take',p:(p?(p===1?'One setup is':p+' setups are')+' being tested on paper. ':'')+(n?'The closest trigger is '+this.names[n.sym]+', '+this.away(n).toLowerCase()+'.':'')} },
