@@ -214,8 +214,8 @@ main table{font-size:15px}main td,main th{padding:8px 8px}.lft td,.lft th{text-a
 @media(max-width:640px){.lab{padding:16px}.hide{display:none}.tabs a{padding:0 9px}}
 #tr{scroll-margin-top:130px}
 
-:root{--ln2:#7aaaf7;--b:#0b57d0;--bh:#0842a0;--bt:#e6effd;--navy:#0842a0;--panel:#0b57d0;--bd:#dbe3f0;--bd2:#b9c6da;--tx:#141a26;--dim:#4d5870;--p2:#f3f7fe;--p3:#e3ebf8;--sky:#d3e3fd;--g:#13733a}
-html[data-theme="dark"]{--ln2:#4577d4;--b:#a8c7fa;--bh:#c4d9fc;--bt:#14284a;--navy:#c4d9fc;--panel:#0a48ad;--bg:#0e131c;--p1:#0e131c;--bd:#263044;--bd2:#3c4963;--tx:#e8ecf5;--dim:#a9b4c9;--p2:#161c28;--p3:#222b3c;--sky:#123a78;--on:#0e131c}
+:root{--cdn:#a9c8fb;--cdl:#7ba9f0;--ln2:#7aaaf7;--b:#0b57d0;--bh:#0842a0;--bt:#e6effd;--navy:#0842a0;--panel:#0b57d0;--bd:#dbe3f0;--bd2:#b9c6da;--tx:#141a26;--dim:#4d5870;--p2:#f3f7fe;--p3:#e3ebf8;--sky:#d3e3fd;--g:#13733a}
+html[data-theme="dark"]{--cdn:#2c4f8a;--cdl:#4f78bd;--ln2:#4577d4;--b:#a8c7fa;--bh:#c4d9fc;--bt:#14284a;--navy:#c4d9fc;--panel:#0a48ad;--bg:#0e131c;--p1:#0e131c;--bd:#263044;--bd2:#3c4963;--tx:#e8ecf5;--dim:#a9b4c9;--p2:#161c28;--p3:#222b3c;--sky:#123a78;--on:#0e131c}
 .lx{display:grid;grid-template-columns:clamp(272px,24vw,348px) minmax(0,1fr)}
 .ldeck{background:var(--panel);color:#fff;position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:14px}
 .ldeck :focus-visible{outline-color:#fff}.lmark{display:flex;align-items:center;gap:9px;padding:4px 20px;color:#fff;font-weight:600;font-size:16px}.lmark:hover{text-decoration:none}
@@ -364,7 +364,7 @@ function trainer(){ const box=$('#tr'); let c,done; const N={1:'Buy',0:'Stand as
   const a=c.b.length-1,x0=x(a-48);
   g+=`<line x1="${x0}" x2="${x(a)+10}" y1="${y(c.hi)}" y2="${y(c.hi)}" stroke="var(--b)" stroke-dasharray="5 4"/><line x1="${x0}" x2="${x(a)+10}" y1="${y(c.lo)}" y2="${y(c.lo)}" stroke="var(--b)" stroke-dasharray="5 4"/><text x="${w-56}" y="${y(c.hi)+4}">${c.hi}</text><text x="${w-56}" y="${y(c.lo)+4}">${c.lo}</text>`;
   if(show) g+=`<rect x="${x(a)+(x(1)-x(0))/2}" y="4" width="${w-62-x(a)}" height="${h-24}" fill="var(--bt)" opacity=".6"/>`;
-  B.forEach((b,i)=>{ const up=b[3]>=b[0],col=up?'var(--b)':'var(--tx)'; g+=`<line x1="${x(i)}" x2="${x(i)}" y1="${y(b[1])}" y2="${y(b[2])}" stroke="${col}"/><rect x="${x(i)-cw/2}" y="${y(Math.max(b[0],b[3]))}" width="${cw}" height="${Math.max(1,Math.abs(y(b[0])-y(b[3])))}" fill="${up?'var(--bg)':'var(--tx)'}" stroke="${col}"/>` });
+  B.forEach((b,i)=>{ const up=b[3]>=b[0],col=up?'var(--b)':'var(--cdl)'; g+=`<line x1="${x(i)}" x2="${x(i)}" y1="${y(b[1])}" y2="${y(b[2])}" stroke="${col}"/><rect x="${x(i)-cw/2}" y="${y(Math.max(b[0],b[3]))}" width="${cw}" height="${Math.max(1,Math.abs(y(b[0])-y(b[3])))}" fill="${up?'var(--b)':'var(--cdn)'}" stroke="${col}"/>` });
   if(show&&c.a) g+=`<polyline fill="none" stroke="var(--r)" stroke-width="2.5" points="${c.st.slice(0,240).map((v,i)=>x(a+1+i)+','+y(v)).join(' ')}"/>`;
   g+=`<text x="4" y="${h-4}">${show?'Shaded: what came next'+(c.a?', stop in red':''):(PH?'72 hours. Dashed: 48-hour high and low':'Last 72 hours, with the 48-hour high and low dashed')}</text>`;
   const D=c.d,dm=Math.max(...D.flat()),dn=Math.min(...D.flat()),dx=i=>4+i/(D.length-1)*(w-70),dy=v=>8+(dm-v)/(dm-dn)*110,pl=(k,col,sw)=>`<polyline fill="none" stroke="${col}" stroke-width="${sw}" points="${D.map((d,i)=>dx(i)+','+dy(d[k])).join(' ')}"/>`;
