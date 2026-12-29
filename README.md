@@ -11,6 +11,8 @@ python -m unittest discover -s tests
 
 Every 15 seconds the engine pulls multi-timeframe technicals from the TradingView scanner, the macro complex (DXY, yields, VIX and more) and 15m structure, and scores a composite bias per instrument. A signal is only marked tradeable when regime, multi-timeframe agreement, daily bias, macro, session liquidity and extension filters all agree.
 
+Run one desk per internet connection. Two at once doubles the requests, and TradingView then refuses both. When it refuses (403 or 429) the desk stops asking for 5 minutes, then 10, 20, 40 and at most 60.
+
 Tradeable signals are paper-executed and journaled so the statistics are honest:
 
 - limit entries wait for a real fill and expire if they are not filled
@@ -18,7 +20,13 @@ Tradeable signals are paper-executed and journaled so the statistics are honest:
 - gapped stops are booked at the actual price; estimated spread is charged on every trade
 - MFE and MAE are recorded per ticket
 
-A desk-wide risk governor sits above every instrument: a daily stop in R, a cap on open tickets, one open ticket per correlated group, and A-grade only after a losing streak. Correlated groups are crypto, metals, indices and energy, with FX majors grouped by the direction they put on the US dollar (short EURUSD and long USDJPY are both long USD), so three crypto shorts cannot fill the desk as if they were three separate bets. When the daily stop is hit the whole desk shows HALT until the next EAT trading day.
+**"Take it" has to be earned (v5).** A setup says "Paper only" until 60 checked paper trades show a clear profit (95% one-sided). The page shows the count and verdict for each grade. `research/` holds the two-year test behind this.
+
+**Checked results (v5).** If the desk was not watching (PC asleep, restart), the missed time is replayed on real 5m candles. A ticket nobody can check is voided. Tickets from before v5 are re-checked once; the first booking stays in the ticket and the old file is kept as `*.before-check`. No ticket opens on a price that is not moving.
+
+**Trend trades (v5).** `desk_trend.py` runs one slow rule on gold, silver, BTC, ETH, SOL and XRP: a 48-hour breakout in the direction of the daily trend, 3 ATR stop, 6 ATR trail. It is on paper trial and logged in `trend_book.json`.
+
+A desk-wide risk governor sits above every instrument: a stop for the day (-2R), for the week (-6R) and after two losses in a row, a cap on open tickets, and one open ticket per correlated group. Correlated groups are crypto, metals, indices and energy, with FX majors grouped by the direction they put on the US dollar (short EURUSD and long USDJPY are both long USD), so three crypto shorts cannot fill the desk as if they were three separate bets. When the daily stop is hit the whole desk shows HALT until the next EAT trading day.
 
 ## Trading tracker and Trading OS
 
@@ -94,9 +102,12 @@ Neither can place, modify or cancel an order. MCP servers that drive TradingView
 |---|---|---|
 | `SIGNALDESK_PASS` / `SIGNALDESK_USER` | unset / `trader` | HTTP Basic auth on every route except health |
 | `DATA_DIR` | app dir | where journals and state persist |
-| `DESK_DAILY_STOP_R` | `4` | desk halts at this daily loss in R |
+| `DESK_DAILY_STOP_R` | `2` | desk halts at this daily loss in R |
 | `DESK_MAX_OPEN` | `4` | maximum open or working tickets across the desk |
 | `DESK_MAX_PER_CLUSTER` | `1` | maximum open tickets per correlated group |
+| `DESK_WEEKLY_STOP_R` | `6` | weekly loss in R that stops the desk until Monday |
+| `DESK_STOP_AFTER_LOSSES` | `2` | losses in a row that stop the desk for the day (0 = off) |
+| `DESK_REQUIRE_PROOF` | `1` | 0 lets unproven setups say "Take it" again |
 | `DESK_LOSS_STREAK_TIGHTEN` | `2` | consecutive losses before A-grade only |
 | `DESK_TZ` | `Africa/Nairobi` | trading-day boundary |
 | `DESK_ACCOUNT_BALANCE`, `DESK_RISK_PER_TRADE_PCT` | `0`, `0.5` | lot sizing in the analyst brief |

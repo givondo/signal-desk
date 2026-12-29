@@ -295,7 +295,8 @@ def sync_paper(resolved_by_symbol: dict[str, list[dict]]) -> int:
     for sym, tickets in sorted(resolved_by_symbol.items()):
         for p in sorted(tickets, key=lambda t: t.get("closed", 0)):
             tid = f"PAPER-{sym}-{p.get('id')}-{p.get('opened')}"
-            if tid in existing or "r" not in p or not p.get("closed"):
+            if tid in existing or "r" not in p or not p.get("closed") \
+                    or p.get("outcome") == "VOID":
                 continue
             row = {
                 "trade_id": tid, "account_type": "PAPER", "account_label": PAPER_LABEL,

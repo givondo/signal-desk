@@ -15,3 +15,8 @@ push_vapid.json
 push_subs.json
 push_state.json
 .tz-test-data/
+# Paper record of the trend rule, and the untouched copy of older records
+trend_book.json
+*.before-check
+research/bars.json.gz
+research/*.pkl

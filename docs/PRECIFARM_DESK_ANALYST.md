@@ -48,11 +48,11 @@ Sections: DESK STATUS, SESSION CLOCK, MARKET BRIEF, SIGNALS, WATCHLIST, NO-TRADE
 
 Direct, specific, unemotional. No hype. Uncertainty in numbers. Once per day disclaimer: analysis for educational and decision-support purposes; not financial advice.
 
-## ENGINE ENFORCEMENT (v4.4)
+## ENGINE ENFORCEMENT (v5.0)
 
 The live engine now enforces the risk framework itself rather than leaving it to the reader of the brief.
 
-Desk governor, across all instruments, on the EAT trading day: a daily stop of 4R (2% at 0.5% per trade) halts every new ticket; a cap of 4 open tickets (2% concurrent risk); after 2 consecutive losses the desk publishes A-grade only and the brief threshold rises to 8/10. Override with `DESK_DAILY_STOP_R`, `DESK_MAX_OPEN`, `DESK_LOSS_STREAK_TIGHTEN`, `DESK_TZ`.
+Desk governor, across all instruments, on the EAT trading day: a daily stop of 2R (0.5% at 0.25% per trade), a weekly stop of 6R and two losses in a row each halt every new ticket; a cap of 4 open tickets (2% concurrent risk); after 2 consecutive losses the desk publishes A-grade only and the brief threshold rises to 8/10. Override with `DESK_DAILY_STOP_R`, `DESK_MAX_OPEN`, `DESK_LOSS_STREAK_TIGHTEN`, `DESK_TZ`.
 
 Targets: TP1 at 1.5R (the protocol minimum), TP2 at 3R, TP3 at 4.5R. With the 50% scale-out a full winner pays 2.25R gross.
 
