@@ -583,19 +583,149 @@ height:clamp(408px,calc(100vh - 176px),680px)}
 .tk-h{font-size:12px;font-weight:700;color:var(--dim);margin:12px 0 4px;display:none}
 .tk-part.off{display:none}
 .tk-body{display:flex;flex-direction:column}
-@media(min-width:901px) and (max-height:559px){.cockpit{height:384px}.ticket,.setups{padding:9px 12px}.tk-verdict{padding:5px 10px;margin-bottom:6px}.tk-verdict span{display:none}.tk-dir{font-size:25px;margin:0 0 5px}.tk-grade{height:36px}.seg{margin-bottom:5px}.nine li{padding:2px;font-size:12px}
-  .tk-row{padding:4px 10px}.tk-rows{gap:4px}.tk-foot{margin-top:6px}}
-@media(min-width:901px) and (min-height:840px),(max-width:900px){.ticket .seg{display:none}.tk-part.off{display:block}.tk-h{display:block}.tk-part{order:2}.tk-part.first{order:1}.tk-part.first .tk-h{margin-top:0}}
 .lb,.riskgrid .lb,.tilerow .lb,.strip .lb{font-family:var(--font)}
-@media(min-width:901px) and (min-height:560px) and (max-height:680px){.ticket{padding:9px 12px}.tk-verdict{padding:5px 10px;margin-bottom:6px}.tk-dir{margin:0 0 6px;font-size:27px}.seg{margin-bottom:6px}.nine li{padding:2px;font-size:12px}.tk-row{padding:5px 10px}}
 .st-top .st-id,.st-lvs .st-lv,.st-top .st-st{grid-column:auto!important;grid-row:auto!important}
 @media(max-width:900px){.cockpit .chartbox{order:2}.setups{order:3}.st-row.nr.far{display:none}}
 @media(max-width:700px){.appbar{gap:8px}.instr{grid-row:2;grid-column:1/3}.head-sync{grid-row:2;grid-column:3/-1;justify-self:end}.symsel{padding:9px 10px}}
 @media(max-width:480px){.chartbox .ph .q span:last-child{display:none}.chartbox .seg button{padding:8px 9px}}
 .tk-verdict.v-stop span{display:block!important;color:var(--tx)}
 @media(min-width:901px) and (max-width:1180px){.dots9{gap:2px}.dots9 i{width:7px}.st-near{gap:7px}.st-near b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
-@media(min-width:901px) and (min-height:780px) and (max-height:839px){.ticket .seg{display:none}.tk-part.off{display:block}.tk-h{display:block;margin-top:9px}.tk-part{order:2}.tk-part.first{order:1}.tk-part.first .tk-h{margin-top:0}
-  .ticket{padding:9px 12px}.tk-verdict{padding:5px 10px;margin-bottom:6px}.tk-dir{margin:0 0 5px;font-size:27px}.nine li{padding:1px 2px;font-size:12px}.tk-rows{gap:4px}.tk-row{padding:4px 10px}.tk-foot{margin-top:5px}}
+
+/* ---------- refinement: fewer boxes, one accent per meaning ----------
+   gold and black = how good a setup is; green and red = direction and money; everything else is ink or grey */
+:root{--bg:#f3f4f6;--p2:#f7f8f9;--bd:#e3e5e9;--mono:var(--font);--shadow:none;--gb:#0b0d10;--gt2:#e4c04a;--seg:#111827;--header-bg:#fff}
+html[data-theme="dark"]{--bg:#0b0d10;--p1:#13171e;--chart-bg:#13171e;--shadow:none;--gb:#e4c04a;--gt2:#0b0d10;--seg:#e4c04a;--header-bg:#0f1217}
+body{font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
+.num,.mono{font-variant-numeric:tabular-nums}
+button{font-family:var(--font)}
+/* header */
+.apphead{background:var(--header-bg);backdrop-filter:none;border-bottom:0;box-shadow:none}
+.appbar{padding:7px 16px;display:flex;align-items:center;gap:14px}
+.brand{flex:none}.brand-mark{width:34px;height:34px}.brand-txt .sub{display:none}.brand-txt .name{font-size:15px;font-weight:700}
+.instr{display:none}
+.today{font-size:13px;color:var(--dim);white-space:nowrap}.today b{color:var(--tx);font-weight:600}.today b.dn{color:var(--r)}.today b.up{color:var(--g)}
+.head-actions{margin-left:auto;display:flex;align-items:center;gap:4px;flex-wrap:nowrap}
+.head-sync{font-size:13px;margin-right:6px;white-space:nowrap}.head-sync button{border:0;background:none;color:var(--dim);font-size:15px;padding:4px 6px;cursor:pointer}
+.clockline{font-size:13px;margin-right:8px}
+.tvlink,.alertbtn,.iconbtn{border:0!important;background:none!important;box-shadow:none;height:36px;border-radius:8px;font-size:13px;font-weight:600;color:var(--dim);padding:0 11px}
+.iconbtn{width:36px;padding:0;display:inline-grid;place-items:center}
+.tvlink:hover,.alertbtn:hover,.iconbtn:hover,.head-sync button:hover{background:var(--p3)!important;color:var(--tx)}
+.alertbtn.on,.tvlink.on{color:var(--tx)}
+/* market tabs */
+.pulsebox{max-width:none;margin:0;padding:0;background:var(--header-bg);border-bottom:1px solid var(--bd);position:relative;z-index:5}
+.pulse{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:0;max-width:1920px;margin:0 auto;padding:0 10px}
+.pulse .pc{border:0;border-radius:0;background:none!important;box-shadow:none!important;padding:5px 2px 7px;text-align:center;position:relative;opacity:1;min-height:46px;cursor:pointer}
+.pulse .pc:hover{background:var(--p3)!important}
+.pulse .pc::after{content:'';position:absolute;left:10%;right:10%;bottom:0;height:3px;border-radius:3px 3px 0 0;background:transparent}
+.pulse .pc.on::after{background:var(--gold)}
+.pulse .nm{font:600 13px/1.3 var(--font);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:clip}
+.pulse .pc.on .nm,.pulse .pc.hot .nm{color:var(--tx)}.pulse .pc.on .nm{font-weight:700}
+.pulse .px{font:600 12px/1.3 var(--font);margin:1px 0 0;display:flex;gap:5px;justify-content:center;align-items:center}
+.pulse .pc.idle .px,.pulse .pc.idle .nm{color:var(--dim)}.pulse .pc.idle:not(.on) .nm{opacity:.75}
+.g{display:inline-grid;place-items:center;font-style:normal;font-weight:700;border-radius:5px;background:var(--p3);color:var(--dim);height:18px;min-width:22px;padding:0 4px;font-size:11.5px;line-height:1}
+.g.ap{background:var(--gb);color:var(--gt2)}.g.a{background:none;color:var(--a);box-shadow:inset 0 0 0 1.5px var(--gold)}
+/* first screen */
+.cockpit{grid-template-columns:304px minmax(0,1fr) 320px;gap:10px;padding:10px 16px 0;height:clamp(338px,calc(100vh - 150px),760px)}
+.ticket,.setups,.panel-chart,.panel,.sumbar{border:1px solid var(--bd)!important;border-radius:12px;background:var(--p1);box-shadow:none}
+.ticket{padding:14px 16px 12px}
+.tk-head{align-items:flex-start}.tk-sym{font-size:14px;font-weight:600;color:var(--tx)}.tk-sym .mut{font-size:13px;font-weight:500;margin-left:4px}
+.tk-head .g{height:30px;min-width:38px;border-radius:8px;font-size:17px;padding:0 8px}
+.tk-dir{font-size:34px;font-weight:700;letter-spacing:-.6px;margin:2px 0 2px;line-height:1.15;display:block}
+.tk-say{font-size:13.5px;line-height:1.4;color:var(--dim)}.tk-say b{color:var(--tx);font-weight:600}.tk-say.v-stop b{color:var(--r)}.tk-say.v-go b{color:var(--g)}
+.bar9{display:flex;align-items:center;gap:3px;margin:11px 0 12px;flex:none;font-size:12.5px;color:var(--dim);font-weight:600;white-space:nowrap}
+.bar9 i,.dots9 i{flex:1;height:5px;border-radius:3px;background:var(--p3);box-shadow:none}.bar9 i{background:var(--bd)}.bar9 i.y,.dots9 i.y{background:var(--seg)}.bar9 span{margin-left:8px}
+.bar9.full i.y{background:var(--gold)}
+.seg{border-radius:9px;background:var(--p3)}.seg button{border-radius:7px;padding:5px 9px;font-size:12.5px;color:var(--dim)}
+.seg button.on{box-shadow:0 1px 2px rgba(16,24,40,.12)}html[data-theme="dark"] .seg button.on{background:#2c3543}
+.tk-h{font-size:12.5px;font-weight:600;color:var(--dim);margin:14px 0 2px}
+.tk-rows{gap:0;display:block}
+.tk-row,.tk-rows.idle .tk-row{border:0;border-radius:0;background:none;padding:8px 0;border-bottom:1px solid var(--bd);display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;min-height:0}
+.tk-row:last-child{border-bottom:0}
+.tk-row span{font-size:13.5px;font-weight:500;color:var(--tx);display:block}.tk-row span em{display:inline;font-size:12.5px;margin-left:7px;color:var(--dim)}
+.tk-row b{font-size:18px;font-weight:700;letter-spacing:-.2px}
+.tk-rows.idle .tk-row b{font-size:16px;font-weight:600;color:var(--dim)}.tk-rows.idle .tk-row span{color:var(--dim)}
+.tk-foot{margin-top:8px;font-size:13px;color:var(--tx);border:0;padding:0}.tk-foot.q{color:var(--dim)}
+.nine li{grid-template-columns:1fr auto;padding:7px 0;font-size:13.5px;border-bottom:1px solid var(--bd)}.nine li:last-child{border-bottom:0}
+.nine .no{font-weight:500;color:var(--tx)}.nine small{font-size:12.5px}
+.passed{font-size:12.5px;line-height:1.5;color:var(--dim);margin-top:6px}.passed b{font-weight:600;color:var(--tx)}
+/* chart */
+.chartbox .ph{background:none;border-bottom:0;padding:10px 10px 6px 16px;min-height:0}
+.chartbox .ph .q{align-items:baseline;gap:10px}.chartbox .ph .q .nm2{font-size:14px;font-weight:600}.chartbox .ph .q b{font-size:22px;letter-spacing:-.4px}
+.chartbox .ph .q span:last-child{font-size:13.5px;font-weight:600}
+/* setups */
+.setups{padding:14px 0 0}
+.st-head{padding:0 16px;margin:0 0 6px;display:block}.st-head b{font-size:15px;letter-spacing:0;text-transform:none;font-weight:700;color:var(--tx)}
+.st-head span{display:block;font-size:13px;color:var(--dim);background:none!important;padding:0!important;margin-top:1px;font-weight:500}
+.st-scroll{gap:0;padding:0 0 6px}
+.st-sub{font-size:12.5px;font-weight:600;padding:12px 16px 4px;margin:0}
+.st-row,.st-row.ap,.st-row.on,.st-row.ap.on{border:0;border-radius:0;background:none;padding:10px 16px;box-shadow:none;border-left:0;position:relative;width:100%;text-align:left}
+.st-row:hover{background:var(--p2)}
+.st-row.on,.st-row.ap.on{background:var(--p3)}.st-row.on::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold)}
+.st-row+.st-row::after{content:'';position:absolute;left:16px;right:16px;top:0;height:1px;background:var(--bd)}
+.st-row.on::after,.st-row.on+.st-row::after{background:transparent}
+.st-row.nr{padding:9px 16px}
+.st-id b{font-size:14px;font-weight:600}.st-id small{font-size:13px;font-weight:600}
+.st-top .g{height:22px;min-width:30px;font-size:13px}
+.st-lvs{margin-top:7px}.st-lv{font-size:13.5px;font-weight:600}.st-lv i{font-size:12px;color:var(--dim)}
+.st-st{font-size:12px;padding:0;background:none!important;color:var(--dim)}.st-st.s-go{color:var(--g)}.st-st.s-prep{color:var(--b)}
+.st-near b{font-size:14px;font-weight:600}.st-near b small{font-size:13px;font-weight:600}.st-near{font-size:12.5px}
+.dots9{gap:2px;width:84px;flex:none}.dots9 i{width:auto;height:5px}
+/* detail panels */
+.three,.duo2{padding:0 16px!important;gap:10px}.sumbar{margin-left:16px!important;margin-right:16px!important}
+.ph{background:none;border-bottom:0;text-transform:none;letter-spacing:0;font-size:15px;font-weight:700;color:var(--tx);padding:13px 16px 4px;min-height:0}
+.ph>span,.ph .mut,.ph .num,.ph .mono{font-size:13px;font-weight:500;color:var(--dim);letter-spacing:0;text-transform:none}
+.pb .ph{padding:10px 0 2px!important;font-size:13px;font-weight:600;color:var(--dim)}
+.pb{padding:6px 16px 14px}
+.kv{font-size:13.5px;padding:7px 0;border-bottom:1px solid var(--bd)}.kv:last-of-type{border-bottom:0}.kv .k{font-size:13.5px;text-transform:none}
+.chk{font-size:13.5px;padding:4px 0}
+.rng{margin-top:6px}.rlb,.splitlbl{font-size:12.5px}.splitbar{height:5px}
+.riskgrid{border:0;gap:0 24px}.riskgrid>div{border:0!important;border-bottom:1px solid var(--bd)!important;padding:8px 0}.riskgrid .lb{font-size:12.5px;color:var(--dim)}.riskgrid .vv{font-size:15px;font-weight:600}
+.rin{font-size:13px;color:var(--dim)}.rin input{font-size:14px;background:var(--p2);border:1px solid var(--bd);padding:6px 8px}
+.small{font-size:12px}.clusters{font-size:12px}
+.morebar{margin:12px auto 0;padding:0 16px}.morebar button{border:0;background:none;color:var(--tx);font-weight:600;font-size:14px;padding:12px 24px;border-radius:10px}.morebar button:hover{background:var(--p3)}
+.sc .k,.mtx th,.led th,.mdl th{font-weight:500;color:var(--dim)}
+.modal{border-radius:14px}
+.note{padding:0 16px}.note div{background:var(--at);border:0}
+/* sizes */
+@media(min-width:901px){.tk-body{overflow-y:auto}}
+@media(max-width:1100px){.today .lim,.clockline{display:none}}
+@media(min-width:901px) and (max-width:1180px){.cockpit{grid-template-columns:268px minmax(0,1fr) 272px;gap:8px;padding:8px 12px 0}.pulse .nm{font-size:12px}.pulse .px{font-size:11.5px;gap:4px}.pulse .g{font-size:10.5px;height:16px;min-width:19px;padding:0 3px}
+  .st-head,.st-row,.st-row.nr,.st-row.ap,.st-row.on,.st-row.ap.on{padding-left:13px;padding-right:13px}.dots9{width:62px}.dots9 i{width:auto}.st-lv{font-size:13px}.ticket{padding:12px 13px 10px}.three,.duo2{padding:0 12px!important}}
+@media(min-width:901px) and (min-height:800px){.ticket .seg{display:none}.tk-part.off,.tk-h{display:block}.tk-part{order:2}.tk-part.first{order:1}.tk-part.first .tk-h{margin-top:0}}
+@media(min-width:901px) and (max-height:799px){.ticket .seg{display:flex;margin-bottom:4px}.tk-part.off,.tk-h{display:none}.tk-part{order:0}}
+@media(min-width:901px) and (max-height:559px){.cockpit{height:clamp(332px,calc(100vh - 112px),420px)}.ticket{padding:9px 13px 8px}.setups{padding-top:9px}.tk-dir{font-size:26px;margin:0}.tk-say span{display:inline!important}.bar9{margin:7px 0 7px}.tk-row,.tk-rows.idle .tk-row{padding:4px 0}.nine li{padding:4px 0;font-size:13px}.tk-foot{margin-top:4px;font-size:12.5px}.pulse .pc{min-height:42px;padding:3px 2px 5px}.passed{margin-top:3px}
+  .tk-head{margin:0}.chartbox .ph{padding:7px 8px 3px 13px}.chartbox .ph .q b{font-size:19px}.st-row,.st-row.ap,.st-row.on,.st-row.ap.on{padding-top:7px;padding-bottom:7px}}
+@media(max-width:900px){
+  .appbar{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;padding:8px 12px}.instr{display:block;grid-row:2;grid-column:1/-1;max-width:none}.symsel{background:var(--p3);border:0;border-radius:10px;font-weight:600;width:100%}
+  .today{display:none}.alertbtn .lbl{display:none}.page{display:flex;flex-direction:column}.pulsebox{order:2;margin:8px 8px 0;border:1px solid var(--bd);border-radius:12px;background:var(--p1)}.page>.three,.page>.sumbar,.page>.duo2,.page>.morebar{order:3}
+  .pulse{grid-template-columns:repeat(5,minmax(0,1fr));padding:4px}.pulse .pc{padding:8px 2px 9px}
+  .cockpit{height:auto;grid-template-columns:minmax(0,1fr);padding:8px 8px 0;gap:8px}.three,.duo2{padding:0 8px!important}.three{margin-top:8px}.sumbar{margin-left:8px!important;margin-right:8px!important}
+  .ticket .seg{display:none}.tk-part.off,.tk-h{display:block}.tk-part{order:2}.tk-part.first{order:1}.tk-part.first .tk-h{margin-top:0}.tk-row,.tk-rows.idle .tk-row{padding:10px 0}.nine li{padding:9px 0}.st-row,.st-row.ap,.st-row.nr{padding-top:12px;padding-bottom:12px}
+  .tk-dir{font-size:38px}.head-sync{margin-right:2px}}
+@media(max-width:480px){.chartbox .ph .q b{font-size:18px}.chartbox .ph{padding-left:14px}.head-actions{gap:0}.tvlink,.alertbtn{padding:0 9px}}
+.ticket,.ticket.is-buy,.ticket.is-sell{border-top-color:var(--bd)!important}
+.chartbox .ph .q b,.chartbox .ph .q .nm2{color:var(--tx)}.chartbox .ph .q .up{color:var(--g)}.chartbox .ph .q .dn{color:var(--r)}
+.dots9 i{background:var(--bd)}
+.mine{display:none}.mine .tk-row b{font-size:15px;font-weight:600;color:var(--tx)}
+@media(min-width:901px){.cockpit{height:clamp(338px,calc(100vh - 150px),700px)}}
+@media(min-width:901px) and (min-height:820px),(max-width:900px){.mine{display:block;order:3}.mine .tk-h{display:block}.tk-foot.z{display:none}.mine .tk-row{padding:7px 0}}
+@media(min-width:901px) and (max-height:559px){.cockpit{height:clamp(332px,calc(100vh - 112px),420px)}.passed.m{display:none}.tk-say:not(.v-stop) span{display:none!important}}
+.riskgrid{background:none!important;gap:0 24px!important}.riskgrid>div{background:none!important}
+.three .panel>.pb{padding:6px 16px 14px!important}
+.brand-txt .name{white-space:nowrap}
+.sc .k{text-transform:lowercase;display:block}.sc .k::first-letter{text-transform:uppercase}
+.strip{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr));overflow:visible}.strip>*{border-right:0!important;padding:12px 16px!important}
+.tilerow{display:grid!important;grid-template-columns:repeat(15,minmax(0,1fr));gap:10px 0}.tilerow>*{border:0!important;padding:4px 8px 4px 0!important}
+.mdl th,.led th,.mtx th{text-transform:none}
+@media(max-width:1500px){.tilerow{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(max-width:900px){.strip{grid-template-columns:repeat(4,minmax(0,1fr))}.tilerow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.head-sync button{display:none}.brand{gap:8px}}
+@media(min-width:901px) and (max-height:559px){.tk-row,.tk-rows.idle .tk-row{padding:3px 0}}
+.led th,.mdl th{text-transform:lowercase}.led th::first-letter,.mdl th::first-letter{text-transform:uppercase}
+.tilerow{background:none!important}.tilerow>*{background:none!important}
+.led th,.mdl th{text-transform:none}.led th::first-letter,.mdl th::first-letter{text-transform:none}.three.two .sc .k{text-transform:none}
+@media(max-width:700px){.head-actions .tvlink.tv{display:none}}
+@media(min-width:901px) and (max-width:1000px){.head-sync{display:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style></head><body>
 
@@ -604,19 +734,20 @@ height:clamp(408px,calc(100vh - 176px),680px)}
     <div class="appbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">SD</div>
-        <div class="brand-txt"><div class="name">Signal Desk</div><div class="sub">Clear trade plans for 15 markets</div></div>
+        <div class="brand-txt"><div class="name">Signal Desk</div></div>
       </div>
       <div class="instr">
         <select id="sym-select" class="symsel" :value="sym" @change="switchSym($event.target.value)" aria-label="Choose a market">
           <optgroup v-for="g in symGroups" :key="g[0]" :label="g[0]"><option v-for="s in g[1]" :key="s[0]" :value="s[0]">{{ s[1] }}</option></optgroup>
         </select>
       </div>
+      <span class="today" v-if="gov.daily_stop_r" title="Result of today's desk trades. 1R is the amount risked on one trade.">Today <b :class="gov.day_r<0?'dn':gov.day_r>0?'up':''">{{ signed(gov.day_r) }}R</b><span class="lim">, stops at -{{ gov.daily_stop_r }}R</span></span>
       <div class="head-actions">
         <span class="head-sync"><span class="live" :class="{off:!!err}" aria-hidden="true"></span>{{ err?'No live prices':'Live '+((d.ts||'').slice(11,16)||'') }}
           <button type="button" @click="refreshNow" :disabled="refreshing" aria-label="Refresh now" title="Refresh now">{{ refreshing?'…':'↻' }}</button></span>
-        <span class="clockline">Next 15m candle in {{ countdown }}</span>
+        <span class="clockline">Next candle {{ countdown }}</span>
         <a class="tvlink learn" href="/learn">Learn</a>
-        <button type="button" class="tvlink tv" :class="{on:d.tv_user}" @click="openAuth" :title="d.tv_user?'TradingView connected':'Connect TradingView'">TV {{ d.tv_user||'Connect' }}</button>
+        <button type="button" class="tvlink tv" :class="{on:d.tv_user}" @click="openAuth" :title="d.tv_user?'TradingView connected':'Connect TradingView'">{{ d.tv_user?'TradingView on':'Connect TradingView' }}</button>
         <span class="alertwrap">
           <button type="button" class="alertbtn" :class="{on:pushState==='on'}" @click="pushOpen=!pushOpen" :aria-expanded="pushOpen?'true':'false'" :title="pushState==='on'?'Trade alerts are on':'Turn on trade alerts'">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/></svg><span class="dot" v-if="pushState==='on'"></span>
@@ -640,7 +771,7 @@ height:clamp(408px,calc(100vh - 176px),680px)}
           </div>
         </span>
         <button type="button" class="tvlink install" v-if="installEvt" @click="installApp" title="Install Signal Desk as an app">Install app</button>
-        <button type="button" class="iconbtn" @click="toggleTheme" :aria-label="darkMode?'Switch to light mode':'Switch to dark mode'" :title="darkMode?'Light mode':'Dark mode'">{{ darkMode?'☀':'☾' }}</button>
+        <button type="button" class="iconbtn" @click="toggleTheme" :aria-label="darkMode?'Switch to light mode':'Switch to dark mode'" :title="darkMode?'Light mode':'Dark mode'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-if="!darkMode" d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/><g v-else><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600 19 19M5 19l1.400-1.400M17.600 6.400 19 5"/></g></svg></button>
       </div>
     </div>
   </header>
@@ -649,28 +780,40 @@ height:clamp(408px,calc(100vh - 176px),680px)}
   <div v-if="!d.price && !err" class="loadwrap"><p class="loadmsg">Connecting to the signal engine…</p>
     <div class="loadgrid"><div class="sk" v-for="n in 3" :key="n"><div class="sk-line w60"></div><div class="sk-line w80"></div><div class="sk-line tall"></div></div></div></div>
 
+  <div class="page">
+  <nav class="pulsebox" v-if="roster.length" aria-label="Markets"><div class="pulse">
+    <button type="button" class="pc" v-for="r in roster" :key="r.sym" :title="r.sym" :aria-current="sym===r.sym?'true':null" :class="{on:sym===r.sym,hot:r.grade==='A+'&&r.mode!=='CLOSED',idle:r.status!=='ok'||r.mode==='CLOSED'||!(r.direction==='LONG'||r.direction==='SHORT')}" @click="switchSym(r.sym)">
+      <div class="nm">{{ tab[r.sym]||names[r.sym] }}</div>
+      <div class="px" :class="r.status!=='ok'||r.mode==='CLOSED'?'mut':r.direction==='LONG'?'up':r.direction==='SHORT'?'dn':'mut'">{{ r.status==='starting'?'Loading':r.status!=='ok'?'No data':r.mode==='CLOSED'?'Closed':r.direction==='LONG'?'Buy':r.direction==='SHORT'?'Sell':'Wait' }}<i class="g" v-if="/^A/.test(r.grade||'')&&r.mode!=='CLOSED'" :class="gcls(r.grade)">{{ r.grade }}</i></div>
+    </button>
+  </div></nav>
   <template v-if="d.price">
   <!-- ============ first screen: the plan, the chart, the A+ setups ============ -->
   <div class="cockpit" :class="{busy:d.sym!==sym}">
     <section class="ticket" :class="go?(d.direction==='LONG'?'is-buy':'is-sell'):''" aria-label="Trade plan">
-      <div class="tk-head"><div><div class="tk-lab">Trade plan</div><div class="tk-sym">{{ d.sym }} <span class="mut">{{ names[d.sym] }}</span></div></div>
-        <div class="tk-grade" :style="{color:gradeColor,borderColor:gradeColor}" title="Setup grade">{{ d.grade||'-' }}</div></div>
-      <div class="tk-dir" :class="go?dirClass:'w'">{{ go?(d.direction==='LONG'?'BUY':'SELL'):halted?'NO TRADE':'WAIT' }}<span class="tk-conf">{{ go?'1:'+bestRr+' reward to risk':halted&&live?(d.direction==='LONG'?'Buy':'Sell')+' setup':ap.hit+' of '+ap.of+' A+ checks' }}</span></div>
-      <div class="tk-verdict" :class="'v-'+verdict.k"><b>{{ verdict.t }}</b><span v-if="verdict.why">{{ verdict.why }}</span></div>
-      <div class="seg" role="group" aria-label="Plan or checks"><button type="button" :class="{on:side==='plan'}" @click="setSide('plan')">Entry and exits</button><button type="button" :class="{on:side==='checks'}" @click="setSide('checks')">Nine checks</button></div>
+      <div class="tk-head"><div class="tk-sym">{{ names[d.sym] }}<span class="mut">{{ d.sym }}</span></div><span class="g" :class="gcls(d.grade)" title="Setup grade">{{ /[A-D]/.test(d.grade||'')?d.grade:'-' }}</span></div>
+      <div class="tk-dir" :class="go?dirClass:'w'">{{ go?(d.direction==='LONG'?'Buy':'Sell'):halted?'No trade':'Wait' }}</div>
+      <div class="tk-say" :class="'v-'+verdict.k"><b>{{ verdict.t }}.</b> <span v-if="verdict.why">{{ verdict.why }}</span></div>
+      <div class="bar9" :class="{full:ap.hit===ap.of}" aria-hidden="true"><i v-for="n in ap.of" :key="n" :class="{y:n<=ap.hit}"></i><span>{{ ap.hit }} of {{ ap.of }} checks</span></div>
+      <div class="seg" role="group" aria-label="Plan or checks"><button type="button" :class="{on:side==='plan'}" @click="setSide('plan')">Entry and exits</button><button type="button" :class="{on:side==='checks'}" @click="setSide('checks')">Checks</button></div>
       <div class="tk-body">
-        <div class="tk-part" :class="{off:side!=='plan',first:live}"><div class="tk-h">{{ live?'Entry and exits':'Entry and exits if it gets there' }}</div>
+        <div class="tk-part" :class="{off:side!=='plan',first:live}"><div class="tk-h">{{ go?'Entry and exits':live?'Entry and exits, for study':'If it reaches A+' }}</div>
           <div class="tk-rows num" v-if="d.levels && d.direction!=='NEUTRAL'" :class="{idle:!go}">
-            <div class="tk-row en"><span>Entry<em>{{ entryGap }}</em></span><b>{{ fmt(d.levels.entry) }}</b></div>
+            <div class="tk-row en"><span>Entry<em>{{ entryGap.toLowerCase() }}</em></span><b>{{ fmt(d.levels.entry) }}</b></div>
             <div class="tk-row sl"><span>Stop<em>-1R</em></span><b>{{ fmt(d.levels.sl) }}</b></div>
-            <div class="tk-row tp"><span>Exit 1, bank half<em>+{{ rMult(d.levels,'tp1') }}R</em></span><b>{{ fmt(d.levels.tp1) }}</b></div>
-            <div class="tk-row tp"><span>Exit 2, the rest<em>+{{ rMult(d.levels,'tp2') }}R</em></span><b>{{ fmt(d.levels.tp2) }}</b></div>
+            <div class="tk-row tp"><span>Exit 1<em>half, +{{ rMult(d.levels,'tp1') }}R</em></span><b>{{ fmt(d.levels.tp1) }}</b></div>
+            <div class="tk-row tp"><span>Exit 2<em>rest, +{{ rMult(d.levels,'tp2') }}R</em></span><b>{{ fmt(d.levels.tp2) }}</b></div>
           </div>
           <div v-else class="tk-wait">No direction yet, so there are no levels to plan.</div>
-          <div class="tk-foot num" v-if="d.levels && d.direction!=='NEUTRAL'">{{ go?sizeText:halted?'For study only, not to trade.':"Don't trade these yet. They move until the setup reaches A+." }}</div>
+          <div class="tk-foot num" :class="{q:!go,z:go}" v-if="d.levels && d.direction!=='NEUTRAL'">{{ go?sizeText:halted?'Not to trade today.':"These move until the setup is ready." }}</div>
         </div>
-        <div class="tk-part" :class="{off:side!=='checks',first:!live}"><div class="tk-h">Nine checks for an A+</div>
-          <ul class="nine"><li v-for="c in ap.checks" :key="c[0]" :class="{no:!c[1]}"><i aria-hidden="true">{{ c[1]?'✓':'✗' }}</i><span>{{ c[0] }}<span class="sr">{{ c[1]?', passed':', not yet' }}</span></span><small v-if="!c[1]">{{ short(c[2]) }}</small></li></ul></div>
+        <div class="mine num" v-if="go && d.levels"><div class="tk-h">Your trade</div>
+          <div class="tk-row"><span>Size<em>{{ riskpct }}% of ${{ (+acct||0).toLocaleString('en-US') }}</em></span><b>{{ risk.lots }} lots</b></div>
+          <div class="tk-row" v-if="risk.usd"><span>If stopped</span><b>-${{ risk.usd }}</b></div>
+          <div class="tk-row" v-if="risk.usd"><span>If both exits fill</span><b>+${{ risk.gain }}</b></div></div>
+        <div class="tk-part" :class="{off:side!=='checks',first:!live}"><div class="tk-h">{{ missing.length?'Still missing':'Checks' }}</div>
+          <ul class="nine"><li v-for="c in missing" :key="c[0]" class="no"><span>{{ c[0] }}</span><small>{{ short(c[2]) }}</small></li></ul>
+          <p class="passed" :class="{m:missing.length}"><b>{{ missing.length?'Passed: ':'All nine passed: ' }}</b>{{ passed||'none yet' }}.</p></div>
       </div>
     </section>
 
@@ -681,14 +824,14 @@ height:clamp(408px,calc(100vh - 176px),680px)}
     </section>
 
     <section class="setups" aria-label="A+ setups">
-      <div class="st-head"><b>A+ setups</b><span :class="hotN?'st-takeable':'mut'">{{ hotN?hotN+' now':'None now' }}</span></div>
+      <div class="st-head"><b>A+ setups</b><span>{{ stLine }}</span></div>
       <div class="st-scroll num">
         <template v-for="r in board" :key="r.sym">
           <div class="st-sub" v-if="r.head">{{ r.head }}</div>
           <button type="button" class="st-row" v-if="r.full" :class="{on:sym===r.sym,ap:r.grade==='A+'}" @click="switchSym(r.sym)">
-            <span class="st-top"><span class="st-g" :class="'g'+r.grade.replace('+','p')">{{ r.grade }}</span>
+            <span class="st-top"><span class="g" :class="gcls(r.grade)">{{ r.grade }}</span>
               <span class="st-id"><b>{{ names[r.sym] }}</b><small :class="r.direction==='LONG'?'up':'dn'">{{ r.direction==='LONG'?'Buy':'Sell' }}</small></span>
-              <span class="st-st" :class="'s-'+setupState(r).k">{{ setupState(r).t }}</span></span>
+              <span class="st-st" v-if="setupState(r).t!=='Paper only'&&!(sameState&&setupState(r).t===sameState)" :class="'s-'+setupState(r).k">{{ setupState(r).t }}</span></span>
             <span class="st-lvs" v-if="r.levels"><span class="st-lv"><i>Entry</i>{{ fmt(r.levels.entry,r.dp) }}</span><span class="st-lv dn"><i>Stop</i>{{ fmt(r.levels.sl,r.dp) }}</span><span class="st-lv up"><i>Exit 2</i>{{ fmt(r.levels.tp2,r.dp) }}</span></span>
           </button>
           <button type="button" class="st-row nr" v-else :class="{on:sym===r.sym,far:r.far}" @click="switchSym(r.sym)"><span class="st-near"><b>{{ names[r.sym] }}<small :class="r.aplus.side==='LONG'?'up':'dn'">{{ r.aplus.side==='LONG'?'Buy':'Sell' }}</small></b>
@@ -699,37 +842,23 @@ height:clamp(408px,calc(100vh - 176px),680px)}
     </section>
   </div>
 
-  <div class="pulsebox" v-if="roster.length"><div class="panel">
-    <div class="ph">Desk pulse <span class="mut">{{ rosterOk }} of {{ roster.length }} live</span></div>
-    <div class="pb"><div class="pulse num">
-      <button type="button" class="pc" v-for="r in roster" :key="r.sym" :class="{on:sym===r.sym,hot:r.grade==='A+'&&r.mode!=='CLOSED',idle:r.status!=='ok'||r.mode==='CLOSED'||!(r.direction==='LONG'||r.direction==='SHORT')}" @click="switchSym(r.sym)">
-        <div class="nm">{{ r.sym }}</div>
-        <div class="px" :class="r.status!=='ok'||r.mode==='CLOSED'?'mut':r.direction==='LONG'?'up':r.direction==='SHORT'?'dn':'mut'">{{ r.status==='starting'?'Loading':r.status!=='ok'?'No data':r.mode==='CLOSED'?'Closed':r.direction==='LONG'?'Buy':r.direction==='SHORT'?'Sell':'Wait' }}</div>
-        <div class="meta"><template v-if="r.grade&&/[A-D]/.test(r.grade)&&r.mode!=='CLOSED'"><span class="gw">Grade </span>{{ r.grade }}</template><template v-else>&nbsp;</template></div>
-      </button>
-    </div></div>
-  </div></div>
-
   <div class="three t2">
 <div class="panel">
-        <div class="ph">Market Overview
-        <span><span class="rtbadge" :class="d.rt?'rtlive':'rtdelay'">{{ d.rt?'● Live':'● Delayed' }}</span>
-        <span class="mono" style="margin-left:5px">{{ d.symbol }}</span></span></div>
+        <div class="ph">Market today<span>{{ d.symbol }}</span></div>
         <div class="pb">
-          <div class="pxrow">
-            <span class="bigpx num" :class="flash">{{ fmt(d.price) }}</span>
-            <span class="chgpill num" :class="d.change_pct>0?'up':d.change_pct<0?'dn':'mut'">{{ d.change_pct>0?'+':'' }}{{ d.change_pct }}%</span>
-          </div>
           <div class="rng"><i :style="{left:rangePct+'%'}"></i></div>
           <div class="rlb num"><span>{{ fmt(d.day_low) }}</span><span>Day range</span><span>{{ fmt(d.day_high) }}</span></div>
           <div class="kv"><span class="k">Usual move, hour / day</span><span class="num">{{ fmt(d.atr_1h) }} / {{ fmt(d.atr_d) }}</span></div>
           <div class="kv"><span class="k">Spread, estimated</span><span class="num">{{ fmt(d.spread_est) }}</span></div>
+          <div class="kv"><span class="k">Session</span><span>{{ title(d.session.name) }}, {{ d.session.liq }} liquidity</span></div>
+          <div class="kv"><span class="k">Trend</span><span>{{ title(d.regime.state) }}, strength {{ d.regime.adx }}</span></div>
+          <div class="kv"><span class="k">Volatility</span><span>{{ title(d.regime.vol) }}</span></div>
           <div class="splitlbl"><span>Technicals {{ techPct }}%</span><span>Macro {{ macroPct }}%</span></div>
           <div class="splitbar" :title="'Composite split · score '+d.score">
             <i class="tech" :style="{width:techPct+'%'}"></i>
             <i class="macro" :style="{width:macroPct+'%'}"></i>
           </div>
-          <canvas ref="spark" height="64"></canvas>
+          
         </div>
       </div>
 <div class="panel">
@@ -751,7 +880,7 @@ height:clamp(408px,calc(100vh - 176px),680px)}
         </div>
       </div>
 <div class="panel">
-        <div class="ph">Risk Engine</div>
+        <div class="ph">Risk</div>
         <div class="pb">
           <div class="rin">Account $<input type="number" v-model.number="acct" class="num"> Risk %<input type="number" v-model.number="riskpct" step="0.05" class="num"></div>
           <div class="riskgrid num">
@@ -784,13 +913,13 @@ height:clamp(408px,calc(100vh - 176px),680px)}
           <div class="scorering" :style="{'--pct': marketScore==='--'?0:marketScore}"><i>{{ marketScore }}</i></div>
           <span class="big" :class="dirClass">{{ marketScore }}<small>/100</small></span>
         </div></div>
-      <div><span class="lb">Bias</span><span class="big" :class="dirClass">{{ d.direction||'--' }}</span></div>
+      <div><span class="lb">Bias</span><span class="big" :class="dirClass">{{ d.direction==='LONG'?'Buy':d.direction==='SHORT'?'Sell':'None' }}</span></div>
       <div><span class="lb">Quality</span><span class="v" :class="(d.signal_quality||0)>=65?'dirL':(d.signal_quality||0)>=50?'dirN':'dirS'">{{ d.signal_quality!=null?d.signal_quality+'/100':(d.confidence!=null?d.confidence+'%':'--') }}</span></div>
       <div><span class="lb">Strength</span><span class="v">{{ d.confidence!=null?d.confidence+'/100':'--' }}</span></div>
       <div><span class="lb">Grade</span><span class="big" :style="{color:gradeColor}">{{ d.grade||'-' }}</span></div>
-      <div><span class="lb">MTF agree</span><span class="v" :class="(d.mtf_agreement||0)>=70?'dirL':(d.mtf_agreement||0)>=45?'dirN':'dirS'">{{ d.mtf_agreement!=null?d.mtf_agreement+'%':'--' }}</span></div>
-      <div><span class="lb">Aligned</span><span class="v" :class="d.aligned?'dirL':'mut'">{{ d.aligned?'YES':'NO' }}</span></div>
-      <div v-if="gov.daily_stop_r"><span class="lb">Desk day</span><span class="v" :class="gov.halted?'dirS':rClass(gov.day_r)">{{ signed(gov.day_r) }}R <small class="mut" style="font-size:10px">/ -{{ gov.daily_stop_r }}R</small></span></div>
+      <div><span class="lb">Timeframes</span><span class="v" :class="(d.mtf_agreement||0)>=70?'dirL':(d.mtf_agreement||0)>=45?'dirN':'dirS'">{{ d.mtf_agreement!=null?d.mtf_agreement+'%':'--' }}</span></div>
+      <div><span class="lb">Aligned</span><span class="v" :class="d.aligned?'dirL':'mut'">{{ d.aligned?'Yes':'No' }}</span></div>
+      <div v-if="gov.daily_stop_r"><span class="lb">Today</span><span class="v" :class="gov.halted?'dirS':rClass(gov.day_r)">{{ signed(gov.day_r) }}R <small class="mut" style="font-size:10px">/ -{{ gov.daily_stop_r }}R</small></span></div>
     </div>
 <div v-if="starRows.length" class="factors" aria-label="Factor strength">
       <div class="fchip" v-for="st in starRows" :key="st.k"><b>{{ st.k }}</b>
@@ -823,26 +952,26 @@ height:clamp(408px,calc(100vh - 176px),680px)}
   </div>
     <div class="three">
 <div class="panel">
-        <div class="ph">Market Status</div>
+        <div class="ph">Market status</div>
         <div class="pb">
-          <div class="kv"><span class="k">SESSION</span><span :class="d.session.liq==='high'?'up':d.session.liq==='low'?'dn':'nt'">{{ d.session.name }}</span></div>
-          <div class="kv"><span class="k">LIQUIDITY</span><span class="mono">{{ d.session.liq.toUpperCase() }}</span></div>
-          <div class="kv"><span class="k">VOLATILITY</span><span :class="{HIGH:'dn',EXTREME:'dn',NORMAL:'nt',LOW:'mut'}[d.regime.vol]">{{ d.regime.vol }}</span></div>
-          <div class="kv"><span class="k">TREND REGIME</span><span :class="d.regime.state==='TRENDING'?'up':d.regime.state==='RANGING'?'dn':'nt'">{{ d.regime.state }} <span class="mut num">ADX {{ d.regime.adx }}</span></span></div>
-          <div class="kv"><span class="k">15M CANDLE CLOSE</span><span class="num">{{ countdown }}</span></div>
-          <div class="kv"><span class="k">MTF AGREEMENT</span><span class="num" :class="d.mtf_agreement>=70?'up':d.mtf_agreement>=45?'nt':'dn'">{{ d.mtf_agreement!=null?d.mtf_agreement+'%':'--' }}</span></div>
-          <div class="kv" v-if="d.signal_quality!=null"><span class="k">SIGNAL QUALITY</span><span class="num" :class="d.signal_quality>=65?'up':d.signal_quality>=52?'nt':'dn'">{{ d.signal_quality }}/100</span></div>
-          <div class="kv"><span class="k">TICKET LOGGING</span><span :class="d.tradeable?'up':'dn'">{{ d.tradeable?'ACTIVE':'PAUSED' }}</span></div>
-          <div class="kv" v-if="gov.daily_stop_r"><span class="k">DESK GOVERNOR</span><span class="mono" :class="gov.halted?'dn':gov.tightened||gov.full?'nt':'up'">{{ gov.halted?'HALTED':gov.tightened?'A-GRADE ONLY':gov.full?'RISK CAP FULL':'ARMED' }}</span></div>
-          <div class="kv" v-if="d.engine"><span class="k">ENGINE</span><span class="mono mut">v{{ d.engine.v }} · neutral ±{{ d.engine.band }}</span></div>
-          <div class="kv" v-if="d.levels && d.levels.model"><span class="k">PRIMARY MODEL</span><span class="mono">{{ d.levels.model }}</span></div>
+          <div class="kv"><span class="k">Session</span><span :class="d.session.liq==='high'?'up':d.session.liq==='low'?'dn':'nt'">{{ title(d.session.name) }}</span></div>
+          <div class="kv"><span class="k">Liquidity</span><span class="mono">{{ title(d.session.liq) }}</span></div>
+          <div class="kv"><span class="k">Volatility</span><span :class="{HIGH:'dn',EXTREME:'dn',NORMAL:'nt',LOW:'mut'}[d.regime.vol]">{{ title(d.regime.vol) }}</span></div>
+          <div class="kv"><span class="k">Trend</span><span :class="d.regime.state==='TRENDING'?'up':d.regime.state==='RANGING'?'dn':'nt'">{{ title(d.regime.state) }} <span class="mut num">ADX {{ d.regime.adx }}</span></span></div>
+          <div class="kv"><span class="k">15m candle closes in</span><span class="num">{{ countdown }}</span></div>
+          <div class="kv"><span class="k">Timeframes agreeing</span><span class="num" :class="d.mtf_agreement>=70?'up':d.mtf_agreement>=45?'nt':'dn'">{{ d.mtf_agreement!=null?d.mtf_agreement+'%':'--' }}</span></div>
+          <div class="kv" v-if="d.signal_quality!=null"><span class="k">Setup quality</span><span class="num" :class="d.signal_quality>=65?'up':d.signal_quality>=52?'nt':'dn'">{{ d.signal_quality }}/100</span></div>
+          <div class="kv"><span class="k">Paper trades</span><span :class="d.tradeable?'up':'dn'">{{ d.tradeable?'On':'Paused' }}</span></div>
+          <div class="kv" v-if="gov.daily_stop_r"><span class="k">Risk guard</span><span class="mono" :class="gov.halted?'dn':gov.tightened||gov.full?'nt':'up'">{{ gov.halted?'Stopped':gov.tightened?'A grades only':gov.full?'Full':'On' }}</span></div>
+          <div class="kv" v-if="d.engine"><span class="k">Engine</span><span class="mono mut">v{{ d.engine.v }} · neutral ±{{ d.engine.band }}</span></div>
+          <div class="kv" v-if="d.levels && d.levels.model"><span class="k">Entry model</span><span class="mono">{{ title(d.levels.model) }}</span></div>
         </div>
       </div>
 <div class="panel">
-        <div class="ph">Multi-Timeframe Matrix</div>
+        <div class="ph">Timeframes</div>
         <div class="pb" style="padding:4px">
           <table class="mtx num"><thead><tr>
-            <th></th><th>TRND</th><th>MOM</th><th>RSI</th><th>MACD</th><th>ADX</th><th>EMA</th><th>RATE</th>
+            <th></th><th>Trend</th><th>Mom</th><th>RSI</th><th>MACD</th><th>ADX</th><th>EMA</th><th>Rating</th>
           </tr></thead><tbody>
             <tr v-for="r in d.matrix" :key="r.tf">
               <td>{{ r.tf }}</td>
@@ -852,7 +981,7 @@ height:clamp(408px,calc(100vh - 176px),680px)}
               <td><span :class="['hc','h'+r.macd.s]">{{ {1:'▲','-1':'▼',0:'-'}[r.macd.s] }}</span></td>
               <td><span :class="['hc','h'+r.adx.s]">{{ r.adx.v!=null?Math.round(r.adx.v):'-' }}</span></td>
               <td><span :class="['hc','h'+r.ema.s]">{{ {1:'▲','-1':'▼',0:'-'}[r.ema.s] }}</span></td>
-              <td><span :class="['hc','h'+r.rating.s]">{{ {1:'BUY','-1':'SELL',0:'NEUT'}[r.rating.s] }}</span></td>
+              <td><span :class="['hc','h'+r.rating.s]">{{ {1:'Buy','-1':'Sell',0:'Flat'}[r.rating.s] }}</span></td>
             </tr>
           </tbody></table>
           <div class="mtx-sum num">
@@ -864,7 +993,7 @@ height:clamp(408px,calc(100vh - 176px),680px)}
         </div>
       </div>
 <div class="panel">
-        <div class="ph">Confluence Scores<span class="mono" :class="dirClass">{{ d.score>0?'+':'' }}{{ d.score }}</span></div>
+        <div class="ph">Confluence<span class="mono" :class="dirClass">{{ d.score>0?'+':'' }}{{ d.score }}</span></div>
         <div class="pb">
           <div class="cscore num" v-if="d.score!=null">
             <div class="track">
@@ -882,7 +1011,7 @@ height:clamp(408px,calc(100vh - 176px),680px)}
         </div>
       </div>
 <div class="panel">
-        <div class="ph">Macro Intelligence
+        <div class="ph">Macro
           <span><button class="qbtn" style="padding:2px 8px" @click="macroHelp=!macroHelp">{{ macroHelp?'Hide notes':'Explain' }}</button>
           <span class="mono" style="margin-left:6px">{{ macroSource }} {{ d.macro.ts }}</span></span></div>
         <div class="pb" style="padding:6px 8px">
@@ -904,7 +1033,7 @@ height:clamp(408px,calc(100vh - 176px),680px)}
         </div>
       </div>
 <div class="panel">
-        <div class="ph">News Intelligence</div>
+        <div class="ph">News</div>
         <div class="pb" style="max-height:320px;overflow-y:auto">
           <div v-if="!(d.news||[]).length" class="mut" style="font-size:11px">Waiting for feed…</div>
           <div class="newsit" v-for="(n,i) in d.news" :key="i">
@@ -915,7 +1044,7 @@ height:clamp(408px,calc(100vh - 176px),680px)}
         </div>
       </div>
 <div class="panel">
-        <div class="ph">Desk Copilot<span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">Answers from live readings</span></div>
+        <div class="ph">Ask the desk<span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">Answers from live readings</span></div>
         <div class="pb">
           <div class="qrow">
             <button class="qbtn" v-for="q in quickQs" :key="q" @click="ask(q)">{{ q }}</button>
@@ -935,10 +1064,10 @@ height:clamp(408px,calc(100vh - 176px),680px)}
     </div>
     <div class="three two">
 <div class="panel">
-        <div class="ph">Entry Models</div>
+        <div class="ph">Entry models</div>
         <div class="pb" style="padding:4px 6px;overflow-x:auto">
           <table class="mdl num" v-if="(d.models||[]).length"><thead><tr>
-            <th>MODEL</th><th>ENTRY</th><th>STOP</th><th>TP1</th><th>TP2</th><th>RR</th><th>P%</th></tr></thead>
+            <th>Model</th><th>Entry</th><th>Stop</th><th>Exit 1</th><th>Exit 2</th><th>RR</th><th>P%</th></tr></thead>
             <tbody><tr v-for="m in d.models" :key="m.name" :class="{'row-best':m.recommended}" :title="m.note">
               <td class="mn">{{ m.name }}</td><td>{{ fmt(m.entry) }}</td>
               <td class="dn">{{ fmt(m.sl) }}</td><td class="up">{{ fmt(m.tp1) }}</td>
@@ -957,7 +1086,7 @@ height:clamp(408px,calc(100vh - 176px),680px)}
         </div>
       </div>
 <div class="panel wide">
-      <div class="ph">Performance Analytics<span class="mono">{{ perf.n||0 }} TRADES · {{ (perf.basis||'net of costs').toUpperCase() }}</span></div>
+      <div class="ph">Track record<span class="mono">{{ perf.n||0 }} trades, {{ perf.basis||'net of costs' }}</span></div>
       <div class="pb">
         <div class="tilerow num">
           <div><div class="lb">Win Rate</div><div class="vv" :class="(perf.win_rate||0)>=50?'up':'dn'">{{ perf.win_rate!=null?perf.win_rate+'%':'--' }}</div></div>
@@ -980,9 +1109,9 @@ height:clamp(408px,calc(100vh - 176px),680px)}
             <template v-else>none</template></div></div>
         </div>
         <div class="anal">
-          <div><div class="ph" style="border:none;padding:6px 0 3px">Equity Curve (R)</div>
+          <div><div class="ph" style="border:none;padding:6px 0 3px">Running total (R)</div>
             <canvas ref="equity" height="130"></canvas></div>
-          <div><div class="ph" style="border:none;padding:6px 0 3px">Daily PnL (R)</div>
+          <div><div class="ph" style="border:none;padding:6px 0 3px">Each day (R)</div>
             <canvas ref="daily" height="130"></canvas></div>
           <div><div class="ph" style="border:none;padding:6px 0 3px">Outcomes</div>
             <div class="sc" v-for="(n,k) in perf.outcomes" :key="k">
@@ -995,7 +1124,7 @@ height:clamp(408px,calc(100vh - 176px),680px)}
         </div>
         <div style="overflow-x:auto;margin-top:8px">
           <table class="led num"><thead><tr>
-            <th>#</th><th>OPENED</th><th>DIR</th><th>GRADE</th><th>ENTRY</th><th>STOP</th><th>TP1</th><th>TP2</th><th>EXIT</th><th>OUTCOME</th><th>MFE</th><th>MAE</th><th>NET R</th><th>MIN</th>
+            <th>#</th><th>Opened</th><th>Side</th><th>Grade</th><th>Entry</th><th>Stop</th><th>Exit 1</th><th>Exit 2</th><th>Closed at</th><th>Outcome</th><th>Best</th><th>Worst</th><th>Net R</th><th>Minutes</th>
           </tr></thead><tbody>
             <tr v-if="!(perf.recent||[]).length"><td colspan="14" style="text-align:left" class="mut">Collecting. Every tradeable signal is paper-executed: limits wait for a fill, 50% banked at TP1, runner to TP2 with the stop at entry, spread charged.</td></tr>
             <tr v-for="p in perf.recent" :key="p.id">
@@ -1015,6 +1144,7 @@ height:clamp(408px,calc(100vh - 176px),680px)}
     </div>
   </template>
   </template>
+  </div>
 
   <footer class="foot">Keys <kbd>1</kbd> to <kbd>9</kbd> switch market. Updates every 15 seconds from TradingView and Yahoo. Results are after estimated spread.</footer>
   <!-- auth modal -->
@@ -1052,6 +1182,12 @@ height:clamp(408px,calc(100vh - 176px),680px)}
 <script>
 const {createApp} = Vue;
 const L={bars:{},lines:[],sig:''};   // the chart, kept outside Vue
+class Zones{ constructor(){ this.z=null } attached(p){ this.c=p.chart; this.s=p.series; this.u=p.requestUpdate } detached(){}
+  set(z){ this.z=z; if(this.u) this.u() }
+  paneViews(){ const me=this; return [{zOrder:()=>'bottom',renderer:()=>({draw:t=>t.useBitmapCoordinateSpace(b=>{ const z=me.z; if(!z) return; const Y=v=>me.s.priceToCoordinate(v)*b.verticalPixelRatio;
+    const x=Math.max(0,(me.c.timeScale().logicalToCoordinate(z.from)||0)*b.horizontalPixelRatio), w=b.bitmapSize.width-x;
+    for(const [p,q,c] of z.r){ const y=Y(p),k=Y(q); b.context.fillStyle=c; b.context.fillRect(x,Math.min(y,k),w,Math.abs(k-y)) } })})}] } }
+
 createApp({
   data(){return{
     sym:'XAUUSD',
@@ -1132,19 +1268,26 @@ createApp({
     names(){ return {XAUUSD:'Gold',XAGUSD:'Silver',BTCUSD:'Bitcoin',ETHUSD:'Ethereum',SOLUSD:'Solana',XRPUSD:'XRP',EURUSD:'EUR/USD',GBPUSD:'GBP/USD',AUDUSD:'AUD/USD',NZDUSD:'NZD/USD',USDJPY:'USD/JPY',USDCAD:'USD/CAD',US30:'Dow 30',NAS100:'Nasdaq 100',USOIL:'Oil'} },
     ap(){ return this.d.aplus||{hit:0,of:9,checks:[],side:'LONG'} },
     // a plan is live only when the market is open and the desk graded it A+ or A, or cleared the trade
+    tab(){ return {NAS100:'Nasdaq',US30:'Dow'} },
+    missing(){ return this.ap.checks.filter(c=>!c[1]) },
+    passed(){ const t=this.ap.checks.filter(c=>c[1]).map(c=>c[0]).join(', ').replace(/, ([A-Z])(?=[a-z])/g,(m,x)=>', '+x.toLowerCase()); return t },
+    fullRows(){ return this.board.filter(r=>r.full) },
+    sameState(){ const s=[...new Set(this.fullRows.map(r=>this.setupState(r).t))]; return s.length===1?s[0]:'' },
+    stLine(){ const n=this.hotN, s=this.sameState, st=this.fullRows.map(r=>this.setupState(r).k), x=st.includes('paper')&&!st.includes('go')&&!st.includes('prep')&&s!=='Stopped'?', paper trades only':s==='Stopped'?', desk stopped':s==='Watch only'?', watch only':''; return (n?n+' right now':'None right now')+(this.fullRows.length?x:'') },
     live(){ const d=this.d, m=(d.desk_action||{}).mode; if(d.direction!=='LONG'&&d.direction!=='SHORT') return false;
       return m!=='CLOSED'&&(d.grade==='A+'||d.grade==='A'||m==='PREPARE'||(m==='EXECUTE'&&!!d.tradeable)) },
     halted(){ return !!this.gov.halted||(this.d.desk_action||{}).mode==='HALT' },
+    haltText(){ const g=this.gov, w=g.halt_why||(this.d.desk_action||{}).detail||''; return /^Daily/.test(w)?'Down '+Math.abs(g.day_r).toFixed(2)+'R today, past the '+g.daily_stop_r+'R limit. Back tomorrow.':/^Weekly/.test(w)?'Down '+Math.abs(g.week_r).toFixed(2)+'R this week, past the '+g.weekly_stop_r+'R limit.':w||'No new trades until tomorrow.' },
     go(){ return this.live&&!this.halted },
     side(){ return this.sideWant||(this.live?'plan':'checks') },
     // one plain verdict for the selected market, from the desk's own action and checks
     verdict(){ const d=this.d, m=(d.desk_action||{}).mode, no=this.ap.checks.filter(c=>!c[1]).length, lean=d.direction==='LONG'?'Leaning buy':d.direction==='SHORT'?'Leaning sell':'No direction yet';
       if(m==='CLOSED') return {k:'wait',t:'Market closed',why:'Prices are from the last session.'};
-      if(this.halted) return {k:'stop',t:'Desk stopped',why:this.gov.halt_why||(d.desk_action||{}).detail||'No new trades until tomorrow.'};
-      if(!this.live) return {k:'watch',t:lean+", don't trade yet",why:'Grade '+(/[A-D]/.test(d.grade||'')?d.grade:'none')+'. '+no+' check'+(no===1?'':'s')+' still to pass.'};
+      if(this.halted) return {k:'stop',t:'Desk stopped',why:this.haltText};
+      if(!this.live) return {k:'watch',t:lean+", don't trade yet",why:no+' check'+(no===1?'':'s')+' still missing.'};
       if(m==='EXECUTE'&&d.tradeable) return {k:'go',t:'Take it',why:'Every desk check passes.'};
       if(m==='PREPARE') return {k:'prep',t:'Set the order at the entry',why:'Wait for price to reach it.'};
-      if(m==='PAPER') return {k:'paper',t:'Paper trade only',why:'Grade '+d.grade+' setups have not proven themselves yet.'};
+      if(m==='PAPER') return {k:'paper',t:'Paper trade only',why:d.grade+' setups are still on trial.'};
       return {k:'watch',t:'Good setup, but wait',why:d.session&&d.session.liq==='low'?'Trading is too thin right now.':no?no+' check'+(no===1?'':'s')+' still to pass.':'The desk is not taking this one yet.'} },
     hotN(){ return this.roster.filter(r=>r.status==='ok'&&r.grade==='A+'&&r.mode!=='CLOSED').length },
     // gold always first, then every A+ and A, then whatever is closest to A+
@@ -1195,6 +1338,7 @@ createApp({
       return lots>=0.01?lots.toFixed(2)+' lots risks $'+Math.round(usd)+'.':'The smallest size, 0.01 lots, risks $'+Math.round(t.risk*t.per_point/100)+', above your $'+Math.round(usd)+'.' },
     short(t){ return String(t||'').replace(/ hourly moves from average, limit 2/,'x stretched') },
     plain(w){ return String(w).replace(/^MTF agreement weak \((\d+)%\)/,'Only $1% of timeframes agree') },
+    gcls(g){ return g==='A+'?'ap':g==='A'?'a':'' },
     setSide(s){ this.sideWant=s },
     setTf(t){ this.tf=t; try{ localStorage.setItem('sd-tf',t) }catch(e){} this.$nextTick(()=>this.mountChart()) },
     r2(v){ return (v>0?'+':'')+(+v).toFixed(2)+'R' },
@@ -1311,10 +1455,10 @@ createApp({
       if(L.el!==el){ if(L.chart) try{ L.chart.remove() }catch(e){} L.el=el; L.key=''; L.sig=''; L.lines=[];
         L.chart=LightweightCharts.createChart(el,{autoSize:true,timeScale:{timeVisible:true,secondsVisible:false,rightOffset:6},crosshair:{mode:0},rightPriceScale:{scaleMargins:{top:.1,bottom:.08}}});
         L.series=L.chart.addSeries(LightweightCharts.CandlestickSeries,{priceLineStyle:3,autoscaleInfoProvider:o=>{ const r=o(), p=L.lines.map(x=>x.v); if(r&&r.priceRange&&p.length){ r.priceRange.minValue=Math.min(r.priceRange.minValue,...p); r.priceRange.maxValue=Math.max(r.priceRange.maxValue,...p) } return r }});
-        this.styleChart() }
+        L.zones=new Zones(); L.series.attachPrimitive(L.zones); this.styleChart() }
       this.loadBars() },
     styleChart(){ if(!L.chart) return; const v=n=>this.cssVar(n);
-      L.chart.applyOptions({layout:{background:{color:v('--chart-bg')},textColor:v('--dim'),fontFamily:v('--font'),fontSize:12},grid:{vertLines:{color:v('--p3')},horzLines:{color:v('--p3')}},rightPriceScale:{borderColor:v('--bd')},timeScale:{borderColor:v('--bd')}});
+      L.chart.applyOptions({layout:{background:{color:v('--chart-bg')},textColor:v('--dim'),fontFamily:v('--font'),fontSize:12},grid:{vertLines:{visible:false},horzLines:{color:v('--p3')}},rightPriceScale:{borderVisible:false},timeScale:{borderVisible:false}});
       L.series.applyOptions({upColor:v('--g'),downColor:v('--r'),wickUpColor:v('--g'),wickDownColor:v('--r'),borderVisible:false,priceLineColor:v('--dim')}); L.sig=''; this.drawLevels() },
     async loadBars(){ const s=this.sym, tf=this.tf, k=s+tf, c=L.bars[k], fresh=L.key!==k;
       if(fresh){ L.key=k; L.last=null; L.series.setData([]); this.chartMsg='Loading the chart…'; this.drawLevels() }
@@ -1324,7 +1468,7 @@ createApp({
         if(k!==this.sym+this.tf) return; const dp=L.bars[k].dp??2;
         L.series.applyOptions({priceFormat:{type:'price',precision:dp,minMove:10**-dp}});
         L.series.setData(b.map(x=>({time:x[0]+10800,open:x[1],high:x[2],low:x[3],close:x[4]})));   // Nairobi time
-        const z=b[b.length-1]; L.last={time:z[0]+10800,open:z[1],high:z[2],low:z[3],close:z[4]}; this.chartMsg='';
+        const z=b[b.length-1]; L.last={time:z[0]+10800,open:z[1],high:z[2],low:z[3],close:z[4]}; this.chartMsg=''; L.n=b.length;
         if(fresh) L.chart.timeScale().setVisibleLogicalRange({from:b.length-Math.max(50,Math.min(120,L.el.clientWidth/8)),to:b.length+6});
         this.livePrice(); this.drawLevels()
       }catch(e){ if(k===this.sym+this.tf&&!L.last) this.chartMsg='No candles for this market right now. Try the TradingView button.' } },
@@ -1336,8 +1480,10 @@ createApp({
       L.series.update({...L.last}) },
     drawLevels(){ if(!L.series) return; const d=this.d, l=d.levels, on=this.live&&l&&d.sym===this.sym&&this.tf!=='1d';
       const P=on?[[l.entry,'Entry','--b',0],[l.sl,'Stop','--r',2],[l.tp1,'Exit 1','--g',2],[l.tp2,'Exit 2','--g',2]].filter(p=>p[0]!=null):[], sig=this.sym+JSON.stringify(P)+this.darkMode;
+      if(L.zones) L.zones.set(on&&l.tp2!=null?{from:L.n-20,r:[[l.entry,l.sl,this.cssVar('--rt')],[l.entry,l.tp2,this.cssVar('--gt')]]}:null);
+      if(L.series) L.series.applyOptions({lastValueVisible:!(on&&Math.abs(l.entry-d.price)<Math.abs(l.entry-l.sl)*.25)});
       if(sig===L.sig) return; L.sig=sig; L.lines.forEach(x=>L.series.removePriceLine(x.o));
-      L.lines=P.map(([v,t,c,st])=>({v,o:L.series.createPriceLine({price:v,title:t,color:this.cssVar(c),lineWidth:2,lineStyle:st,axisLabelVisible:true,axisLabelTextColor:this.darkMode?'#0b0d10':'#fff'})})) },
+      L.lines=P.map(([v,t,c,st])=>({v,o:L.series.createPriceLine({price:v,title:t,color:this.cssVar(c),lineWidth:1,lineStyle:st,axisLabelVisible:true,axisLabelTextColor:this.darkMode?'#0b0d10':'#fff'})})) },
     async mountTv(){
       if(!this.d.tv_chart||this.d.sym!==this.sym) return;
       if(typeof TradingView==='undefined'){ this.chartMsg='Loading TradingView…'; L.tv=L.tv||new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='https://s3.tradingview.com/tv.js'; s.onload=ok; s.onerror=no; document.head.appendChild(s) });
