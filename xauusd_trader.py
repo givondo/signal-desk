@@ -777,14 +777,37 @@ def build_scores(sym, d, matrix, macro, session, regime, structure_s, conf):
     ]
 
 
+APLUS = {"conf": 70, "quality": 72, "mtf": 68, "adx": 25, "ext": 2.0}
+
+
+def aplus_checks(conf, aligned, regime, macro, score, direction, mtf_pct=0,
+                 daily_ok=True, extension_atr=0.0, quality=0):
+    """The nine checks behind an A+, in plain words: [label, passed, where it stands].
+    The grade is decided by this list, so the page can never disagree with the engine."""
+    adx = regime.get("adx")
+    return [
+        ["Clear direction", direction != "NEUTRAL", ""],
+        ["Strong 1h trend", regime.get("state") == "TRENDING",
+         f"ADX {adx:.0f}, needs {APLUS['adx']}" if adx is not None else "no reading"],
+        ["15m, 1h and 4h agree", bool(aligned), ""],
+        ["Most timeframes agree", mtf_pct >= APLUS["mtf"], f"{mtf_pct}%, needs {APLUS['mtf']}%"],
+        ["Daily chart agrees", bool(daily_ok), ""],
+        ["Wider markets agree", (score > 0) == (macro > 0) or abs(macro) < 0.05, ""],
+        ["Strong signal", conf >= APLUS["conf"], f"{conf}, needs {APLUS['conf']}"],
+        ["High setup quality", quality >= APLUS["quality"], f"{quality}, needs {APLUS['quality']}"],
+        ["Price not stretched", extension_atr < APLUS["ext"],
+         f"{extension_atr:.1f} hourly moves from average, limit {APLUS['ext']:.0f}"],
+    ]
+
+
 def grade_for(conf, aligned, regime, macro, score, direction, mtf_pct=0,
               daily_ok=True, extension_atr=0.0, quality=0):
     if direction == "NEUTRAL":
         return "-"
     agree = (score > 0) == (macro > 0) or abs(macro) < 0.05
     state = regime.get("state", "")
-    if (conf >= 70 and quality >= 72 and aligned and state == "TRENDING"
-            and agree and mtf_pct >= 68 and daily_ok and extension_atr < 2.0):
+    if all(ok for _, ok, _ in aplus_checks(conf, aligned, regime, macro, score, direction,
+                                           mtf_pct, daily_ok, extension_atr, quality)):
         return "A+"
     if (conf >= 62 and quality >= 62 and aligned
             and state in ("TRENDING", "MILD TREND") and agree
@@ -1350,6 +1373,16 @@ def build_signal(sym, d):
     grade = grade_for(
         confidence, aligned, regime, macro, score, direction,
         mtf_pct, daily_ok, extension_atr, signal_quality)
+    # how close this market is to A+. With no direction yet, judge the side it leans to
+    lean = direction if direction != "NEUTRAL" else "LONG" if score > 0 else "SHORT"
+    l_mtf, l_daily = mtf_agreement_pct(matrix, lean), daily_bias_ok(lean, rec1d)
+    checks = aplus_checks(
+        confidence, aligned, regime, macro, score, direction, l_mtf, l_daily, extension_atr,
+        signal_quality or compute_signal_quality(
+            lean, confidence, aligned, l_mtf, regime, session, macro, score, structure_s,
+            extension_atr, l_daily))
+    aplus = {"side": lean, "hit": sum(1 for c in checks if c[1]), "of": len(checks),
+             "checks": checks}
     models = entry_models(sym, direction, px, atr_h, cc, confidence, e20h,
                           regime.get("state"))
 
@@ -1482,7 +1515,7 @@ def build_signal(sym, d):
         "hold_est": hold_est, "exp_dd": exp_dd,
         "mtf_agreement": mtf_pct,
         "signal_quality": signal_quality,
-        "tradeable": tradeable,
+        "tradeable": tradeable, "aplus": aplus,
         "desk_action": desk_action(
             direction, tradeable, grade, confidence, regime, session, aligned,
             mtf_pct, signal_quality),
@@ -2485,6 +2518,8 @@ class Handler(BaseHTTPRequestHandler):
                         "quality": st.get("signal_quality"),
                         "dp": c.get("dp"),
                         "aligned": st.get("aligned"),
+                        "aplus": st.get("aplus"),
+                        "liq": (st.get("session") or {}).get("liq"),
                     })
                 gov = dict(governor_state)
             self._send(json.dumps({"ts": time.strftime("%H:%M:%S"),
