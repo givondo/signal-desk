@@ -278,5 +278,55 @@ class Refused(unittest.TestCase):
         self.assertEqual(waits, [300, 600, 1200, 2400, 3600, 3600])
 
 
+class ChartBars(unittest.TestCase):
+    BARS = [[3600 * i, 100.0, 101.0, 99.0, 100.0] for i in range(1, 5)]
+
+    def setUp(self):
+        sd.chart_cache.clear()
+
+    def test_candles_move_to_the_brokers_price_and_are_cached(self):
+        with mock.patch.dict(sd.latest, {"XAUUSD": {"price": 100.5}}), \
+                mock.patch.object(sd.desk_proof, "fetch_bars", return_value=self.BARS) as f:
+            a = sd.chart_bars("XAUUSD", "1h", now=1000)
+            sd.chart_bars("XAUUSD", "1h", now=1100)
+            self.assertEqual(f.call_count, 1)
+            sd.chart_bars("XAUUSD", "1h", now=1000 + sd.CHART_TF["1h"][2] + 1)
+            self.assertEqual(f.call_count, 2)
+        self.assertEqual(a["bars"][-1], [14400, 100.5, 101.5, 99.5, 100.5])
+
+    def test_a_price_far_from_the_candles_is_not_used(self):
+        with mock.patch.dict(sd.latest, {"XAUUSD": {"price": 140.0}}), \
+                mock.patch.object(sd.desk_proof, "fetch_bars", return_value=self.BARS):
+            self.assertEqual(sd.chart_bars("XAUUSD", "1h", now=1)["bars"][-1][4], 100.0)
+
+    def test_old_candles_stay_when_the_download_fails(self):
+        with mock.patch.dict(sd.latest, {"XAUUSD": {"price": 100.0}}), \
+                mock.patch.object(sd.desk_proof, "fetch_bars", side_effect=[self.BARS, OSError("down")]):
+            sd.chart_bars("XAUUSD", "1h", now=1000)
+            self.assertEqual(len(sd.chart_bars("XAUUSD", "1h", now=9000)["bars"]), 4)
+
+
+class APlus(unittest.TestCase):
+    def test_the_checklist_is_the_same_rule_as_before(self):
+        import random
+        rnd, hits = random.Random(1), 0
+        for _ in range(20000):
+            conf, q, mtf = rnd.randint(60, 90), rnd.randint(62, 90), rnd.randint(55, 100)
+            al, daily, ext = rnd.random() < .9, rnd.random() < .9, rnd.uniform(0, 2.4)
+            st = rnd.choice(["TRENDING", "TRENDING", "MILD TREND"])
+            macro, score, d = rnd.uniform(-.3, .3), rnd.choice([-.4, .4]), rnd.choice(["LONG", "SHORT"])
+            old = (conf >= 70 and q >= 72 and al and st == "TRENDING"
+                   and ((score > 0) == (macro > 0) or abs(macro) < 0.05)
+                   and mtf >= 68 and daily and ext < 2.0)
+            new = sd.grade_for(conf, al, {"state": st, "adx": 27.0}, macro, score, d, mtf, daily, ext, q)
+            hits += old
+            self.assertEqual(new == "A+", old)
+        self.assertGreater(hits, 500)
+
+    def test_no_direction_is_never_a_plus(self):
+        c = sd.aplus_checks(90, True, {"state": "TRENDING", "adx": 40.0}, .2, .1, "NEUTRAL", 100, True, 0.5, 90)
+        self.assertEqual([x[0] for x in c if not x[1]], ["Clear direction"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -8,6 +8,7 @@ Serves http://localhost:8899 (dashboard.html) and a JSON API:
                                   alerts, performance analytics
   /api/ask?sym=..&q=..            rule-based copilot answers from live state
   /api/desk/brief?sym=XAUUSD      Precifarm analyst brief (plain text)
+  /api/bars?sym=XAUUSD&tf=1h      candles for the page's chart (15m, 1h, 1d)
   /api/roster                     every instrument, risk governor, proof, trend trades
   /api/push/key|subscribe|test    phone and PC alerts for A+ "Take it" setups
   /api/tv_login (POST)            TradingView account session
@@ -776,14 +777,37 @@ def build_scores(sym, d, matrix, macro, session, regime, structure_s, conf):
     ]
 
 
+APLUS = {"conf": 70, "quality": 72, "mtf": 68, "adx": 25, "ext": 2.0}
+
+
+def aplus_checks(conf, aligned, regime, macro, score, direction, mtf_pct=0,
+                 daily_ok=True, extension_atr=0.0, quality=0):
+    """The nine checks behind an A+, in plain words: [label, passed, where it stands].
+    The grade is decided by this list, so the page can never disagree with the engine."""
+    adx = regime.get("adx")
+    return [
+        ["Clear direction", direction != "NEUTRAL", ""],
+        ["Strong 1h trend", regime.get("state") == "TRENDING",
+         f"ADX {adx:.0f}, needs {APLUS['adx']}" if adx is not None else "no reading"],
+        ["15m, 1h and 4h agree", bool(aligned), ""],
+        ["Most timeframes agree", mtf_pct >= APLUS["mtf"], f"{mtf_pct}%, needs {APLUS['mtf']}%"],
+        ["Daily chart agrees", bool(daily_ok), ""],
+        ["Wider markets agree", (score > 0) == (macro > 0) or abs(macro) < 0.05, ""],
+        ["Strong signal", conf >= APLUS["conf"], f"{conf}, needs {APLUS['conf']}"],
+        ["High setup quality", quality >= APLUS["quality"], f"{quality}, needs {APLUS['quality']}"],
+        ["Price not stretched", extension_atr < APLUS["ext"],
+         f"{extension_atr:.1f} hourly moves from average, limit {APLUS['ext']:.0f}"],
+    ]
+
+
 def grade_for(conf, aligned, regime, macro, score, direction, mtf_pct=0,
               daily_ok=True, extension_atr=0.0, quality=0):
     if direction == "NEUTRAL":
         return "-"
     agree = (score > 0) == (macro > 0) or abs(macro) < 0.05
     state = regime.get("state", "")
-    if (conf >= 70 and quality >= 72 and aligned and state == "TRENDING"
-            and agree and mtf_pct >= 68 and daily_ok and extension_atr < 2.0):
+    if all(ok for _, ok, _ in aplus_checks(conf, aligned, regime, macro, score, direction,
+                                           mtf_pct, daily_ok, extension_atr, quality)):
         return "A+"
     if (conf >= 62 and quality >= 62 and aligned
             and state in ("TRENDING", "MILD TREND") and agree
@@ -1349,6 +1373,16 @@ def build_signal(sym, d):
     grade = grade_for(
         confidence, aligned, regime, macro, score, direction,
         mtf_pct, daily_ok, extension_atr, signal_quality)
+    # how close this market is to A+. With no direction yet, judge the side it leans to
+    lean = direction if direction != "NEUTRAL" else "LONG" if score > 0 else "SHORT"
+    l_mtf, l_daily = mtf_agreement_pct(matrix, lean), daily_bias_ok(lean, rec1d)
+    checks = aplus_checks(
+        confidence, aligned, regime, macro, score, direction, l_mtf, l_daily, extension_atr,
+        signal_quality or compute_signal_quality(
+            lean, confidence, aligned, l_mtf, regime, session, macro, score, structure_s,
+            extension_atr, l_daily))
+    aplus = {"side": lean, "hit": sum(1 for c in checks if c[1]), "of": len(checks),
+             "checks": checks}
     models = entry_models(sym, direction, px, atr_h, cc, confidence, e20h,
                           regime.get("state"))
 
@@ -1481,7 +1515,7 @@ def build_signal(sym, d):
         "hold_est": hold_est, "exp_dd": exp_dd,
         "mtf_agreement": mtf_pct,
         "signal_quality": signal_quality,
-        "tradeable": tradeable,
+        "tradeable": tradeable, "aplus": aplus,
         "desk_action": desk_action(
             direction, tradeable, grade, confidence, regime, session, aligned,
             mtf_pct, signal_quality),
@@ -2066,6 +2100,36 @@ def copilot_answer(sym, q):
 
 # ---------------------------------------------------------------- loop
 
+CHART_TF = {"15m": ("15m", "5d", 180), "1h": ("1h", "60d", 300), "1d": ("1d", "1y", 3600)}
+chart_cache, chart_locks = {}, {(s, tf): threading.Lock() for s in SYMBOLS for tf in CHART_TF}
+
+
+def chart_bars(sym, tf, now=None):
+    """Candles for the page's own chart, moved onto the broker's price scale. Yahoo is
+    asked at most once per market and timeframe every few minutes."""
+    now = time.time() if now is None else now
+    interval, rng, ttl = CHART_TF[tf]
+    with chart_locks[(sym, tf)]:            # one download per market, others don't wait
+        at, bars = chart_cache.get((sym, tf), (0, None))
+        if bars is None or now - at > ttl:
+            try:
+                bars = desk_proof.fetch_bars(SYMBOLS[sym]["candles"], interval, rng)
+                at = now
+            except Exception:
+                if bars is None:
+                    raise
+                at = now - ttl + 30             # keep the old candles, ask again in 30 s
+            chart_cache[(sym, tf)] = (at, bars)
+    with state_lock:
+        px = (latest.get(sym) or {}).get("price")
+    off = px - bars[-1][4] if px and bars else 0.0
+    if bars and abs(off) > 0.03 * bars[-1][4]:
+        off = 0.0
+    dp = SYMBOLS[sym]["dp"]
+    return {"sym": sym, "tf": tf, "dp": dp,
+            "bars": [[int(b[0])] + [round(x + off, dp) for x in b[1:5]] for b in bars]}
+
+
 def refresh_trend(sym, now=None):
     """Once an hour per market, just after the candle closes."""
     now = time.time() if now is None else now
@@ -2454,6 +2518,8 @@ class Handler(BaseHTTPRequestHandler):
                         "quality": st.get("signal_quality"),
                         "dp": c.get("dp"),
                         "aligned": st.get("aligned"),
+                        "aplus": st.get("aplus"),
+                        "liq": (st.get("session") or {}).get("liq"),
                     })
                 gov = dict(governor_state)
             self._send(json.dumps({"ts": time.strftime("%H:%M:%S"),
@@ -2465,6 +2531,17 @@ class Handler(BaseHTTPRequestHandler):
                                              "since": trend_book.started},
                                    "trend": trend_state["rows"]}).encode(),
                        "application/json")
+        elif parsed.path == "/api/bars":
+            q = urllib.parse.parse_qs(parsed.query)
+            sym, tf = q.get("sym", ["XAUUSD"])[0], q.get("tf", ["1h"])[0]
+            if sym not in SYMBOLS or tf not in CHART_TF:
+                self._send_full(400, "application/json", b'{"error": "unknown market or timeframe"}')
+                return
+            try:
+                body = chart_bars(sym, tf)
+            except Exception as e:
+                body = {"sym": sym, "tf": tf, "bars": [], "error": str(e)}
+            self._send(json.dumps(body, separators=(",", ":")).encode(), "application/json")
         elif parsed.path == "/api/record":
             self._send(json.dumps({"desk": closed_tickets()}).encode(), "application/json")
         elif parsed.path in ("/learn", "/learn/"):
