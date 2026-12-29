@@ -278,5 +278,33 @@ class Refused(unittest.TestCase):
         self.assertEqual(waits, [300, 600, 1200, 2400, 3600, 3600])
 
 
+class ChartBars(unittest.TestCase):
+    BARS = [[3600 * i, 100.0, 101.0, 99.0, 100.0] for i in range(1, 5)]
+
+    def setUp(self):
+        sd.chart_cache.clear()
+
+    def test_candles_move_to_the_brokers_price_and_are_cached(self):
+        with mock.patch.dict(sd.latest, {"XAUUSD": {"price": 100.5}}), \
+                mock.patch.object(sd.desk_proof, "fetch_bars", return_value=self.BARS) as f:
+            a = sd.chart_bars("XAUUSD", "1h", now=1000)
+            sd.chart_bars("XAUUSD", "1h", now=1100)
+            self.assertEqual(f.call_count, 1)
+            sd.chart_bars("XAUUSD", "1h", now=1000 + sd.CHART_TF["1h"][2] + 1)
+            self.assertEqual(f.call_count, 2)
+        self.assertEqual(a["bars"][-1], [14400, 100.5, 101.5, 99.5, 100.5])
+
+    def test_a_price_far_from_the_candles_is_not_used(self):
+        with mock.patch.dict(sd.latest, {"XAUUSD": {"price": 140.0}}), \
+                mock.patch.object(sd.desk_proof, "fetch_bars", return_value=self.BARS):
+            self.assertEqual(sd.chart_bars("XAUUSD", "1h", now=1)["bars"][-1][4], 100.0)
+
+    def test_old_candles_stay_when_the_download_fails(self):
+        with mock.patch.dict(sd.latest, {"XAUUSD": {"price": 100.0}}), \
+                mock.patch.object(sd.desk_proof, "fetch_bars", side_effect=[self.BARS, OSError("down")]):
+            sd.chart_bars("XAUUSD", "1h", now=1000)
+            self.assertEqual(len(sd.chart_bars("XAUUSD", "1h", now=9000)["bars"]), 4)
+
+
 if __name__ == "__main__":
     unittest.main()

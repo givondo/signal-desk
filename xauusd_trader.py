@@ -8,6 +8,7 @@ Serves http://localhost:8899 (dashboard.html) and a JSON API:
                                   alerts, performance analytics
   /api/ask?sym=..&q=..            rule-based copilot answers from live state
   /api/desk/brief?sym=XAUUSD      Precifarm analyst brief (plain text)
+  /api/bars?sym=XAUUSD&tf=1h      candles for the page's chart (15m, 1h, 1d)
   /api/roster                     every instrument, risk governor, proof, trend trades
   /api/push/key|subscribe|test    phone and PC alerts for A+ "Take it" setups
   /api/tv_login (POST)            TradingView account session
@@ -2066,6 +2067,36 @@ def copilot_answer(sym, q):
 
 # ---------------------------------------------------------------- loop
 
+CHART_TF = {"15m": ("15m", "5d", 180), "1h": ("1h", "60d", 300), "1d": ("1d", "1y", 3600)}
+chart_cache, chart_locks = {}, {(s, tf): threading.Lock() for s in SYMBOLS for tf in CHART_TF}
+
+
+def chart_bars(sym, tf, now=None):
+    """Candles for the page's own chart, moved onto the broker's price scale. Yahoo is
+    asked at most once per market and timeframe every few minutes."""
+    now = time.time() if now is None else now
+    interval, rng, ttl = CHART_TF[tf]
+    with chart_locks[(sym, tf)]:            # one download per market, others don't wait
+        at, bars = chart_cache.get((sym, tf), (0, None))
+        if bars is None or now - at > ttl:
+            try:
+                bars = desk_proof.fetch_bars(SYMBOLS[sym]["candles"], interval, rng)
+                at = now
+            except Exception:
+                if bars is None:
+                    raise
+                at = now - ttl + 30             # keep the old candles, ask again in 30 s
+            chart_cache[(sym, tf)] = (at, bars)
+    with state_lock:
+        px = (latest.get(sym) or {}).get("price")
+    off = px - bars[-1][4] if px and bars else 0.0
+    if bars and abs(off) > 0.03 * bars[-1][4]:
+        off = 0.0
+    dp = SYMBOLS[sym]["dp"]
+    return {"sym": sym, "tf": tf, "dp": dp,
+            "bars": [[int(b[0])] + [round(x + off, dp) for x in b[1:5]] for b in bars]}
+
+
 def refresh_trend(sym, now=None):
     """Once an hour per market, just after the candle closes."""
     now = time.time() if now is None else now
@@ -2465,6 +2496,17 @@ class Handler(BaseHTTPRequestHandler):
                                              "since": trend_book.started},
                                    "trend": trend_state["rows"]}).encode(),
                        "application/json")
+        elif parsed.path == "/api/bars":
+            q = urllib.parse.parse_qs(parsed.query)
+            sym, tf = q.get("sym", ["XAUUSD"])[0], q.get("tf", ["1h"])[0]
+            if sym not in SYMBOLS or tf not in CHART_TF:
+                self._send_full(400, "application/json", b'{"error": "unknown market or timeframe"}')
+                return
+            try:
+                body = chart_bars(sym, tf)
+            except Exception as e:
+                body = {"sym": sym, "tf": tf, "bars": [], "error": str(e)}
+            self._send(json.dumps(body, separators=(",", ":")).encode(), "application/json")
         elif parsed.path == "/api/record":
             self._send(json.dumps({"desk": closed_tickets()}).encode(), "application/json")
         elif parsed.path in ("/learn", "/learn/"):

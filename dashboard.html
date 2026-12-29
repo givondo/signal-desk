@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Signal Desk, multi-asset trading terminal with live confluence scores, macro context, and performance analytics.">
-<meta name="theme-color" content="#ffffff" id="meta-theme">
+<meta name="theme-color" content="#0b57d0" id="meta-theme">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -17,333 +17,267 @@
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-/* Signal Desk, blue and white. Blue means action and direction, red only ever means
-   a loss or a stop, green only ever means a gain. Everything else is ink on white. */
+/* Signal Desk v6. Two surfaces: a solid blue panel that says what to do, and a white
+   workspace that shows why. Red is only ever a loss or a stop, green only a gain. */
 :root{
---bg:#fff;--p1:#fff;--p2:#f6f9fe;--p3:#e9eef6;--bd:#dde3ec;--bd2:#c4cddb;
---tx:#1f2430;--dim:#566072;--dim2:#7a8496;
---b:#1a73e8;--bh:#1765cc;--bt:#e8f0fe;--navy:#174ea6;--on:#fff;
---g:#137a3b;--gt:#e3f4e9;--r:#c5221f;--rt:#fce8e6;--a:#9a5b00;--at:#fef3dc;
---spark:#1a73e8;--spark-fill:rgba(26,115,232,.10);
---shadow-lg:0 2px 6px rgba(23,78,166,.12),0 12px 32px rgba(23,78,166,.16);
+--blue:#0b57d0;--deep:#0842a0;--sky:#d3e3fd;--wash:#f3f7fe;--bg:#fff;--line:#dbe3f0;--line2:#b9c6da;
+--ink:#141a26;--ink2:#4d5870;--ink3:#66718a;--act:#0b57d0;--panel:#0b57d0;--ptrack:rgba(255,255,255,.26);--phov:rgba(255,255,255,.13);
+--red:#c5221f;--redt:#fce8e6;--green:#13733a;--greent:#e2f3e7;--amber:#8a5300;
+--up:#fff;--dnc:#0b57d0;--wick:#0b57d0;--grid:#eef2f9;
 --font:"Google Sans Flex","Google Sans",Roboto,Helvetica,Arial,sans-serif}
 html[data-theme="dark"]{
---bg:#10141c;--p1:#10141c;--p2:#181e2a;--p3:#242c3b;--bd:#2a3344;--bd2:#3d485d;
---tx:#e6eaf2;--dim:#a4aec0;--dim2:#8590a4;
---b:#8ab4f8;--bh:#aecbfa;--bt:#1c2f52;--navy:#aecbfa;--on:#0d1a33;
---g:#6fcf97;--gt:#173524;--r:#f28b82;--rt:#43201f;--a:#fdd06a;--at:#3b2e10;
---spark:#8ab4f8;--spark-fill:rgba(138,180,248,.12);--shadow-lg:0 12px 32px rgba(0,0,0,.5)}
-*{margin:0;box-sizing:border-box}ul{padding:0}[v-cloak]{display:none}
-body{background:var(--bg);color:var(--tx);font:400 14px/1.5 var(--font);min-height:100vh;padding-bottom:env(safe-area-inset-bottom);-webkit-font-smoothing:antialiased}
-button,input,select{font:inherit;color:inherit}button{cursor:pointer}
-a{color:var(--b);text-decoration:none}a:hover{text-decoration:underline}
-:focus-visible{outline:2px solid var(--b);outline-offset:2px;border-radius:4px}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-.num{font-variant-numeric:tabular-nums}
-.up{color:var(--g)}.dn{color:var(--r)}.nt{color:var(--a)}.mut{color:var(--dim)}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-h1,h2,h3{font-weight:600;letter-spacing:-.01em;line-height:1.25}
+--sky:#123a78;--wash:#161c28;--bg:#0e131c;--line:#263044;--line2:#3c4963;
+--ink:#e8ecf5;--ink2:#a9b4c9;--ink3:#8e9ab1;--act:#a8c7fa;--panel:#0a48ad;
+--red:#f28b82;--redt:#3d2022;--green:#79d49b;--greent:#163323;--amber:#fdd06a;
+--up:#0e131c;--dnc:#a8c7fa;--wick:#a8c7fa;--grid:#1a2130}
+*{margin:0;box-sizing:border-box}ul,ol{padding:0;list-style:none}[v-cloak]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:400 14px/1.45 var(--font);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+a{color:var(--act);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}.deck :focus-visible{outline-color:#fff}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+h1,h2,h3{font-weight:600;line-height:1.2;letter-spacing:-.012em}
+.up{color:var(--green)}.dn{color:var(--red)}.mut{color:var(--ink2)}
+svg{display:block;flex:none}
 
-/* top bar */
-.top{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--bd);padding-top:env(safe-area-inset-top)}
-.bar{display:flex;align-items:center;gap:20px;height:60px;padding:0 24px;max-width:1720px;margin:0 auto}
-.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
-.brand svg{width:30px;height:30px;flex:none}
-.tabs{display:flex;align-self:stretch;gap:2px;margin-left:12px}
-.tabs a{display:flex;align-items:center;padding:0 14px;color:var(--dim);font-weight:500;border-bottom:3px solid transparent;border-top:3px solid transparent;white-space:nowrap}
-.tabs a:hover{color:var(--tx);background:var(--p2);text-decoration:none}
-.tabs a.on{color:var(--b);border-bottom-color:var(--b)}
-.acts{margin-left:auto;display:flex;align-items:center;gap:6px}
-.sync{color:var(--dim);font-size:13px;margin-right:6px;white-space:nowrap}
-.sync i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);margin-right:6px}
-.sync.off i{background:var(--r)}
-.ic{width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--dim);display:grid;place-items:center;position:relative}
-.ic:hover{background:var(--p3);color:var(--tx)}.ic svg{width:21px;height:21px}
-.ic.on{color:var(--b);background:var(--bt)}
-.btn{border:1px solid var(--bd2);background:var(--p1);border-radius:20px;padding:7px 16px;font-weight:500;color:var(--b);white-space:nowrap}
-.btn:hover{background:var(--bt)}.btn.pri{background:var(--b);border-color:var(--b);color:var(--on)}.btn.pri:hover{background:var(--bh)}
-.btn:disabled{opacity:.55;cursor:default}
-.popwrap{position:relative}
-.pop{position:absolute;right:0;top:48px;z-index:60;width:320px;background:var(--p1);border:1px solid var(--bd);border-radius:12px;padding:18px;box-shadow:var(--shadow-lg)}
-.pop h3{font-size:15px;margin-bottom:6px}.pop p{color:var(--dim);margin-bottom:12px}.pop .row{display:flex;gap:8px}
-.pop .recent{margin-top:14px;border-top:1px solid var(--bd);padding-top:10px;font-size:13px;color:var(--dim)}
-.pop .recent div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.menu{padding:8px;width:240px}.menu button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:10px 12px}.menu button:hover{background:var(--p2)}
+/* ---- shell */
+.app{display:grid;grid-template-columns:clamp(272px,24vw,348px) minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden}
+.deck{background:var(--panel);color:#fff;display:flex;flex-direction:column;min-height:0;padding:14px 0 0}
+.work{display:flex;flex-direction:column;min-width:0;min-height:0}
+.mark{display:flex;align-items:center;gap:9px;padding:0 12px 0 20px;font-weight:600;font-size:16px}
+.mark>a{display:flex;align-items:center;gap:9px;color:#fff;text-decoration:none;margin-right:auto}
+.ib{width:34px;height:34px;border-radius:50%;display:grid;place-items:center}.ib:hover{background:var(--phov)}.ib svg{width:19px;height:19px}
+.ib.on{background:#fff;color:var(--blue)}
+.now{padding:14px 20px 16px}
+.now h1{font-size:clamp(26px,2.25vw,36px);line-height:1.08;letter-spacing:-.025em;text-wrap:balance}
+.now p{color:#d9e7ff;margin-top:8px;font-size:14px;text-wrap:pretty}
+.now button.go{margin-top:12px;background:#fff;color:var(--blue);font-weight:600;border-radius:22px;padding:9px 18px}
+.risk{padding:0 20px 14px}
+.risk .l{display:flex;justify-content:space-between;font-size:13px;color:#d9e7ff}.risk .l b{color:#fff;font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--ptrack);margin:6px 0 8px;overflow:hidden}.bar i{display:block;height:100%;background:#fff;border-radius:4px;min-width:3px}
+.lists{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--ptrack);padding:6px 8px 12px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.45) transparent}
+.lists h2{font-size:13px;font-weight:500;color:#d9e7ff;padding:10px 12px 4px;letter-spacing:0}
+.it{display:grid;grid-template-columns:1fr auto;gap:1px 10px;width:100%;padding:7px 12px;border-radius:10px;font-size:14px}
+.it:hover{background:var(--phov)}.it.on{background:#fff;color:#141a26}
+.it b{font-weight:600}.it small{font-size:13px;color:#d9e7ff}.it.on small{color:#4d5870}.it .v{text-align:right}
+.it .mb{grid-column:1/3;height:3px;border-radius:2px;background:var(--ptrack);margin-top:4px}.it .mb i{display:block;height:100%;border-radius:2px;background:#fff}
+.it.on .mb{background:#d3e3fd}.it.on .mb i{background:#0b57d0}
+.pill{display:inline-block;background:#fff;border-radius:9px;padding:0 7px;font-weight:600;font-size:13px;line-height:19px;color:#141a26}.pill.up{color:#13733a}.pill.dn{color:#c5221f}
+.it.on .pill{background:#f0f4fb}
 
-/* the one-line answer */
-.wrap{max-width:1720px;margin:0 auto;padding:0 24px 40px}
-.answer{padding:26px 0 22px;display:flex;align-items:flex-end;gap:12px 40px;flex-wrap:wrap}
-.answer h1{font-size:30px;letter-spacing:-.02em;max-width:22ch;text-wrap:balance;flex:1 1 380px}
-.answer h1.stop{color:var(--r)}
-.facts{display:flex;gap:28px;flex-wrap:wrap}
-.facts div{min-width:92px}.facts span{display:block;color:var(--dim);font-size:13px}.facts b{font-size:18px;font-weight:600}
+.nav{display:flex;align-items:center;gap:2px;padding:8px 14px 8px 12px;flex:none}
+.nav a.t{color:var(--ink2);font-weight:500;padding:6px 13px;border-radius:18px;white-space:nowrap}.nav a.t:hover{background:var(--wash);text-decoration:none}
+.nav a.t.on{background:var(--sky);color:var(--deep)}html[data-theme="dark"] .nav a.t.on{color:#e8f0fe}
+.nav a.t svg{display:none}
+.live{margin-left:auto;display:flex;align-items:center;gap:7px;color:var(--ink2);font-size:13px;white-space:nowrap}.live i{width:8px;height:8px;border-radius:50%;background:var(--green)}.live.off i{background:var(--red)}
+.strip{display:flex;overflow-x:auto;scrollbar-width:none;border-block:1px solid var(--line);flex:none}
+.mk{flex:0 0 auto;min-width:104px;padding:6px 14px 7px;border-right:1px solid var(--line);display:grid;grid-template-columns:auto auto;column-gap:10px;justify-content:space-between;font-size:13px;position:relative}
+.mk b{font-weight:600}.mk small{font-size:12px;line-height:19px}.mk span{color:var(--ink2);grid-column:1/3}.mk:hover{background:var(--wash)}
+.mk.on{background:var(--act);color:var(--bg)}.mk.on *{color:inherit!important}
+.note{background:var(--redt);color:var(--red);padding:8px 16px;font-weight:500;flex:none}
 
-/* desk layout */
-.desk{display:grid;grid-template-columns:264px minmax(0,1fr) 360px;gap:0 32px;align-items:start}
-.markets{border-right:1px solid var(--bd);padding-right:16px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto}
-.markets h2{font-size:13px;color:var(--dim);font-weight:500;padding:10px 10px 4px}
-.mk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;width:100%;border:0;background:none;text-align:left;padding:7px 10px;border-radius:10px}
-.mk:hover{background:var(--p2)}.mk.on{background:var(--bt)}
-.mk b{font-weight:500}.mk .px{text-align:right}.mk small{font-size:12px;color:var(--dim)}.mk small.up{color:var(--g)}.mk small.dn{color:var(--r)}
-.mk .bias{font-size:12px;color:var(--dim)}.mk .bias.act{color:var(--b);font-weight:500}
-.quote{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin-bottom:12px}
-.quote h2{font-size:18px;width:100%;font-weight:500;color:var(--dim)}
-.quote .big{font-size:40px;font-weight:500;letter-spacing:-.025em;line-height:1.1}
-.quote .chg{font-weight:500}
-#tvchart{height:470px;border:1px solid var(--bd);border-radius:12px;overflow:hidden;background:var(--p2)}
-.why{display:grid;grid-template-columns:1fr 1fr;gap:8px 32px;margin-top:22px}
-.why h3{font-size:15px;margin-bottom:6px}
-.why li{list-style:none;padding:5px 0 5px 24px;position:relative;color:var(--tx)}
-.why li::before{content:"";position:absolute;left:3px;top:11px;width:10px;height:6px;border-left:2px solid var(--b);border-bottom:2px solid var(--b);transform:rotate(-45deg)}
-.why .no li{color:var(--dim)}.why .no li::before{border:0;width:10px;height:2px;top:14px;left:4px;background:var(--dim2);transform:none}
+/* ---- desk */
+.desk{flex:1;display:flex;min-height:0}.stage{flex:1;display:flex;flex-direction:column;min-width:0}
+.plot{flex:1;position:relative;min-height:0;overflow:hidden}
+#lw,#tvchart{position:absolute;inset:0}#tvchart{z-index:4;background:var(--bg)}
+.q{position:absolute;left:16px;top:10px;z-index:3;pointer-events:none;display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;text-shadow:0 0 6px var(--bg),0 0 6px var(--bg),0 0 6px var(--bg)}
+.q h2{font-size:clamp(20px,1.7vw,27px)}.q .p{font-size:clamp(20px,1.7vw,27px);font-weight:600;letter-spacing:-.02em}.q .c{font-weight:600}
+.q small{font-size:13px;color:var(--ink2)}
+.tf{position:absolute;right:86px;top:10px;z-index:5;display:flex;background:var(--bg);border:1px solid var(--line2);border-radius:18px;overflow:hidden}
+.tf button{padding:4px 12px;font-size:13px;font-weight:500;color:var(--ink2)}.tf button.on{background:var(--sky);color:var(--deep)}html[data-theme="dark"] .tf button.on{color:#e8f0fe}
+.zone{position:absolute;z-index:2;pointer-events:none}.zone.lose{background:rgba(197,34,31,.10)}.zone.win{background:rgba(19,115,58,.11)}
+html[data-theme="dark"] .zone.lose{background:rgba(242,139,130,.14)}html[data-theme="dark"] .zone.win{background:rgba(121,212,155,.13)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);z-index:2}
+.tick{flex:none;border-top:1px solid var(--line);display:flex;align-items:stretch;min-height:64px}
+.tick .say{flex:1 1 220px;padding:9px 16px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.tick .say b{font-size:clamp(15px,1.2vw,18px);font-weight:600;line-height:1.25}.tick .say span{color:var(--ink2);font-size:13px}
+.tick dl{display:flex;align-items:stretch;flex:none}.tick dl div{padding:9px 14px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+.tick dt{font-size:13px;color:var(--ink2)}.tick dd{margin:0;font-weight:600;font-size:clamp(14px,1.15vw,17px);white-space:nowrap}
+.tick .more{background:var(--act);color:var(--bg);font-weight:600;padding:0 20px;white-space:nowrap}.tick .more:hover{filter:brightness(.93)}
+.seg{flex-basis:100%;pointer-events:auto;display:flex;gap:2px;margin:2px 0 0 -6px}.seg button{padding:3px 11px;border-radius:14px;font-size:13px;font-weight:500;color:var(--ink2);background:var(--bg)}.seg button.on{background:var(--sky);color:var(--deep)}html[data-theme="dark"] .seg button.on{color:#e8f0fe}
+.side{width:clamp(280px,26vw,380px);flex:none;border-left:1px solid var(--line);overflow:auto;padding:14px 18px 20px;background:var(--bg);scrollbar-width:thin}
+.side h2{font-size:18px;padding-right:34px}.side h3{font-size:14px;margin:18px 0 6px}.side p{color:var(--ink2);margin-top:6px}.side{position:relative}
+.side .x{position:absolute;right:10px;top:9px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}.side .x:hover{background:var(--wash)}
+.pro li,.con li{padding:4px 0 4px 22px;position:relative}.pro li::before,.con li::before{content:"";position:absolute;left:3px}
+.pro li::before{top:8px;width:10px;height:5px;border:solid var(--act);border-width:0 0 2px 2px;transform:rotate(-45deg)}.con li::before{top:13px;width:10px;height:2px;background:var(--line2)}
+.fld{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.fld label,.ask input{font-size:13px;color:var(--ink2)}
+.fld input,.ask input,.modal input{width:100%;border:1px solid var(--line2);border-radius:8px;padding:7px 10px;background:var(--bg);color:var(--ink);font-size:14px;margin-top:3px}
+.steps{counter-reset:s}.steps li{counter-increment:s;padding:5px 0 5px 28px;position:relative}.steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:19px;height:19px;border-radius:50%;background:var(--sky);color:var(--deep);font-size:12px;font-weight:600;display:grid;place-items:center}
+html[data-theme="dark"] .steps li::before{color:#e8f0fe}
 
-/* plan */
-.plan{border:1px solid var(--bd);border-radius:16px;padding:20px}
-.plan.live{border-color:var(--b);box-shadow:0 0 0 1px var(--b)}
-.side{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.side h2{font-size:26px;letter-spacing:-.02em}
-.tag{display:inline-block;border-radius:6px;padding:2px 9px;font-size:13px;font-weight:500;background:var(--p3);color:var(--dim);white-space:nowrap}
-.tag.go{background:var(--b);color:var(--on)}.tag.paper{background:var(--bt);color:var(--navy)}.tag.stop{background:var(--rt);color:var(--r)}
-.verdict{margin:10px 0 4px;color:var(--dim)}.verdict b{color:var(--tx);font-weight:600}
-/* price ladder: true to scale, so the eye sees the risk against the reward */
-.ladder{position:relative;height:268px;margin:20px 0 26px 16px}
-.ladder .rail{position:absolute;left:0;width:8px;border-radius:4px}
-.ladder .rail.win{background:var(--g);opacity:.85}.ladder .rail.lose{background:var(--r);opacity:.85}
-.ladder .lv{position:absolute;left:0;right:0;transform:translateY(-50%);display:flex;align-items:baseline;gap:8px;padding-left:24px}
-.ladder .lv::before{content:"";position:absolute;left:-4px;top:50%;width:16px;height:2px;background:var(--tx)}
-.ladder .lv span{color:var(--dim)}.ladder .lv b{margin-left:auto;font-size:17px;font-weight:600}.ladder .lv em{font-style:normal;font-size:13px;width:46px;text-align:right;color:var(--dim)}
-.ladder .now{position:absolute;left:-13px;transform:translateY(-50%);width:0;height:0;border:6px solid transparent;border-left:9px solid var(--b)}
-.size{border-top:1px solid var(--bd);padding-top:14px}
-.size label{color:var(--dim);font-size:13px}.size .in{display:flex;gap:12px;margin-bottom:10px}
-.size input{display:block;width:100%;margin-top:2px;border:1px solid var(--bd2);border-radius:8px;padding:7px 10px;background:var(--p1)}
-.size input:focus{outline:2px solid var(--b);border-color:var(--b)}
-.size p{font-size:15px}
-.queue{margin-top:22px}.queue h3{font-size:15px;margin-bottom:4px}
-.q{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--bd);background:none;text-align:left;padding:10px 4px}
-.q:hover{background:var(--p2)}.q b{font-weight:500}.q .tag{margin-left:auto}.q .gr{width:30px;font-weight:600;color:var(--b)}
+/* ---- pages */
+.page{flex:1;overflow:auto;min-height:0;padding:20px clamp(16px,2vw,32px) 32px;scrollbar-width:thin}
+.page>h1{font-size:clamp(22px,1.9vw,30px)}.page>.lede,.lede{color:var(--ink2);max-width:74ch;margin-top:5px}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:16px;border:solid var(--line);border-width:1px 0 0 1px}
+.cell{border:solid var(--line);border-width:0 1px 1px 0;padding:13px 16px 12px;display:block;width:100%}.cell:hover{background:var(--wash)}
+.cell .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.cell h2{font-size:17px}.cell .h span{font-weight:600}
+.cell canvas{width:100%;height:112px;margin:8px 0 6px;display:block}.cell p{font-size:14px}.cell p.s{color:var(--ink2);font-size:13px;min-height:19px}
+.sec{margin-top:28px}.sec>h2{font-size:18px}
+.forest{margin-top:12px;display:grid;grid-template-columns:auto minmax(180px,1fr) auto;gap:0 18px;align-items:center;max-width:980px}
+.forest>*{padding:10px 0}.forest .n small{display:block;color:var(--ink2);font-size:13px}.forest .n b{font-weight:600}.forest .verd{font-weight:600;text-align:right}
+.forest .ax{position:relative;height:100%;min-height:52px;background:linear-gradient(var(--line2),var(--line2)) 50%/1px 100% no-repeat}
+.forest .ax i{position:absolute;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--sky)}.forest .ax u{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--act)}
+.forest .ax em{position:absolute;top:50%;transform:translateY(-50%);left:12px;font-style:normal;color:var(--ink3);font-size:13px}
+.forest .sc{position:relative;height:22px;padding:0;color:var(--ink3);font-size:12px}.forest .sc span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.verd.proven{color:var(--green)}.verd.losing{color:var(--red)}.verd.none,.verd.promising{color:var(--amber)}.verd.early{color:var(--ink2)}
+canvas.eq{width:100%;height:clamp(200px,34vh,320px);display:block;margin-top:10px}
+.tw{overflow-x:auto;margin-top:8px}table{border-collapse:collapse;width:100%}th{font-weight:500;color:var(--ink2);font-size:13px;text-align:right;padding:6px 10px}td{text-align:right;padding:7px 10px;border-top:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}td.l,th.l{text-align:left}
+.an{columns:2;column-gap:36px;margin-top:4px}.an section{break-inside:avoid;padding:16px 0;border-top:1px solid var(--line)}.an h2{font-size:16px;margin-bottom:8px;display:flex;justify-content:space-between}.an h2 span{color:var(--ink2);font-weight:500;font-size:14px}
+.heat{display:grid;grid-template-columns:44px repeat(5,1fr);gap:3px;font-size:13px}.heat>*{padding:5px 0;text-align:center}.heat .hh{color:var(--ink2);padding:0 0 2px}.heat .tfn{text-align:left;font-weight:600}
+.heat .u{background:var(--blue);color:#fff}.heat .d{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--act);color:var(--act);font-weight:500}.heat .f{background:var(--wash);color:var(--ink2)}
+html[data-theme="dark"] .heat .u{background:#a8c7fa;color:#0e131c}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:5px 0}.kv span:first-child{color:var(--ink2)}.kv span:last-child{font-weight:500;text-align:right}
+.sr{display:grid;grid-template-columns:96px 1fr 42px;gap:10px;align-items:center;padding:4px 0}.sr span{color:var(--ink2)}.sr div{height:10px;position:relative;background:linear-gradient(var(--line2),var(--line2)) 50%/1px 100% no-repeat,var(--wash)}.sr i{position:absolute;top:0;bottom:0;background:var(--act)}.sr b{text-align:right;font-weight:600}
+.news a{display:block;padding:7px 0;color:var(--ink);border-top:1px solid var(--line)}.news a:first-of-type{border:0}.news small{color:var(--ink2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line2);border-radius:16px;padding:5px 12px;font-size:13px}.chips button:hover{background:var(--wash)}
+.log{max-height:240px;overflow:auto}.log dt{font-weight:600;margin-top:12px}.log dd{margin:2px 0 0;color:var(--ink2);white-space:pre-line}.ask{display:flex;gap:8px;margin-top:10px}.ask input{margin:0;flex:1}
+.btn{border-radius:20px;padding:8px 18px;font-weight:600;border:1px solid var(--line2);text-align:center;color:var(--act)}.btn.pri{background:var(--act);color:var(--bg);border-color:var(--act)}.btn:disabled{opacity:.6}
 
-/* other tabs */
-.page{max-width:1120px;padding-top:8px}
-.page>h2{font-size:22px;margin:30px 0 4px}.lede{color:var(--dim);max-width:72ch;margin-bottom:14px}
-.tr{display:grid;grid-template-columns:150px minmax(0,1fr) 150px 84px;gap:4px 24px;align-items:center;padding:16px 4px;border-top:1px solid var(--bd)}
-.tr h3{font-size:16px}.tr .do{line-height:1.5}.tr .do b{font-weight:600}
-.tr .res{font-size:20px;font-weight:600;text-align:right}
-.meter{position:relative;height:8px;border-radius:4px;background:var(--p3)}
-.meter i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--b)}
-.meter-l{font-size:12px;color:var(--dim);margin-top:4px}
-table{width:100%;border-collapse:collapse}
-th{font-weight:500;color:var(--dim);font-size:13px;text-align:right;padding:8px 10px;border-bottom:1px solid var(--bd2);white-space:nowrap}
-td{text-align:right;padding:10px;border-bottom:1px solid var(--bd);font-variant-numeric:tabular-nums}
-th:first-child,td:first-child{text-align:left;padding-left:4px}
-.scroll{overflow-x:auto}
-.k-proven{color:var(--g)}.k-losing{color:var(--r)}.k-none,.k-promising{color:var(--a)}.k-early{color:var(--dim)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:18px 24px;margin:14px 0 22px}
-.tiles span{display:block;color:var(--dim);font-size:13px}.tiles b{font-size:20px;font-weight:600}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
-canvas{width:100%;display:block}
-.cols{columns:3 340px;column-gap:36px}.blk{break-inside:avoid;padding:18px 0 22px;border-top:2px solid var(--b);margin-bottom:10px}
-.blk h3{font-size:16px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}.blk h3 span{font-weight:400;color:var(--dim);font-size:13px}
-.kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.kv span:first-child{color:var(--dim)}
-.sc{display:grid;grid-template-columns:104px 1fr 40px;gap:10px;align-items:center;padding:4px 0}.sc .t{height:6px;border-radius:3px;background:var(--p3);position:relative}
-.sc .t i{position:absolute;top:0;bottom:0;border-radius:3px}.sc b{font-weight:500;text-align:right}.sc span{color:var(--dim)}
-.mx td,.mx th{text-align:center;padding:5px 3px;font-size:12.5px}.mx td:first-child{color:var(--dim)}
-.h1{color:var(--b);font-weight:600}.h-1{color:var(--tx);font-weight:600}.h0{color:var(--dim2)}
-.sm td,.sm th{padding:6px 6px;font-size:13px}.best td{background:var(--bt)}
-.news a{display:block;color:var(--tx);padding:7px 0;border-top:1px solid var(--bd)}.news small{color:var(--dim)}
-.al{padding:5px 0;border-top:1px solid var(--bd);font-size:13px}.al small{color:var(--dim);margin-right:8px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{border:1px solid var(--bd2);background:none;border-radius:16px;padding:4px 12px;font-size:13px;color:var(--b)}.chips button:hover{background:var(--bt)}
-.ask{display:flex;gap:8px;margin-top:10px}.ask input{flex:1;min-width:0;border:1px solid var(--bd2);border-radius:20px;padding:8px 14px;background:var(--p1)}
-.log{max-height:260px;overflow:auto}.log dt{font-weight:500;margin-top:8px}.log dd{color:var(--dim)}
+/* ---- popovers */
+.pw{position:relative}.pop{position:absolute;left:-150px;top:42px;width:300px;z-index:30;background:var(--bg);color:var(--ink);border-radius:14px;padding:16px;box-shadow:0 4px 12px rgba(8,30,80,.22),0 16px 44px rgba(8,30,80,.28);font-weight:400;font-size:14px}
+.pop h3{font-size:16px;margin-bottom:6px}.pop p{color:var(--ink2);margin-bottom:12px}.pop .row{display:flex;gap:8px}.pop .rec{border-top:1px solid var(--line);margin-top:12px;padding-top:8px;font-size:13px;color:var(--ink2)}
+.pop.menu{padding:6px;width:230px;left:-196px}.pop.menu button{display:block;width:100%;padding:9px 12px;border-radius:8px}.pop.menu button:hover{background:var(--wash)}
+.ov{position:fixed;inset:0;background:rgba(8,24,62,.5);display:grid;place-items:center;z-index:50;padding:16px}.modal{background:var(--bg);border-radius:18px;padding:24px;width:min(430px,100%);max-height:92vh;overflow:auto;position:relative;display:grid;gap:12px}.modal h2{font-size:20px}.modal p{color:var(--ink2)}.modal .x{position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center}.modal .bad{background:var(--redt);color:var(--red);border-radius:8px;padding:8px 12px}
+.toasts{position:fixed;right:18px;bottom:84px;z-index:60;display:grid;gap:8px}.toast{background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 16px}
 
-/* messages */
-.load{padding:80px 24px;text-align:center;color:var(--dim)}
-.err{margin:16px 0;border-radius:10px;background:var(--rt);color:var(--r);padding:12px 16px}
-.toastwrap{position:fixed;bottom:20px;left:20px;z-index:70;display:grid;gap:8px}
-.toast{background:var(--tx);color:var(--bg);border-radius:8px;padding:12px 18px;max-width:min(380px,90vw)}
-.toast-enter-from,.toast-leave-to{opacity:0}.toast-enter-active,.toast-leave-active{transition:opacity .2s}
-.overlay{position:fixed;inset:0;background:rgba(15,25,50,.5);z-index:80;display:grid;place-items:center;padding:20px}
-.modal{background:var(--p1);width:100%;max-width:420px;border-radius:16px;padding:26px;position:relative;box-shadow:var(--shadow-lg)}
-.modal h2{font-size:18px;margin-bottom:14px}.modal .x{position:absolute;top:12px;right:12px}
-.modal label{display:block;color:var(--dim);font-size:13px;margin-bottom:10px}
-.modal input{display:block;width:100%;margin-top:3px;border:1px solid var(--bd2);border-radius:8px;padding:9px 12px;background:var(--p1)}
-.modal .btn{width:100%;padding:10px;margin-top:6px}.modal p{color:var(--dim);font-size:13px;margin-top:12px}
-.foot{border-top:1px solid var(--bd);margin-top:36px;padding-top:16px;color:var(--dim);font-size:13px}
-.pick{display:none;border:1px solid var(--bd2);border-radius:10px;padding:9px 12px;background:var(--p1)}
-
-@media(max-width:1280px){.desk{grid-template-columns:220px minmax(0,1fr) 330px;gap:0 22px}}
-@media(max-width:1060px){
- .bar{gap:10px;padding:0 16px;flex-wrap:wrap;height:auto;padding-top:8px}.tabs{order:9;flex:1 0 100%;margin:0 -16px;padding:0 8px;overflow-x:auto;height:44px;scrollbar-width:none}
- .wrap{padding:0 16px 32px}.desk{grid-template-columns:1fr;gap:24px}
- .markets{position:static;max-height:none;border:0;padding:0;order:3}.mid{order:2}.right{order:1}
- .pick{display:block;width:100%;border:1px solid var(--bd2);border-radius:10px;padding:10px 12px;background:var(--p1);margin-bottom:14px;font-size:16px}
- .mklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 16px}.markets section{break-inside:avoid}
- .answer{padding:18px 0 16px}.answer h1{font-size:25px;flex-basis:100%}#tvchart{height:360px}}
-@media(max-width:640px){
- .sync,.btn.inst{display:none}.brand{font-size:17px}.why,.two{grid-template-columns:1fr}.facts{display:grid;grid-template-columns:repeat(4,auto);gap:10px 16px;width:100%}.facts div{min-width:0}.facts span{font-size:12px}.facts b{font-size:16px}.tabs a{padding:0 9px}.quote .big{font-size:34px}
- .tr{grid-template-columns:1fr auto}.tr .do{grid-column:1/3;order:3}.tr .mt{grid-column:1/3;order:4}
- .pop{position:fixed;left:12px;right:12px;top:64px;width:auto}input,select{font-size:16px!important}
- .opt{display:none}#tvchart{height:300px}.page>h2{font-size:20px}}
+/* ---- big screens: every market visible at once */
+@media(min-width:1500px) and (min-height:760px){.strip{display:grid;grid-template-columns:repeat(8,1fr);overflow:visible}.mk{border-bottom:1px solid var(--line);margin-bottom:-1px}}
+@media(min-width:900px) and (max-height:520px){.now{padding:8px 20px 10px}.risk{padding-bottom:8px}.risk .wk{display:none}.nav{padding-block:5px}.mk{padding-block:4px 5px}.tick{min-height:54px}.tick .say,.tick dl div{padding-block:5px}.deck{padding-top:8px}}
+@media(min-width:900px) and (max-width:1180px){.an{columns:1}.tick dl .o2{display:none}}
+/* ---- phone and tablet: panel on top, sections along the bottom */
+@media(max-width:899px){
+ html,body{height:auto}.app{display:block;height:auto;overflow:visible;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ .deck{padding-top:calc(10px + env(safe-area-inset-top))}.now h1{font-size:32px}.now{padding-top:10px}
+ .lists{display:flex;overflow-x:auto;gap:4px;padding:8px 12px 12px;scrollbar-width:none}.lists h2{display:none}.it{min-width:212px;background:var(--phov)}
+ .notdesk .lists,.notdesk .risk,.notdesk .now p{display:none}.notdesk .now h1{font-size:20px}.notdesk .now{padding-bottom:14px}
+ .nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around}
+ .nav a.t{display:grid;justify-items:center;gap:1px;font-size:12px;padding:3px 4px;border-radius:12px;flex:1;background:none!important;color:var(--ink2)}.nav a.t svg{display:block;width:40px;height:26px;padding:3px 9px;border-radius:13px}.nav a.t.on{color:var(--act)!important}.nav a.t.on svg{background:var(--sky)}.live{display:none}
+ .desk,.stage{display:block}.plot{height:min(56vh,400px)}.q{top:8px;left:12px;right:12px}.tf{top:auto;bottom:34px;right:74px}
+ .tick{display:block}.tick .say{padding:12px 16px}.tick dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));border-top:1px solid var(--line)}.tick dl div{border:0;padding:8px 16px}.tick .more{width:100%;padding:13px;text-align:center}
+ .side{width:auto;border:0;border-top:1px solid var(--line)}.side .x{display:none}.page{overflow:visible;padding-top:18px}.an{columns:1}
+ .pop{position:fixed;left:12px!important;right:12px;top:58px;width:auto!important}.opt{display:none}
+ .forest{grid-template-columns:auto 1fr}.forest .verd{grid-column:1/3;text-align:left;padding-top:0;font-size:14px;border-bottom:1px solid var(--line)}.forest .sc.e:last-child,.q small{display:none}.toasts{bottom:84px;left:16px}
+ input,select{font-size:16px!important}}
 </style></head><body>
 <div id="app" v-cloak>
-  <header class="top"><div class="bar">
-    <a class="brand" href="#desk" style="color:inherit;text-decoration:none" @click="tab='desk'">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1a73e8"/><path d="M7 21l6-6 4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Signal Desk</a>
-    <nav class="tabs" aria-label="Sections">
-      <a v-for="t in tabs" :key="t[0]" :href="'#'+t[0]" :class="{on:tab===t[0]}" :aria-current="tab===t[0]?'page':null">{{ t[1] }}</a>
-      <a href="/learn">Learn</a>
-    </nav>
-    <div class="acts">
-      <span class="sync" :class="{off:d.status==='error'}"><i></i>{{ d.status==='error'?'Reconnecting':'Updated '+((d.ts||'').slice(11,16)||'just now') }}</span>
-      <button type="button" class="btn inst" v-if="installEvt" @click="installApp">Install app</button>
-      <span class="popwrap">
-        <button type="button" class="ic" :class="{on:pushState==='on'}" @click="pushOpen=!pushOpen;menuOpen=false" :aria-expanded="pushOpen" :aria-label="pushState==='on'?'Alerts are on':'Turn on alerts'">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0112 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 004 0"/></svg></button>
-        <div class="pop" v-if="pushOpen" role="dialog" aria-label="Alerts">
-          <h3>{{ pushState==='on'?'Alerts are on':'Alerts' }}</h3>
-          <template v-if="pushState==='on'"><p>One alert for each A+ setup and trend trade. It says "Paper only" until that setup is proven.</p>
-            <div class="row"><button type="button" class="btn pri" @click="pushTest" :disabled="pushBusy">Send a test</button><button type="button" class="btn" @click="pushDisable" :disabled="pushBusy">Turn off</button></div></template>
+<div class="app" :class="{notdesk:tab!=='desk'}">
+  <aside class="deck" aria-label="What to do now">
+    <div class="mark"><a href="#desk"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#fff"/><path d="M7 21l6-6 4 4 8-9" fill="none" stroke="#0b57d0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Signal Desk</a>
+      <span class="pw"><button type="button" class="ib" :class="{on:pushState==='on'}" @click="pushOpen=!pushOpen;menuOpen=false" :aria-expanded="pushOpen" :aria-label="pushState==='on'?'Alerts are on':'Turn on alerts'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0112 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 004 0"/></svg></button>
+        <div class="pop" v-if="pushOpen" role="dialog" aria-label="Alerts"><h3>{{ pushState==='on'?'Alerts are on':'Alerts' }}</h3>
+          <template v-if="pushState==='on'"><p>One alert for each A+ setup and trend trade. It says "Paper only" until that setup is proven.</p><div class="row"><button type="button" class="btn pri" @click="pushTest" :disabled="pushBusy">Send a test</button><button type="button" class="btn" @click="pushDisable" :disabled="pushBusy">Turn off</button></div></template>
           <p v-else-if="pushState==='ios'">On iPhone, tap Share, then Add to Home Screen. Open Signal Desk from there and turn alerts on.</p>
           <p v-else-if="pushState==='denied'">Notifications are blocked for this site. Allow them in your browser or phone settings, then come back.</p>
           <p v-else-if="pushState==='unsupported'">This browser can't receive alerts. Use Chrome, Edge or the installed app.</p>
-          <template v-else><p>Get one alert for each A+ setup and trend trade, even when the app is closed. It says "Paper only" until that setup is proven.</p>
-            <button type="button" class="btn pri" @click="pushEnable" :disabled="pushBusy">{{ pushBusy?'Turning on…':'Turn on alerts' }}</button></template>
-          <div class="recent" v-if="pushRecent.length"><div v-for="a in pushRecent.slice(0,4)" :key="a.ts+a.title">{{ a.ts.slice(5,16) }} {{ a.title }}</div></div>
-        </div></span>
-      <button type="button" class="ic" @click="toggleTheme" :aria-label="darkMode?'Switch to light mode':'Switch to dark mode'">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path v-if="!darkMode" d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.500 10.500z"/><g v-else><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></g></svg></button>
-      <span class="popwrap"><button type="button" class="ic" @click="menuOpen=!menuOpen;pushOpen=false" aria-label="More" :aria-expanded="menuOpen"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
-        <div class="pop menu" v-if="menuOpen"><button type="button" @click="menuOpen=false;refreshNow()">Refresh now</button><button type="button" @click="menuOpen=false;openAuth()">{{ d.tv_user?'TradingView: '+d.tv_user:'Connect TradingView' }}</button><button type="button" v-if="installEvt" @click="menuOpen=false;installApp()">Install app</button></div></span>
+          <template v-else><p>Get one alert for each A+ setup and trend trade, even when the app is closed. It says "Paper only" until that setup is proven.</p><button type="button" class="btn pri" @click="pushEnable" :disabled="pushBusy">{{ pushBusy?'Turning on…':'Turn on alerts' }}</button></template>
+          <div class="rec" v-if="pushRecent.length"><div v-for="a in pushRecent.slice(0,4)" :key="a.ts+a.title">{{ a.ts.slice(5,16) }} {{ a.title }}</div></div></div></span>
+      <span class="pw"><button type="button" class="ib" @click="menuOpen=!menuOpen;pushOpen=false" aria-label="More" :aria-expanded="menuOpen"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+        <div class="pop menu" v-if="menuOpen"><button type="button" @click="menuOpen=false;refreshNow()">Refresh now</button><button type="button" @click="menuOpen=false;toggleTheme()">{{ darkMode?'Light mode':'Dark mode' }}</button><button type="button" @click="menuOpen=false;openAuth()">{{ d.tv_user?'TradingView: '+d.tv_user:'Connect TradingView' }}</button><button type="button" v-if="installEvt" @click="menuOpen=false;installApp()">Install app</button></div></span></div>
+    <div class="now"><h1>{{ ans.h }}</h1><p v-if="ans.p">{{ ans.p }}</p><button class="go" type="button" v-if="ans.go" @click="pick(ans.go,'setup')">Show the trade</button></div>
+    <div class="risk"><div class="l"><span>Risk left today</span><b>{{ (gov.risk_left_r!=null?gov.risk_left_r:2).toFixed(2) }}R of {{ gov.daily_stop_r||2 }}R</b></div>
+      <div class="bar"><i :style="{width:riskPct+'%'}"></i></div>
+      <div class="l"><span>Today <span class="pill" :class="rClass(gov.day_r)">{{ r2(gov.day_r||0) }}</span></span><span class="wk">Week <span class="pill" :class="rClass(gov.week_r)">{{ r2(gov.week_r||0) }}</span></span></div></div>
+    <div class="lists">
+      <h2>Trend rule</h2>
+      <button type="button" class="it" v-for="t in trendSorted" :key="t.sym" :class="{on:tab==='desk'&&sym===t.sym&&view==='trend'}" @click="pick(t.sym,'trend')">
+        <b>{{ names[t.sym] }}</b><span class="v"><span v-if="t.state==='open'" class="pill" :class="rClass(t.r)">{{ r2(t.r) }}</span><small v-else-if="t.state==='wait'">{{ away(t) }}</small></span>
+        <small>{{ t.state==='open'?(t.dir==='LONG'?'Bought at ':'Sold at ')+fmt(t.entry,t.dp):t.state==='wait'?(t.dir==='LONG'?'Buy above ':'Sell below ')+fmt(t.trigger,t.dp):t.state==='aside'?'Daily trend is mixed':'Loading' }}</small>
+        <span class="mb" v-if="t.state==='wait'"><i :style="{width:Math.max(2,near(t))+'%'}"></i></span></button>
+      <template v-if="topSetups.length"><h2>Desk setups{{ gov.open?', '+gov.open+' open on paper':'' }}</h2>
+        <button type="button" class="it" v-for="r in topSetups" :key="'s'+r.sym" :class="{on:tab==='desk'&&sym===r.sym&&view==='setup'}" @click="pick(r.sym,'setup')"><b>{{ r.direction==='LONG'?'Buy':'Sell' }} {{ names[r.sym] }}</b><span class="v"><b>{{ r.grade }}</b></span><small>{{ setupState(r).t }}</small></button></template>
     </div>
-  </div></header>
+  </aside>
 
-  <div v-if="d.status!=='ok' && d.status!=='error' && !roster.length" class="load">Getting live prices…</div>
-  <main v-else class="wrap">
-    <div v-if="d.status==='error'" class="err">{{ d.paused_until ? 'TradingView is refusing requests from this desk. Next try at '+clock(d.paused_until)+'. Trades keep their levels, and the missed time is checked on candles afterwards.' : "Can't reach the price feed. Trying again every 15 seconds." }}</div>
+  <main class="work">
+    <nav class="nav" aria-label="Sections">
+      <a class="t" v-for="t in tabs" :key="t[0]" :href="'#'+t[0]" :class="{on:tab===t[0]}" :aria-current="tab===t[0]?'page':null"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="t[2]"/></svg>{{ t[1] }}</a>
+      <a class="t" href="/learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-5 9 5-9 5-9-5zM7 12v5c3 2 7 2 10 0v-5"/></svg>Learn</a>
+      <span class="live" :class="{off:d.status==='error'}"><i></i>{{ d.status==='error'?'Reconnecting':(d.ts||'').slice(11,16)?'Live '+d.ts.slice(11,16):'Connecting' }}</span></nav>
+    <div class="note" v-if="d.status==='error'" role="status">{{ d.paused_until?'TradingView is refusing requests from this desk. Next try at '+clock(d.paused_until)+'. Trades keep their levels.':"Can't reach the price feed. Trying again every 15 seconds." }}</div>
+    <div class="strip" ref="strip" v-show="tab==='desk'||tab==='analysis'" @wheel="wheel">
+      <button type="button" class="mk" v-for="r in roster" :key="r.sym" :data-s="r.sym" :class="{on:sym===r.sym}" :aria-pressed="sym===r.sym" @click="pick(r.sym)"><b>{{ names[r.sym] }}</b><small :class="r.change_pct>0?'up':r.change_pct<0?'dn':'mut'">{{ pct(r.change_pct) }}</small><span>{{ fmt(r.price,r.dp) }}</span></button></div>
 
     <!-- desk -->
-    <div v-show="tab==='desk'">
-      <div class="answer">
-        <h1 :class="{stop:gov.halted}">{{ headline }}</h1>
-        <div class="facts num">
-          <div><span>Today</span><b :class="rClass(gov.day_r)">{{ r2(gov.day_r||0) }}</b></div>
-          <div><span>This week</span><b :class="rClass(gov.week_r)">{{ r2(gov.week_r||0) }}</b></div>
-          <div><span>Open</span><b>{{ gov.open||0 }} of {{ gov.max_open||4 }}</b></div>
-          <div><span>Daily stop</span><b>-{{ gov.daily_stop_r||2 }}R</b></div>
+    <div class="desk" v-show="tab==='desk'">
+      <div class="stage">
+        <div class="plot">
+          <div id="lw" ref="lw"></div><div class="load" v-if="chartMsg">{{ chartMsg }}</div>
+          <template v-if="chartMode==='desk'"><div class="zone lose" ref="zl"></div><div class="zone win" ref="zw"></div></template>
+          <div id="tvchart" v-if="chartMode==='tv'"></div>
+          <div class="q" v-if="chartMode==='desk'"><h2>{{ names[sym] }}</h2><span class="p">{{ d.price!=null?fmt(d.price):'' }}</span><span class="c" :class="d.change_pct>0?'up':d.change_pct<0?'dn':'mut'">{{ pct(d.change_pct) }}</span><small>{{ sessionText }}</small><div class="seg" v-if="trendRow&&d.status==='ok'" role="group" aria-label="Plan on the chart"><button type="button" :class="{on:view==='trend'}" @click="viewPick=view='trend';levelsChanged()">Trend rule</button><button type="button" :class="{on:view==='setup'}" @click="viewPick=view='setup';levelsChanged()">Desk setup</button></div></div>
+          <div class="tf" role="group" aria-label="Chart"><button type="button" v-for="t in [['15m','15m'],['1h','1h'],['1d','1D']]" :key="t[0]" :class="{on:chartMode==='desk'&&tf===t[0]}" @click="setTf(t[0])">{{ t[1] }}</button><button type="button" :class="{on:chartMode==='tv'}" @click="setTv()">TradingView</button></div>
         </div>
+        <div class="tick" v-if="ticket"><div class="say"><b>{{ ticket.t }}</b><span>{{ ticket.s }}</span></div>
+          <dl v-if="ticket.c.length"><div v-for="c in ticket.c" :key="c[0]" :class="c[3]"><dt>{{ c[0] }}</dt><dd :class="c[2]">{{ c[1] }}</dd></div></dl>
+          <button type="button" class="more" v-if="!side" @click="setSide(true)">See why</button></div>
       </div>
-      <select class="pick" :value="sym" @change="switchSym($event.target.value)" aria-label="Market"><option v-for="(n,s) in names" :key="s" :value="s">{{ n }}</option></select>
-      <div class="desk">
-        <aside class="markets" aria-label="Markets"><div class="mklist">
-          <section v-for="g in groups" :key="g.name"><h2>{{ g.name }}</h2>
-            <button type="button" class="mk num" v-for="r in g.rows" :key="r.sym" :class="{on:sym===r.sym}" @click="switchSym(r.sym)" :aria-pressed="sym===r.sym">
-              <b>{{ names[r.sym] }}</b><span class="px">{{ fmt(r.price,r.dp) }}</span>
-              <span class="bias" :class="{act:r.mode==='PAPER'||r.mode==='EXECUTE'}">{{ biasText(r) }}</span><small class="px" :class="r.change_pct>0?'up':r.change_pct<0?'dn':''">{{ pct(r.change_pct) }}</small></button></section></div></aside>
-
-        <section class="mid" aria-label="Chart">
-          <template v-if="d.status==='ok'">
-            <div class="quote num"><h2>{{ names[sym] }}</h2><span class="big">{{ fmt(d.price) }}</span>
-              <span class="chg" :class="d.change_pct>0?'up':d.change_pct<0?'dn':'mut'">{{ pct(d.change_pct) }} today</span>
-              <span class="mut">{{ sessionText }}</span></div>
-          </template>
-          <div id="tvchart"></div>
-          <div class="why" v-if="d.status==='ok'">
-            <div><h3>{{ d.direction==='NEUTRAL'?'What the desk is waiting for':'For this trade' }}</h3><ul><li v-for="(i,k) in d.reasons.items.filter(x=>x.ok)" :key="k">{{ plain(i.t) }}</li></ul></div>
-            <div class="no" v-if="d.direction!=='NEUTRAL'||(d.warnings||[]).length"><h3>Against it</h3><ul><li v-for="(t,k) in against" :key="k">{{ t }}</li></ul></div>
-          </div>
-        </section>
-
-        <aside class="right" v-if="d.status==='ok'" aria-label="Trade plan">
-          <div class="plan" :class="{live:verdict.k==='go'}">
-            <div class="side"><h2>{{ d.direction==='LONG'?'Buy '+names[sym]:d.direction==='SHORT'?'Sell '+names[sym]:'No trade' }}</h2>
-              <span class="tag" :class="verdict.k" v-if="d.direction!=='NEUTRAL'">Grade {{ d.grade }}</span></div>
-            <p class="verdict"><b>{{ verdict.t }}.</b> {{ verdict.why }}</p>
-            <template v-if="ladder">
-              <div class="ladder num" role="img" :aria-label="'Entry '+fmt(d.levels.entry)+', stop '+fmt(d.levels.sl)+', targets '+fmt(d.levels.tp1)+' and '+fmt(d.levels.tp2)">
-                <i class="rail win" :style="ladder.win"></i><i class="rail lose" :style="ladder.lose"></i>
-                <i class="now" :style="{top:ladder.now+'%'}" title="Price now"></i>
-                <div class="lv" v-for="l in ladder.lv" :key="l.n" :style="{top:l.y+'%'}"><span>{{ l.n }}</span><b :class="l.c">{{ fmt(l.v) }}</b><em>{{ l.r }}</em></div>
-              </div>
-              <div class="size num"><div class="in"><label>Account, $<input type="number" inputmode="decimal" v-model.number="acct"></label><label>Risk, %<input type="number" inputmode="decimal" step="0.05" v-model.number="riskpct"></label></div>
-                <p>{{ sizeText }}</p></div>
-            </template>
-          </div>
-          <div class="queue"><h3>{{ aSetups.length?'Best setups now':'No A grade setups now' }}</h3>
-            <button type="button" class="q" v-for="r in (aSetups.length?aSetups:bSetups).slice(0,5)" :key="r.sym" @click="switchSym(r.sym)">
-              <span class="gr">{{ r.grade }}</span><b>{{ r.direction==='LONG'?'Buy':'Sell' }} {{ names[r.sym] }}</b><span class="tag" :class="setupState(r).k">{{ setupState(r).t }}</span></button>
-            <p class="mut" v-if="!aSetups.length&&!bSetups.length">Nothing worth watching. The desk checks again every 15 seconds.</p></div>
-        </aside>
-      </div>
+      <aside class="side" v-if="side&&d.status==='ok'" aria-label="Why"><button type="button" class="x" @click="setSide(false)" aria-label="Close">✕</button>
+        <template v-if="view==='trend'&&trendRow"><h2>The trend rule</h2><p>One slow rule for metals and crypto. It is on paper trial.</p>
+          <ol class="steps" style="margin-top:12px"><li>Trade only with the daily trend. {{ names[sym] }} is {{ trendRow.trend>0?'up':trendRow.trend<0?'down':'mixed' }}.</li><li>Enter when an hour closes outside the last 48 hours' range.</li><li>Put the stop three normal hourly moves away.</li><li>Let the stop follow price. There is no target.</li></ol>
+          <h3>Does it work?</h3><p v-if="proof">It made {{ r2(proof.test.trend.holdout.avg_r) }} a trade on {{ proof.test.trend.holdout.n }} trades it had never seen. That is promising, not proven. <a href="/learn#9">See the test</a></p></template>
+        <template v-else><h2>{{ verdict.t }}</h2><p>{{ verdict.why }}</p>
+          <template v-if="d.direction!=='NEUTRAL'"><h3>For it</h3><ul class="pro"><li v-for="(i,k) in d.reasons.items.filter(x=>x.ok)" :key="k">{{ plain(i.t) }}</li></ul></template>
+          <template v-else><h3>What the desk is waiting for</h3><ul class="pro"><li v-for="(i,k) in d.reasons.items" :key="k">{{ plain(i.t) }}</li></ul></template>
+          <template v-if="against.length"><h3>{{ d.direction==='NEUTRAL'?'Also note':'Against it' }}</h3><ul class="con"><li v-for="(t,k) in against" :key="k">{{ t }}</li></ul></template>
+          <template v-if="d.reasons.invalidate.length"><h3>What would prove it wrong</h3><ul class="con"><li v-for="(t,i) in d.reasons.invalidate" :key="i">{{ t }}</li></ul></template></template>
+        <h3>Your size</h3><div class="fld"><label>Account, $<input type="number" inputmode="decimal" v-model.number="acct"></label><label>Risk, %<input type="number" inputmode="decimal" step="0.05" v-model.number="riskpct"></label></div>
+        <p v-if="sizeNow">{{ sizeNow.long }}</p>
+        <p style="margin-top:18px;font-size:13px">White candles rose, blue candles fell. The desk never places an order. You do.</p></aside>
     </div>
 
     <!-- trend -->
-    <div v-if="tab==='trend'" class="page">
-      <h2>Trend trades</h2>
-      <p class="lede">One slow rule for metals and crypto: go with the daily trend when price breaks its two-day range, then let the stop follow. It is on paper trial. <a href="/learn#8">How the rule works</a></p>
-      <div class="tr num" v-for="t in trend" :key="t.sym">
-        <div><h3>{{ names[t.sym] }}</h3><span class="tag" :class="{paper:t.state==='open'}">{{ trendLabel(t) }}</span></div>
-        <p class="do" v-if="t.state==='open'">{{ t.dir==='LONG'?'Bought':'Sold' }} at <b>{{ fmt(t.entry,t.dp) }}</b>. Stop now <b>{{ fmt(t.stop,t.dp) }}</b>. {{ trendAge(t) }}</p>
-        <p class="do" v-else-if="t.state==='wait'">{{ t.dir==='LONG'?'Buy if an hour closes above':'Sell if an hour closes below' }} <b>{{ fmt(t.trigger,t.dp) }}</b>, stop <b>{{ fmt(t.stop,t.dp) }}</b>. {{ trendSize(t) }}</p>
-        <p class="do mut" v-else-if="t.state==='aside'">The daily trend is mixed, so there is nothing to do.</p><p class="do mut" v-else>Reading the last year of prices…</p>
-        <div class="mt"><template v-if="t.state==='wait'"><div class="meter"><i :style="{left:0,width:near(t)+'%'}"></i></div><div class="meter-l">{{ away(t) }}</div></template><span class="mut" v-else-if="t.price">Now {{ fmt(t.price,t.dp) }}</span></div>
-        <div class="res" :class="rClass(t.r)">{{ t.state==='open'?r2(t.r):'' }}</div>
-      </div>
-      <p class="lede" style="margin-top:18px" v-if="cryptoOpen>1">{{ cryptoOpen }} crypto trades point the same way. These coins move together, so treat them as one bet and split one risk between them.</p>
-    </div>
+    <div v-if="tab==='trend'" class="page"><h1>Six markets, one rule</h1><p class="lede">Go with the daily trend when price breaks its two-day range, then let the stop follow. It is on paper trial. <a href="/learn#8">How the rule works</a></p>
+      <div class="board"><button type="button" class="cell" v-for="t in trendSorted" :key="t.sym" @click="pick(t.sym,'trend');goTab('desk')"><div class="h"><h2>{{ names[t.sym] }}</h2><span :class="t.state==='open'?rClass(t.r):'mut'">{{ t.state==='open'?r2(t.r):trendLabel(t) }}</span></div>
+        <canvas :data-mini="t.sym" role="img" :aria-label="names[t.sym]+', last ten days'"></canvas>
+        <p v-if="t.state==='open'">{{ t.dir==='LONG'?'Bought':'Sold' }} at <b>{{ fmt(t.entry,t.dp) }}</b>, stop now <b>{{ fmt(t.stop,t.dp) }}</b></p><p v-else-if="t.state==='wait'">{{ t.dir==='LONG'?'Buy if an hour closes above':'Sell if an hour closes below' }} <b>{{ fmt(t.trigger,t.dp) }}</b></p><p v-else-if="t.state==='aside'">Nothing to do. The daily trend is mixed.</p><p v-else>Reading the last year of prices…</p>
+        <p class="s">{{ t.state==='open'?trendAge(t):t.state==='wait'?sizeOf(t.risk,t.per_point).long:'' }}</p></button></div>
+      <p class="lede" style="margin-top:14px">Solid line: price over the last ten days. Dashed blue: the trigger or your entry. Dashed red: the stop.<template v-if="cryptoOpen>1"> {{ cryptoOpen }} crypto trades point the same way. These coins move together, so treat them as one bet.</template></p></div>
 
     <!-- record -->
-    <div v-if="tab==='record'" class="page">
-      <h2>What has earned trust</h2>
-      <p class="lede">A setup says "Take it" only after {{ (proof||{}).need||60 }} checked paper trades with a clear profit. {{ provenN?'':'Nothing has earned it yet.' }}</p>
-      <div class="scroll"><table class="num"><thead><tr><th>Setup</th><th>Trades</th><th class="opt">Won</th><th>Average</th><th class="opt">Total</th><th>Verdict</th></tr></thead><tbody>
-        <tr v-for="p in proofRows" :key="p.name"><td><b>{{ p.name }}</b></td><td>{{ p.v.n }}</td><td class="opt">{{ p.v.win!=null?p.v.win+'%':'' }}</td><td :class="rClass(p.v.avg_r)">{{ p.v.avg_r!=null?r2(p.v.avg_r):'' }}</td><td class="opt" :class="rClass(p.v.total_r)">{{ p.v.n?r2(p.v.total_r):'' }}</td><td :class="'k-'+p.v.k">{{ p.v.t }}</td></tr></tbody></table></div>
-      <p class="lede" style="margin-top:12px" v-if="proof">On two years of prices, looking only at the last ten months, the desk grades made {{ r2(proof.test.desk.holdout.avg_r) }} a trade and trend trades {{ r2(proof.test.trend.holdout.avg_r) }}. 1R is the amount risked on one trade.</p>
-      <h2>Every desk trade, added up</h2>
-      <p class="lede"><b style="color:var(--b)">Checked on real candles</b> against <span>what the desk first wrote down</span> (grey).<template v-if="uncounted">{{ ' '+uncounted }} trades are left out: the market was shut, or they are too old to check.</template></p>
-      <canvas ref="equity" height="240"></canvas>
-      <h2>Latest trades</h2>
-      <div class="scroll"><table class="num sm"><thead><tr><th>Market</th><th>Closed</th><th>Side</th><th>Grade</th><th class="opt">Entry</th><th class="opt">Exit</th><th>How it ended</th><th>Result</th></tr></thead><tbody>
-        <tr v-for="t in recentTrades" :key="t.sym+t.id"><td>{{ names[t.sym] }}</td><td>{{ tstr(t.closed) }}</td><td>{{ t.dir==='LONG'?'Buy':'Sell' }}</td><td>{{ t.grade }}</td><td class="opt">{{ fmt(t.entry,t.dp) }}</td><td class="opt">{{ fmt(t.exit,t.dp) }}</td><td>{{ endText(t.outcome) }}</td><td :class="t.ok?rClass(t.r):''">{{ t.ok?r2(t.r):'Not counted' }}</td></tr></tbody></table></div>
-      <p v-if="!recentTrades.length" class="mut">No closed trades yet.</p>
-    </div>
+    <div v-if="tab==='record'" class="page"><h1>{{ provenN?provenN+' proven so far':'Nothing is proven yet' }}</h1><p class="lede">Each bar shows where the true average result probably lies. A setup is proven when it has {{ (proof||{}).need||60 }} checked trades and its whole bar sits right of zero. 1R is the amount risked on one trade.</p>
+      <div class="forest"><template v-for="f in forest" :key="f.name"><div class="n"><b>{{ f.name }}</b><small>{{ f.v.n }} trades<template v-if="f.v.avg_r!=null">, {{ r2(f.v.avg_r) }} each</template></small></div>
+        <div class="ax"><template v-if="f.lo!=null"><i :style="{left:f.lo+'%',width:(f.hi-f.lo)+'%'}"></i><u :style="{left:f.mid+'%'}"></u></template></div><div class="verd" :class="f.v.k">{{ f.v.t }}</div></template>
+        <div class="sc e"></div><div class="sc"><span style="left:8.33%">-0.5R</span><span style="left:50%">0</span><span style="left:91.67%">+0.5R</span></div><div class="sc e"></div></div>
+      <div class="sec"><h2>Every desk trade, added up</h2><p class="lede"><b style="color:var(--act)">Checked on real candles</b>, against what the desk first wrote down in grey.<template v-if="uncounted">{{ ' '+uncounted.toLocaleString('en-US') }} trades are left out: the market was shut, or they are too old to check.</template></p><canvas class="eq" ref="equity"></canvas></div>
+      <div class="sec"><h2>Latest trades</h2><div class="tw"><table><thead><tr><th>Market</th><th class="l">Closed</th><th class="l">Side</th><th class="l">Grade</th><th class="opt">Entry</th><th class="opt">Exit</th><th class="l">How it ended</th><th>Result</th></tr></thead><tbody>
+        <tr v-for="t in recentTrades" :key="t.sym+t.id"><td><b style="font-weight:600">{{ names[t.sym] }}</b></td><td class="l">{{ tstr(t.closed) }}</td><td class="l">{{ t.dir==='LONG'?'Buy':'Sell' }}</td><td class="l">{{ t.grade }}</td><td class="opt">{{ fmt(t.entry,t.dp) }}</td><td class="opt">{{ fmt(t.exit,t.dp) }}</td><td class="l">{{ endText(t.outcome) }}</td><td :class="t.ok?rClass(t.r):'mut'">{{ t.ok?r2(t.r):'Not counted' }}</td></tr></tbody></table></div><p v-if="!recentTrades.length" class="mut">No closed trades yet.</p></div></div>
 
     <!-- analysis -->
-    <div v-if="tab==='analysis' && d.status==='ok'">
-      <div class="answer" style="padding-bottom:8px"><h1 style="font-size:24px">{{ names[sym] }}, in detail</h1><select class="pick" style="display:block;width:260px;margin:0" :value="sym" @change="switchSym($event.target.value)" aria-label="Market"><option v-for="(n,s) in names" :key="s" :value="s">{{ n }}</option></select></div>
-      <div class="cols num">
-        <section class="blk"><h3>Market now</h3>
-          <div class="kv"><span>Session</span><span>{{ sessionText }}</span></div><div class="kv"><span>Trend on 1h</span><span>{{ low(d.regime.state) }}, ADX {{ d.regime.adx }}</span></div>
-          <div class="kv"><span>Volatility</span><span>{{ low(d.regime.vol) }}</span></div><div class="kv"><span>Usual move, 1h and 1 day</span><span>{{ fmt(d.atr_1h) }} / {{ fmt(d.atr_d) }}</span></div>
-          <div class="kv"><span>Spread, estimated</span><span>{{ fmt(d.spread_est) }}</span></div><div class="kv"><span>Timeframes agreeing</span><span>{{ d.mtf_agreement }}%</span></div>
-          <div class="kv"><span>Setup quality</span><span>{{ d.signal_quality }}/100</span></div><div class="kv"><span>Signal strength</span><span>{{ d.confidence }}/100</span></div></section>
-        <section class="blk"><h3>Timeframes</h3><table class="mx"><thead><tr><th></th><th>Trend</th><th>Mom.</th><th>RSI</th><th>MACD</th><th>ADX</th><th>Rating</th></tr></thead><tbody>
-          <tr v-for="r in d.matrix" :key="r.tf"><td>{{ r.tf }}</td><td :class="'h'+r.trend.s">{{ ud(r.trend.s) }}</td><td :class="'h'+r.mom.s">{{ ud(r.mom.s) }}</td><td :class="'h'+r.rsi.s">{{ r.rsi.v!=null?Math.round(r.rsi.v):'' }}</td><td :class="'h'+r.macd.s">{{ ud(r.macd.s) }}</td><td>{{ r.adx.v!=null?Math.round(r.adx.v):'' }}</td><td :class="'h'+r.rating.s">{{ {1:'Buy','-1':'Sell',0:'Flat'}[r.rating.s] }}</td></tr></tbody></table></section>
-        <section class="blk"><h3>Score by part<span>{{ d.score>0?'+':'' }}{{ d.score }}</span></h3><div class="sc" v-for="s in d.scores" :key="s.k"><span>{{ low(s.k) }}</span><div class="t"><i :style="scoreBar(s.v)"></i></div><b>{{ s.v>0?'+':'' }}{{ s.v }}</b></div></section>
-        <section class="blk"><h3>Ways to enter</h3><div class="scroll" v-if="(d.models||[]).length"><table class="sm"><thead><tr><th>Entry type</th><th>Entry</th><th>Stop</th><th>Target</th></tr></thead><tbody><tr v-for="m in d.models" :key="m.name" :class="{best:m.recommended}" :title="m.note"><td>{{ low(m.name) }}</td><td>{{ fmt(m.entry) }}</td><td>{{ fmt(m.sl) }}</td><td>{{ fmt(m.tp2) }}</td></tr></tbody></table></div><p v-else class="mut">No direction, so no entry.</p></section>
-        <section class="blk"><h3>What would prove it wrong</h3><p v-for="(t,i) in d.reasons.invalidate" :key="i">{{ t }}</p><p v-if="!d.reasons.invalidate.length" class="mut">There is no trade to prove wrong.</p></section>
-        <section class="blk"><h3>Wider markets<span>{{ macroSource==='BLOOMBERG'?'Bloomberg':'Web feeds' }}</span></h3><div class="kv" v-for="m in d.macro.rows" :key="m.k" :title="m.note"><span>{{ low(m.name) }}</span><span>{{ fmt(m.last,2) }} <span :class="m.impact>0?'up':m.impact<0?'dn':'mut'">{{ m.chg>0?'+':'' }}{{ fmt(m.chg,m.unit==='bps'?1:2) }}{{ m.unit==='bps'?' bp':'%' }}</span></span></div><p class="mut" style="font-size:13px;margin-top:6px">Green helps {{ assetWord }} right now, red hurts it.</p></section>
-        <section class="blk"><h3>Ask the desk</h3><div class="chips"><button type="button" v-for="q in quickQs" :key="q" @click="ask(q)">{{ q }}</button></div><dl class="log" ref="cplog"><template v-for="(m,i) in cpLog" :key="i"><dt>{{ m.q }}</dt><dd>{{ m.a }}</dd></template></dl><form class="ask" @submit.prevent="ask(cpQ)"><input v-model="cpQ" placeholder="Ask about this market" aria-label="Ask about this market"><button class="btn pri">Ask</button></form></section>
-        <section class="blk news"><h3>Headlines</h3><a v-for="(n,i) in (d.news||[]).slice(0,8)" :key="i" :href="n.link" target="_blank" rel="noopener">{{ n.title }}<br><small>{{ n.date }}</small></a><p v-if="!(d.news||[]).length" class="mut">No headlines yet.</p></section>
-        <section class="blk"><h3>What changed</h3><div class="al" v-for="(a,i) in (d.alerts||[]).slice(0,12)" :key="i"><small>{{ a.ts }}</small>{{ a.msg }}</div><p v-if="!(d.alerts||[]).length" class="mut">No changes since the desk started.</p></section>
-      </div>
-    </div>
-    <footer class="foot">Prices from TradingView and Yahoo, checked every 15 seconds. The desk never places an order. You do.</footer>
+    <div v-if="tab==='analysis'" class="page"><p v-if="d.status!=='ok'" class="mut">Getting live prices…</p><template v-else><h1>{{ names[sym] }} {{ fmt(d.price) }}</h1>
+      <div class="an" style="margin-top:14px">
+        <section><h2>Timeframes</h2><div class="heat"><span></span><span class="hh">Trend</span><span class="hh">Mom.</span><span class="hh">RSI</span><span class="hh">MACD</span><span class="hh">Rating</span><template v-for="r in d.matrix" :key="r.tf"><span class="tfn">{{ r.tf }}</span><span :class="hc(r.trend.s)">{{ ud(r.trend.s) }}</span><span :class="hc(r.mom.s)">{{ ud(r.mom.s) }}</span><span :class="hc(r.rsi.s)">{{ r.rsi.v!=null?Math.round(r.rsi.v):'' }}</span><span :class="hc(r.macd.s)">{{ ud(r.macd.s) }}</span><span :class="hc(r.rating.s)">{{ {1:'Buy','-1':'Sell',0:'Flat'}[r.rating.s] }}</span></template></div></section>
+        <section><h2>Score by part<span>{{ d.score>0?'+':'' }}{{ d.score }}</span></h2><div class="sr" v-for="s in d.scores" :key="s.k"><span>{{ low(s.k) }}</span><div><i :style="scoreBar(s.v)"></i></div><b>{{ s.v>0?'+':'' }}{{ s.v }}</b></div></section>
+        <section><h2>Market now</h2><div class="kv"><span>Session</span><span>{{ sessionText }}</span></div><div class="kv"><span>Trend on 1h</span><span>{{ low(d.regime.state) }}, ADX {{ d.regime.adx }}</span></div><div class="kv"><span>Volatility</span><span>{{ low(d.regime.vol) }}</span></div><div class="kv"><span>Usual move, 1h and 1 day</span><span>{{ fmt(d.atr_1h) }} / {{ fmt(d.atr_d) }}</span></div><div class="kv"><span>Spread, estimated</span><span>{{ fmt(d.spread_est) }}</span></div><div class="kv"><span>Timeframes agreeing</span><span>{{ d.mtf_agreement }}%</span></div><div class="kv"><span>Setup quality</span><span>{{ d.signal_quality }}/100</span></div><div class="kv"><span>Signal strength</span><span>{{ d.confidence }}/100</span></div></section>
+        <section><h2>Ways to enter</h2><div class="tw" v-if="(d.models||[]).length" style="margin:0"><table><thead><tr><th>Type</th><th>Entry</th><th>Stop</th><th>Target</th></tr></thead><tbody><tr v-for="m in d.models" :key="m.name" :title="m.note"><td :style="m.recommended?'font-weight:600;color:var(--act)':''">{{ low(m.name) }}</td><td>{{ fmt(m.entry) }}</td><td>{{ fmt(m.sl) }}</td><td>{{ fmt(m.tp2) }}</td></tr></tbody></table></div><p v-else class="mut">No direction, so no entry.</p></section>
+        <section><h2>Wider markets<span>{{ macroSource==='BLOOMBERG'?'Bloomberg':'Web feeds' }}</span></h2><div class="kv" v-for="m in d.macro.rows" :key="m.k" :title="m.note"><span>{{ low(m.name) }}</span><span>{{ fmt(m.last,2) }} <span :class="m.impact>0?'up':m.impact<0?'dn':'mut'" style="font-weight:600">{{ m.chg>0?'+':'' }}{{ fmt(m.chg,m.unit==='bps'?1:2) }}{{ m.unit==='bps'?' bp':'%' }}</span></span></div><p class="mut" style="font-size:13px;margin-top:6px">Green helps {{ assetWord }} right now, red hurts it.</p></section>
+        <section><h2>Ask the desk</h2><div class="chips"><button type="button" v-for="q in quickQs" :key="q" @click="ask(q)">{{ q }}</button></div><dl class="log" ref="cplog"><template v-for="(m,i) in cpLog" :key="i"><dt>{{ m.q }}</dt><dd>{{ m.a }}</dd></template></dl><form class="ask" @submit.prevent="ask(cpQ)"><input v-model="cpQ" placeholder="Ask about this market" aria-label="Ask about this market"><button class="btn pri">Ask</button></form></section>
+        <section class="news"><h2>Headlines</h2><a v-for="(n,i) in (d.news||[]).slice(0,8)" :key="i" :href="n.link" target="_blank" rel="noopener">{{ n.title }}<br><small>{{ n.date }}</small></a><p v-if="!(d.news||[]).length" class="mut">No headlines yet.</p></section>
+        <section><h2>What changed</h2><div class="kv" v-for="(a,i) in (d.alerts||[]).slice(0,12)" :key="i"><span>{{ a.ts }}</span><span>{{ a.msg }}</span></div><p v-if="!(d.alerts||[]).length" class="mut">No changes since the desk started.</p></section>
+      </div></template></div>
   </main>
-
-  <div class="overlay" v-if="authOpen" @click.self="closeAuth"><div class="modal" role="dialog" aria-label="Connect TradingView"><button class="ic x" type="button" @click="closeAuth" aria-label="Close">✕</button><h2>Connect TradingView</h2><div v-if="tverrMsg" class="err">{{ tverrMsg }}</div>
-    <template v-if="authStep==='signin'"><button class="btn" type="button" @click="googleFlow">I sign in to TradingView with Google</button><p>Or use your TradingView name and password.</p><label>Username or email<input v-model="tvu" autocomplete="username"></label><label>Password<input v-model="tvp" type="password" autocomplete="current-password" @keyup.enter="tvLogin"></label><button class="btn pri" type="button" :disabled="authLoading" @click="tvLogin">{{ authLoading?'Signing in…':'Sign in' }}</button><button class="btn" type="button" @click="authStep='cookies'">Use session cookies instead</button><button class="btn" type="button" v-if="d.tv_user" @click="tvLogout">Disconnect {{ d.tv_user }}</button></template>
-    <template v-else><p style="margin:0 0 12px">Sign in on the TradingView tab that just opened. Then press F12, open Application, Cookies, tradingview.com, and copy these two values.</p><label>sessionid<input ref="sidbox" v-model="tvsid"></label><label>sessionid_sign<input v-model="tvsign" @keyup.enter="tvCookie"></label><button class="btn pri" type="button" :disabled="authLoading" @click="tvCookie">{{ authLoading?'Connecting…':'Connect' }}</button><button class="btn" type="button" @click="authStep='signin'">Back</button></template><p>Your details go from this computer straight to TradingView. Only the session is saved here, never your password.</p></div></div>
-  <transition-group name="toast" tag="div" class="toastwrap" aria-live="polite"><div class="toast" v-for="t in toasts" :key="t.id">{{ t.msg }}</div></transition-group>
+</div>
+<div class="ov" v-if="authOpen" @click.self="closeAuth"><div class="modal" role="dialog" aria-label="Connect TradingView"><button class="x" type="button" @click="closeAuth" aria-label="Close">✕</button><h2>Connect TradingView</h2><div v-if="tverrMsg" class="bad">{{ tverrMsg }}</div>
+  <template v-if="authStep==='signin'"><button class="btn" type="button" @click="googleFlow">I sign in to TradingView with Google</button><p>Or use your TradingView name and password.</p><label>Username or email<input v-model="tvu" autocomplete="username"></label><label>Password<input v-model="tvp" type="password" autocomplete="current-password" @keyup.enter="tvLogin"></label><button class="btn pri" type="button" :disabled="authLoading" @click="tvLogin">{{ authLoading?'Signing in…':'Sign in' }}</button><button class="btn" type="button" @click="authStep='cookies'">Use session cookies instead</button><button class="btn" type="button" v-if="d.tv_user" @click="tvLogout">Disconnect {{ d.tv_user }}</button></template>
+  <template v-else><p>Sign in on the TradingView tab that just opened. Then press F12, open Application, Cookies, tradingview.com, and copy these two values.</p><label>sessionid<input ref="sidbox" v-model="tvsid"></label><label>sessionid_sign<input v-model="tvsign" @keyup.enter="tvCookie"></label><button class="btn pri" type="button" :disabled="authLoading" @click="tvCookie">{{ authLoading?'Connecting…':'Connect' }}</button><button class="btn" type="button" @click="authStep='signin'">Back</button></template><p>Your details go from this computer straight to TradingView. Only the session is saved here, never your password.</p></div></div>
+<div class="toasts" aria-live="polite"><div class="toast" v-for="t in toasts" :key="t.id">{{ t.msg }}</div></div>
 </div>
 
 <script>
 const {createApp} = Vue;
+// chart objects live outside Vue: the library must not be wrapped in proxies
+const L={chart:null,series:null,lines:[],bars:{},key:'',last:null,sig:''};
 createApp({
   data(){return{
     sym:'XAUUSD',
     names:{XAUUSD:'Gold',XAGUSD:'Silver',BTCUSD:'Bitcoin',ETHUSD:'Ethereum',SOLUSD:'Solana',XRPUSD:'XRP',EURUSD:'EUR/USD',GBPUSD:'GBP/USD',
       AUDUSD:'AUD/USD',NZDUSD:'NZD/USD',USDJPY:'USD/JPY',USDCAD:'USD/CAD',US30:'Dow 30',NAS100:'Nasdaq 100',USOIL:'Oil (WTI)'},
-    tab:'desk', tabs:[['desk','Desk'],['trend','Trend trades'],['record','Track record'],['analysis','Analysis']], menuOpen:false, record:{desk:[]},
+    tab:'desk', tabs:[['desk','Desk','M4 19V5M4 19h16M8 15l4-5 3 3 5-7'],['trend','Trend','M4 17l5-5 4 3 7-8M15 7h5v5'],['record','Record','M5 20v-7M12 20V4M19 20v-10'],['analysis','Analysis','M4 5h7v6H4zM14 5h6v6h-6zM4 14h7v5H4zM14 14h6v5h-6z']],
+    view:'trend', viewPick:null, tf:'1h', chartMode:'desk', chartMsg:'Loading the chart…', side:false,
+    menuOpen:false, record:{desk:[]},
         d:{status:'loading'}, flash:'', prevPx:null, prevDir:null, alertSeen:0,
     acct:10000, riskpct:0.25,
     now:Date.now(), toasts:[], tid:0,
@@ -379,24 +313,42 @@ createApp({
     aSetups(){ return this.rankedSetups.filter(r=>r.grade==='A+'||r.grade==='A') },
     bSetups(){ return this.rankedSetups.filter(r=>r.grade==='B') },
     groups(){ const o=[]; for(const r of this.roster){ const n={'FX Majors':'Currencies'}[r.grp]||r.grp; let g=o.find(x=>x.name===n); if(!g) o.push(g={name:n,rows:[]}); g.rows.push(r) } return o },
-    headline(){ if(this.d.status==='error') return 'No live prices right now.';
-      const g=this.gov, n=this.takeableN, p=this.rankedSetups.filter(r=>this.setupState(r).k==='paper').length;
-      if(g.halted) return g.halt_why||'The desk has stopped for today.';
-      if(n) return n===1?'One proven setup to take now.':n+' proven setups to take now.';
-      if(p) return 'Nothing to take. '+(p===1?'One setup is being tested on paper.':p+' setups are being tested on paper.');
-      return 'Nothing to take right now.' },
     sessionText(){ const s=this.d.session||{}; if(this.d.feed&&!this.d.feed.ok) return 'No live price'; if(s.open===false) return 'Market closed';
       return {'CRYPTO 24/7':'Open all hours','LDN/NY OVERLAP':'London and New York open','LONDON':'London open','NEW YORK':'New York open','ASIA/PACIFIC':'Asia open, thin trading'}[s.name]||s.name||'' },
     against(){ const d=this.d, seen={}; return d.reasons.items.filter(x=>!x.ok).map(x=>x.t).concat(d.warnings||[]).map(this.plain).filter(t=>!seen[t]&&(seen[t]=1)) },
-    // stop, entry and targets drawn to scale, highest price at the top
-    ladder(){ const l=this.d.levels; if(!l||this.d.direction==='NEUTRAL'||l.sl==null) return null;
-      const hi=Math.max(l.sl,l.tp2), lo=Math.min(l.sl,l.tp2), rg=(hi-lo)||1, y=v=>(hi-v)/rg*100;
-      const bar=(a,b)=>({top:Math.min(y(a),y(b))+'%',height:Math.abs(y(a)-y(b))+'%'}), R=k=>'+'+this.rMult(l,k)+'R';
-      return {win:bar(l.entry,l.tp2),lose:bar(l.entry,l.sl),now:Math.max(-3,Math.min(103,y(this.d.price))),
-        lv:[{n:'Second exit',v:l.tp2,c:'up',r:R('tp2')},{n:'First exit, half',v:l.tp1,c:'up',r:R('tp1')},{n:'Entry',v:l.entry,c:'',r:''},{n:'Stop',v:l.sl,c:'dn',r:'-1R'}].map(x=>Object.assign(x,{y:y(x.v)}))} },
-    sizeText(){ const sl=this.d.sl_dist||0, pp=this.d.per_point||100, usd=this.acct*this.riskpct/100; if(!sl||!usd) return 'Enter an account and a risk to see the size.';
-      const lots=Math.floor(usd/(sl*pp)*100+1e-9)/100;
-      return lots>=0.01?lots.toFixed(2)+' lots. You lose about $'+Math.round(lots*sl*pp)+' if the stop is hit.':'The smallest size, 0.01 lots, risks $'+Math.round(sl*pp/100)+'. That is above your $'+Math.round(usd)+'.' },
+    ans(){ if(this.d.status==='error') return {h:'No live prices',p:'Do nothing until they are back.'};
+      const g=this.gov, go=this.aSetups.concat(this.bSetups).find(r=>this.setupState(r).k==='go');
+      if(g.halted){ const w=/Monday/.test(g.halt_why||''), s=86400-((this.now/1000+10800)%86400), h=Math.floor(s/3600), m=Math.floor(s%3600/60);
+        return {h:w?'Done for this week':'Done for today',p:(g.halt_why||'').split(/[.:] /)[0]+'. '+(w?'Desk setups start again on Monday.':'Desk setups start again at midnight, in '+(h?h+' h ':'')+m+' min.')} }
+      if(go) return {h:(go.direction==='LONG'?'Buy ':'Sell ')+this.names[go.sym],p:'Grade '+go.grade+' is proven and every check passes.',go:go.sym};
+      const n=this.trendSorted.find(t=>t.state==='wait'), p=this.rankedSetups.filter(r=>this.setupState(r).k==='paper').length;
+      return {h:'Nothing to take',p:(p?(p===1?'One setup is':p+' setups are')+' being tested on paper. ':'')+(n?'The closest trigger is '+this.names[n.sym]+', '+this.away(n).toLowerCase()+'.':'')} },
+    riskPct(){ const g=this.gov, a=g.daily_stop_r||2; return Math.max(0,Math.min(100,100*(g.risk_left_r!=null?g.risk_left_r:a)/a)) },
+    trendRow(){ return this.trend.find(t=>t.sym===this.sym)||null },
+    trendSorted(){ const o={open:0,wait:1,aside:2}; return this.trend.slice().sort((a,b)=>((o[a.state]??3)-(o[b.state]??3))||((this.gapR(a)??9)-(this.gapR(b)??9))) },
+    topSetups(){ return this.aSetups.concat(this.bSetups).slice(0,6) },
+    // what is drawn on the chart: price lines and the two shaded zones
+    plan(){ const t=this.trendRow, l=this.d.levels;
+      if(this.view==='trend'&&t){ const s=t.dir==='LONG'?'Buy':'Sell';
+        if(t.state==='wait') return {lines:[[t.trigger,s+' trigger','act'],[t.stop,'Stop','red']],lose:[t.trigger,t.stop]};
+        if(t.state==='open') return {lines:[[t.entry,s==='Buy'?'Bought':'Sold','act'],[t.stop,'Stop now','red']],[t.r>=0?'win':'lose']:[t.entry,t.price],from:t.opened};
+        return {lines:[]} }
+      if(this.d.status==='ok'&&this.d.direction!=='NEUTRAL'&&l&&l.sl!=null) return {lines:[[l.entry,'Entry','act'],[l.sl,'Stop','red'],[l.tp1,'First exit','green'],[l.tp2,'Second exit','green']],lose:[l.entry,l.sl],win:[l.entry,l.tp2]};
+      return {lines:[]} },
+    ticket(){ const t=this.trendRow, d=this.d;
+      if(this.view==='trend'&&t){ const z=this.sizeOf(t.risk,t.per_point);
+        if(t.state==='wait') return {t:(t.dir==='LONG'?'Buy if an hour closes above ':'Sell if an hour closes below ')+this.fmt(t.trigger,t.dp),s:z.ok?'Paper trial. Then let the stop follow.':z.long,c:[['Stop',this.fmt(t.stop,t.dp),'dn'],['Price is',this.away(t),'','o2'],['Size',z.txt,z.ok?'':'mut']]};
+        if(t.state==='open') return {t:(t.dir==='LONG'?'Bought at ':'Sold at ')+this.fmt(t.entry,t.dp),s:this.trendAge(t),c:[['Stop now',this.fmt(t.stop,t.dp),'dn'],['Price',this.fmt(t.price,t.dp),'','o2'],['Result',this.r2(t.r),this.rClass(t.r)]]};
+        return {t:'Stand aside',s:t.state==='aside'?'The daily trend is mixed, so the rule has nothing to do.':'Reading the last year of prices…',c:[]} }
+      if(d.status!=='ok') return null; const l=d.levels;
+      if(d.direction==='NEUTRAL'||!l||l.sl==null) return {t:'No setup',s:this.verdict.why,c:[]};
+      const z=this.sizeOf(d.sl_dist,d.per_point);
+      return {t:(d.direction==='LONG'?'Buy ':'Sell ')+this.names[this.sym]+', grade '+d.grade,s:this.verdict.t+'. '+this.verdict.why,c:[['Entry',this.fmt(l.entry),''],['Stop',this.fmt(l.sl),'dn'],['First exit',this.fmt(l.tp1),'up','o2'],['Second exit',this.fmt(l.tp2),'up'],['Size',z.txt,z.ok?'':'mut']]} },
+    sizeNow(){ const t=this.trendRow, d=this.d; if(this.view==='trend'&&t) return t.state==='wait'?this.sizeOf(t.risk,t.per_point):null;
+      return d.status==='ok'&&d.direction!=='NEUTRAL'&&d.sl_dist?this.sizeOf(d.sl_dist,d.per_point):null },
+    // mean and 90% range of each setup, placed on a -0.6R to +0.6R axis
+    forest(){ const X=v=>Math.max(0,Math.min(100,50+v/.6*50)); return this.proofRows.map(p=>{ const g=p.name.replace('Desk ',''), rs=this.record.desk.filter(t=>t.ok&&t.grade===g).map(t=>t.r), n=rs.length;
+      if(p.name==='Trend trades'||n<3) return p; const m=rs.reduce((a,b)=>a+b,0)/n, se=Math.sqrt(rs.reduce((a,b)=>a+(b-m)**2,0)/(n-1)/n)*1.64; return {...p,lo:X(m-se),hi:X(m+se),mid:X(m)} }) },
     uncounted(){ return this.record.desk.filter(t=>!t.ok).length },
     recentTrades(){ return this.record.desk.slice(-40).reverse() },
   },
@@ -406,8 +358,10 @@ createApp({
     trendLabel(t){ return t.state==='open'?(t.dir==='LONG'?'Bought':'Sold'):t.state==='wait'?'Waiting to '+(t.dir==='LONG'?'buy':'sell'):t.state==='aside'?'Stand aside':'Loading' },
     trendAge(t){ const h=Math.max(0,(this.now/1000-t.opened)/3600), a=h<1?'Just opened':h<48?'Open '+Math.round(h)+' h':'Open '+Math.round(h/24)+' days';
       return a+(t.trial?'.':', not counted in the trial.') },
-    trendSize(t){ if(!t.risk||!t.per_point) return ''; const usd=this.acct*this.riskpct/100, lots=Math.floor(usd/(t.risk*t.per_point)*100)/100;
-      return lots>=0.01?lots.toFixed(2)+' lots risks $'+Math.round(usd)+'.':'The smallest size, 0.01 lots, risks $'+Math.round(t.risk*t.per_point/100)+', above your $'+Math.round(usd)+'.' },
+    sizeOf(risk,pp){ const usd=this.acct*this.riskpct/100; if(!risk||!pp||!usd) return {ok:false,txt:'',long:'Enter an account and a risk to see the size.'};
+      const lots=Math.floor(usd/(risk*pp)*100+1e-9)/100, small=Math.round(risk*pp/100);
+      return lots>=0.01?{ok:true,txt:lots.toLocaleString('en-US',{minimumFractionDigits:2})+' lots',long:lots.toLocaleString('en-US',{minimumFractionDigits:2})+' lots. You lose about $'+Math.round(lots*risk*pp)+' if the stop is hit.'}
+        :{ok:false,txt:'Too big',long:'Skip it: the smallest size, 0.01 lots, risks $'+small+'. Your limit is $'+Math.round(usd)+'.'} },
     r2(v){ return (v>0?'+':'')+(+v).toFixed(2)+'R' },
     signed(v){ return v==null?'--':(v>0?'+':'')+v },
     setupState(r){ if(r.mode==='PAPER') return {k:'paper',t:'Paper only'}; if(r.mode==='CLOSED') return {k:'watch',t:'No live price'};
@@ -457,7 +411,15 @@ createApp({
       }catch(e){} finally{ this.pushBusy=false; this.pushOpen=false } },
     async installApp(){ const e=this.installEvt; if(!e) return; this.installEvt=null; e.prompt(); try{ await e.userChoice }catch(x){} },
     go(){ const h=location.hash.slice(1); this.tab=this.tabs.some(t=>t[0]===h)?h:'desk'; this.menuOpen=this.pushOpen=false; if(this.tab==='record') this.fetchRecord();
-      this.$nextTick(()=>{ this.mountChart(); this.drawEquity() }) },
+      this.$nextTick(()=>{ this.mountChart(); this.drawEquity(); this.drawMinis() }) },
+    goTab(t){ location.hash=t },
+    hc(v){ return v>0?'u':v<0?'d':'f' },
+    wheel(e){ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&this.$refs.strip.scrollWidth>this.$refs.strip.clientWidth){ this.$refs.strip.scrollLeft+=e.deltaY; e.preventDefault() } },
+    setSide(v){ this.side=v; try{ localStorage.setItem('sd-side',v?'1':'0') }catch(e){} },
+    // choose a market, and which of its two plans to draw
+    pick(s,view){ this.viewPick=view||null; if(this.tab!=='desk'&&this.tab!=='analysis') this.goTab('desk'); if(s!==this.sym) this.switchSym(s); this.autoView(); this.levelsChanged();
+      this.$nextTick(()=>{ const b=this.$refs.strip&&this.$refs.strip.querySelector('[data-s='+s+']'); if(b) b.scrollIntoView({block:'nearest',inline:'nearest'}) }) },
+    autoView(){ const t=this.trendRow; this.view=!t?'setup':this.viewPick||(t.state==='aside'?'setup':'trend') },
     clock(t){ return new Date(t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) },
     async fetchRecord(){ try{ this.record=await (await fetch('/api/record')).json(); this.$nextTick(()=>this.drawEquity()) }catch(e){} },
     pct(v){ return v==null?'':(v>0?'+':'')+(+v).toFixed(2)+'%' },
@@ -482,24 +444,27 @@ createApp({
     scoreBar(v){
       const pct=Math.min(50,Math.abs(v||0)/2);
       return {[v<0?'right':'left']:'50%', width:pct+'%',
-              background:'var(--b)',opacity:Math.abs(v)>15?1:.45};
+              opacity:Math.abs(v)>15?1:.45};
     },
     toast(msg){ const id=++this.tid; this.toasts.push({id,msg});
       setTimeout(()=>{this.toasts=this.toasts.filter(t=>t.id!==id)},4500) },
     async fetchRoster(){ try{
       const r=await fetch('/api/roster'); const j=await r.json(); this.roster=j.symbols||[]; this.proof=j.proof||null; this.trend=j.trend||[];
+      if(!this._picked&&this.trend.length){ this._picked=1; const f=this.trendSorted[0]; if(!this._fromUrl&&f&&f.state!=='aside'&&f.state!=='loading') this.switchSym(f.sym) }
+      if(!this.viewPick) this.autoView(); this.levelsChanged(); if(this.tab==='trend') this.drawMinis();
+      if(this.d.status==='error'&&j.governor) this.d={...this.d,governor:j.governor};
     }catch(e){} },
     async refreshNow(){ this.refreshing=true; await this.tick(); await this.fetchRoster(); this.refreshing=false },
     switchSym(s){ if(this.sym===s)return; this.sym=s; this.prevPx=null; this.prevDir=null;
-      this.alertSeen=0; this.d={status:'loading'}; this._toFocus=true; this.tick(); },
+      this.alertSeen=0; this.d={status:'loading'}; this.loadBars(); this.tick(); },
     cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim() },
     applyTheme(){
       document.documentElement.setAttribute('data-theme', this.darkMode?'dark':'light');
       const meta=document.getElementById('meta-theme');
-      if(meta) meta.content=this.darkMode?'#10141c':'#ffffff';
+      if(meta) meta.content=this.darkMode?'#0a48ad':'#0b57d0';
       try{ localStorage.setItem('sd-theme-v2', this.darkMode?'dark':'light') }catch(e){}
       this.tvWidgetSym=null;
-      this.$nextTick(()=>this.mountChart());
+      this.$nextTick(()=>{ this.styleChart(); this.mountChart(); this.drawMinis() });
     },
     toggleTheme(){ this.darkMode=!this.darkMode; this.applyTheme();
       this.drawEquity() },
@@ -523,28 +488,53 @@ createApp({
           document.title=this.fmt(d.price)+' '+(d.direction==='LONG'?'▲':d.direction==='SHORT'?'▼':'·')+' '+sym;
         }
         this.d=d;
-        this.$nextTick(()=>{ this.mountChart(); this.drawEquity();
-          // after picking another instrument, land on its entry and exit card
-          if(this._toFocus){ this._toFocus=false; if(innerWidth<1060) scrollTo({top:0,behavior:'smooth'}) } });
+        this.$nextTick(()=>{ this.mountChart(); this.livePrice(); this.levelsChanged() });
       }catch(e){ this.d={status:'error', error:'network'} }
     },
-    mountChart(){
-      if(this.d.status!=='ok'||this.tab!=='desk'||typeof TradingView==='undefined') return;
-      const theme=this.darkMode?'dark':'light';
-      const symKey=this.d.tv_chart+'|'+theme;
-      if(this.tvWidgetSym===symKey) return;
-      this.tvWidgetSym=symKey;
-      const el=document.getElementById('tvchart'); if(!el) return;
-      el.innerHTML='';
-      new TradingView.widget({
-        container_id:'tvchart', autosize:true, symbol:this.d.tv_chart,
-        interval:'15', timezone:'Africa/Nairobi', theme, style:'1', locale:'en',
-        toolbar_bg:this.darkMode?'#10141c':'#ffffff', enable_publishing:false, withdateranges:false,
-        hide_top_toolbar:true, hide_side_toolbar:true, hide_legend:true,
-        allow_symbol_change:false, save_image:false, details:false,
-        studies:[],
-      });
-    },
+    // ---- the desk's own chart
+    colors(){ const v=n=>this.cssVar(n); return {act:v('--act'),red:v('--red'),green:v('--green'),bg:v('--bg'),ink2:v('--ink2'),line:v('--line'),grid:v('--grid'),up:v('--up'),dn:v('--dnc'),wick:v('--wick')} },
+    styleChart(){ if(!L.chart) return; const c=this.colors();
+      L.chart.applyOptions({layout:{background:{color:c.bg},textColor:c.ink2,fontFamily:this.cssVar('--font'),fontSize:12},grid:{vertLines:{color:c.grid},horzLines:{color:c.grid}},rightPriceScale:{borderColor:c.line},timeScale:{borderColor:c.line}});
+      L.series.applyOptions({upColor:c.up,downColor:c.dn,borderUpColor:c.wick,borderDownColor:c.wick,wickUpColor:c.wick,wickDownColor:c.wick}); L.sig=''; this.levelsChanged() },
+    mountChart(){ if(this.tab!=='desk') return; if(this.chartMode==='tv') return this.mountTv();
+      if(!L.chart){ const el=this.$refs.lw; if(!el) return; if(typeof LightweightCharts==='undefined'){ this.chartMsg='The chart could not load. Use the TradingView button.'; return }
+        L.chart=LightweightCharts.createChart(el,{autoSize:true,timeScale:{timeVisible:true,secondsVisible:false,rightOffset:16},crosshair:{mode:0},rightPriceScale:{scaleMargins:{top:.2,bottom:.08}}});
+        L.series=L.chart.addSeries(LightweightCharts.CandlestickSeries,{priceLineStyle:3,autoscaleInfoProvider:o=>{ const r=o(), p=L.lines.map(x=>x.v); if(r&&r.priceRange&&p.length){ r.priceRange.minValue=Math.min(r.priceRange.minValue,...p); r.priceRange.maxValue=Math.max(r.priceRange.maxValue,...p) } return r }});
+        this.styleChart(); const loop=()=>{ if(this.tab==='desk'&&this.chartMode==='desk') this.placeZones(); requestAnimationFrame(loop) }; loop() }
+      this.loadBars() },
+    async getBars(s,tf){ const k=s+tf, c=L.bars[k]; if(c&&Date.now()-c.at<180000) return c.b;
+      const j=await (await fetch('/api/bars?sym='+s+'&tf='+tf)).json(); if(!j.bars||!j.bars.length) throw new Error(j.error||'empty'); L.bars[k]={at:Date.now(),b:j.bars}; return j.bars },
+    async loadBars(){ if(!L.chart||this.chartMode!=='desk') return; const s=this.sym, tf=this.tf, k=s+tf, fresh=L.key!==k;
+      if(!fresh&&L.bars[k]&&Date.now()-L.bars[k].at<180000) return;
+      if(fresh){ L.key=k; L.last=null; L.series.setData([]); this.chartMsg='Loading the chart…'; this.setLines([]) }
+      try{ const b=await this.getBars(s,tf); if(k!==this.sym+this.tf) return; const dp=(this.roster.find(r=>r.sym===s)||{}).dp??2;
+        L.series.applyOptions({priceFormat:{type:'price',precision:dp,minMove:10**-dp}});
+        L.series.setData(b.map(x=>({time:x[0]+10800,open:x[1],high:x[2],low:x[3],close:x[4]}))); const z=b[b.length-1]; L.last={time:z[0]+10800,open:z[1],high:z[2],low:z[3],close:z[4]};
+        if(fresh){ const n=b.length, w=Math.max(40,Math.round(this.$refs.lw.clientWidth/8.5)); L.chart.timeScale().setVisibleLogicalRange({from:n-w+16,to:n+16}); L.chart.priceScale('right').applyOptions({autoScale:true}) }
+        this.chartMsg=''; L.sig=''; this.levelsChanged(); this.livePrice()
+      }catch(e){ if(k===this.sym+this.tf&&!L.last) this.chartMsg='No candles for this market right now. Use the TradingView button.'; } },
+    livePrice(){ const p=this.d.price; if(!L.last||p==null||L.key!==this.sym+this.tf||this.d.sym!==this.sym) return; const b=L.last; b.close=p; b.high=Math.max(b.high,p); b.low=Math.min(b.low,p); L.series.update({...b}) },
+    setLines(ls){ L.lines.forEach(x=>L.series.removePriceLine(x.o)); const c=this.colors();
+      L.lines=ls.map(([v,t,k])=>({v,o:L.series.createPriceLine({price:v,title:t,color:c[k],lineWidth:2,lineStyle:k==='act'?0:2,axisLabelVisible:true,axisLabelTextColor:c.bg})})) },
+    levelsChanged(){ this.$nextTick(()=>{ if(!L.series||!L.last||L.key!==this.sym+this.tf) return; const ls=this.plan.lines.filter(x=>x[0]!=null), sig=JSON.stringify(ls)+this.sym; if(sig!==L.sig){ L.sig=sig; this.setLines(ls); L.series.applyOptions({}) } }) },
+    placeZones(){ const P=this.plan, w=L.chart.timeScale().width(); for(const [n,el] of [['lose',this.$refs.zl],['win',this.$refs.zw]]){ if(!el) continue; const z=P[n];
+        if(!z||!L.last||z[1]==null||L.key!==this.sym+this.tf){ el.style.display='none'; continue }
+        const a=L.series.priceToCoordinate(z[0]), b=L.series.priceToCoordinate(z[1]); let x=L.chart.timeScale().timeToCoordinate(L.last.time);
+        if(P.from){ const B=(L.bars[L.key]||{b:[]}).b, i=B.findIndex(q=>q[0]>=P.from-3600); if(i>=0) x=L.chart.timeScale().timeToCoordinate(B[i][0]+10800) }
+        if(a==null||b==null||x==null&&!P.from||x>w){ el.style.display='none'; continue } x=Math.max(0,x||0);
+        el.style.cssText='display:block;left:'+x+'px;width:'+Math.max(0,w-x)+'px;top:'+Math.min(a,b)+'px;height:'+Math.abs(a-b)+'px' } },
+    setTf(t){ this.tf=t; this.chartMode='desk'; this.$nextTick(()=>this.mountChart()) },
+    setTv(){ this.chartMode='tv'; this.tvWidgetSym=null; if(typeof TradingView!=='undefined') return this.$nextTick(()=>this.mountTv());
+      const s=document.createElement('script'); s.src='https://s3.tradingview.com/tv.js'; s.onload=()=>this.mountTv(); s.onerror=()=>{ this.toast('TradingView could not load'); this.setTf(this.tf) }; document.head.appendChild(s) },
+    mountTv(){ if(this.d.status!=='ok'||typeof TradingView==='undefined') return; const theme=this.darkMode?'dark':'light', k=this.d.tv_chart+'|'+theme; if(this.tvWidgetSym===k) return; const el=document.getElementById('tvchart'); if(!el) return; this.tvWidgetSym=k; el.innerHTML='';
+      new TradingView.widget({container_id:'tvchart',autosize:true,symbol:this.d.tv_chart,interval:'60',timezone:'Africa/Nairobi',theme,style:'1',locale:'en',enable_publishing:false,withdateranges:false,hide_side_toolbar:true,allow_symbol_change:false,save_image:false,details:false,studies:[]}) },
+    // ten days of price with the trigger and the stop, one small chart per market
+    drawMinis(){ if(this.tab!=='trend') return; this.trend.forEach(async t=>{ let b; try{ b=(await this.getBars(t.sym,'1h')).slice(-240) }catch(e){ return }
+      const cv=document.querySelector('[data-mini='+t.sym+']'); if(!cv) return; const D=devicePixelRatio, w=cv.clientWidth, h=cv.clientHeight, x=cv.getContext('2d'), c=this.colors(); cv.width=w*D; cv.height=h*D; x.scale(D,D);
+      const lv=t.state==='open'?[[t.entry,c.act],[t.stop,c.red]]:t.state==='wait'?[[t.trigger,c.act],[t.stop,c.red]]:[], ps=b.map(q=>q[4]).concat(lv.map(q=>q[0])), mn=Math.min(...ps), mx=Math.max(...ps), Y=v=>5+(mx-v)/((mx-mn)||1)*(h-10), X=i=>i/(b.length-1)*(w-8);
+      x.beginPath(); b.forEach((q,i)=>i?x.lineTo(X(i),Y(q[4])):x.moveTo(0,Y(q[4]))); x.strokeStyle=c.act; x.lineWidth=2; x.lineJoin='round'; x.stroke(); x.lineTo(X(b.length-1),h); x.lineTo(0,h); x.closePath(); const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,c.act+'2e'); g.addColorStop(1,c.act+'00'); x.fillStyle=g; x.fill();
+      x.setLineDash([5,4]); x.lineWidth=1.5; lv.forEach(([v,k])=>{ x.strokeStyle=k; x.beginPath(); x.moveTo(0,Y(v)); x.lineTo(w,Y(v)); x.stroke() }); x.setLineDash([]);
+      x.beginPath(); x.arc(X(b.length-1),Y(b[b.length-1][4]),4,0,7); x.fillStyle=c.act; x.fill(); x.lineWidth=2; x.strokeStyle=c.bg; x.stroke() }) },
     async ask(q){
       q=(q||'').trim(); if(!q) return; this.cpQ='';
       const r=await fetch('/api/ask?sym='+this.sym+'&q='+encodeURIComponent(q));
@@ -559,15 +549,15 @@ createApp({
       ctx.scale(devicePixelRatio,devicePixelRatio);
       ctx.clearRect(0,0,cv.clientWidth,h); return [ctx,cv.clientWidth,h]; },
     // two lines: every desk trade re-checked on candles, and as first booked
-    drawEquity(){ const c=this.cv('equity',240); if(!c) return; const [ctx,w,h]=c, T=this.record.desk.filter(t=>t.ok), v=n=>this.cssVar(n);
-      ctx.font='13px '+(this.cssVar('--font')||'sans-serif'); if(!T.length){ ctx.fillStyle=v('--dim'); ctx.fillText('The curve starts with the first closed trade.',2,h/2); return }
+    drawEquity(){ const c=this.cv('equity',this.$refs.equity?this.$refs.equity.clientHeight:240); if(!c) return; const [ctx,w,h]=c, T=this.record.desk.filter(t=>t.ok), v=n=>this.cssVar(n);
+      ctx.font='13px '+(this.cssVar('--font')||'sans-serif'); if(!T.length){ ctx.fillStyle=v('--ink2'); ctx.fillText('The curve starts with the first closed trade.',2,h/2); return }
       const sum=k=>{ let s=0; return [0].concat(T.map(t=>s+=t[k])) }, a=sum('r'), b=sum('booked'), all=a.concat(b), mn=Math.min(0,...all), mx=Math.max(0,...all), rg=(mx-mn)||1;
       const L=44, x=i=>L+i/(a.length-1||1)*(w-L-56), y=z=>10+(mx-z)/rg*(h-24), step=[1,2,5,10,20,50,100,200,500].find(s=>rg/s<=6)||1000;
-      ctx.lineWidth=1; for(let g=Math.ceil(mn/step)*step;g<=mx;g+=step){ ctx.strokeStyle=v(g===0?'--bd2':'--bd'); ctx.beginPath(); ctx.moveTo(L,y(g)); ctx.lineTo(w-56,y(g)); ctx.stroke(); ctx.fillStyle=v('--dim'); ctx.fillText((g>0?'+':'')+g+'R',0,y(g)+4) }
+      ctx.lineWidth=1; for(let g=Math.ceil(mn/step)*step;g<=mx;g+=step){ ctx.strokeStyle=v(g===0?'--line2':'--line'); ctx.beginPath(); ctx.moveTo(L,y(g)); ctx.lineTo(w-56,y(g)); ctx.stroke(); ctx.fillStyle=v('--ink2'); ctx.fillText((g>0?'+':'')+g+'R',0,y(g)+4) }
       const line=(s,col,wd)=>{ ctx.beginPath(); s.forEach((z,i)=>i?ctx.lineTo(x(i),y(z)):ctx.moveTo(x(i),y(z))); ctx.strokeStyle=col; ctx.lineWidth=wd; ctx.lineJoin='round'; ctx.stroke() };
-      line(b,v('--dim2'),1.5); line(a,v('--b'),2.5); const n=a.length-1; ctx.fillStyle=v('--tx');
+      { const G=ctx.createLinearGradient(0,y(Math.max(...a)),0,y(mn)); ctx.beginPath(); a.forEach((z,i)=>i?ctx.lineTo(x(i),y(z)):ctx.moveTo(x(i),y(z))); ctx.lineTo(x(a.length-1),y(0)); ctx.lineTo(x(0),y(0)); ctx.closePath(); ctx.fillStyle=v('--act')+'1f'; ctx.fill() } line(b,v('--ink3'),1.5); line(a,v('--act'),2.5); const n=a.length-1; ctx.fillStyle=v('--ink');
       const end=z=>this.r2(z).replace(/\.\d+/,m=>Math.abs(z)<100?m.slice(0,2):'');
-      let ya=y(a[n])+4, yb=y(b[n])+4; if(Math.abs(ya-yb)<15) yb=ya+(yb>=ya?15:-15); ctx.fillText(end(a[n]),x(n)+6,ya); ctx.fillStyle=v('--dim'); ctx.fillText(end(b[n]),x(n)+6,yb) },
+      let ya=y(a[n])+4, yb=y(b[n])+4; if(Math.abs(ya-yb)<15) yb=ya+(yb>=ya?15:-15); ctx.fillText(end(a[n]),x(n)+6,ya); ctx.fillStyle=v('--ink2'); ctx.fillText(end(b[n]),x(n)+6,yb) },
     async tvpost(p){ const r=await fetch('/api/tv_login',{method:'POST',
       headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}); return r.json() },
     openAuth(){ this.authOpen=true; this.authStep='signin'; this.tverrMsg='' },
@@ -596,26 +586,29 @@ createApp({
     this.applyTheme();
     window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); this.installEvt=e });
     window.addEventListener('appinstalled',()=>{ this.installEvt=null });
-    try{ const q=new URLSearchParams(location.search).get('sym'); if(q&&/^[A-Z0-9]{3,12}$/.test(q)) this.sym=q }catch(e){}
+    try{ const q=new URLSearchParams(location.search).get('sym'); if(q&&/^[A-Z0-9]{3,12}$/.test(q)){ this.sym=q; this._fromUrl=1 }
+      const sd=localStorage.getItem('sd-side'); this.side=sd?sd==='1':innerWidth>=1300&&innerHeight>=600;
+      const z=JSON.parse(localStorage.getItem('sd-size')||'null'); if(z){ this.acct=z[0]; this.riskpct=z[1] } }catch(e){}
     if('serviceWorker' in navigator){ navigator.serviceWorker.register('/sw.js').then(()=>this.pushInit()).catch(()=>{ this.pushState='unsupported' });
-      navigator.serviceWorker.addEventListener('message',e=>{ const m=e.data||{}; if(m.type==='open-sym'&&m.sym) this.switchSym(m.sym) }); }
+      navigator.serviceWorker.addEventListener('message',e=>{ const m=e.data||{}; if(m.type==='open-sym'&&m.sym) this.pick(m.sym) }); }
     else this.pushInit();
-    document.addEventListener('click',e=>{ if(!e.target.closest('.popwrap')) this.pushOpen=this.menuOpen=false });
-    window.addEventListener('hashchange',()=>{ this.go(); scrollTo(0,0) }); this.go();
+    document.addEventListener('click',e=>{ if(!e.target.closest('.pw')) this.pushOpen=this.menuOpen=false });
+    window.addEventListener('hashchange',()=>{ this.go(); scrollTo(0,0); const p=document.querySelector('.page'); if(p) p.scrollTop=0 }); this.go();
     this.tick(); this.fetchRoster();
     setInterval(()=>{ if(this.tab==='record') this.fetchRecord() },60000);
     setInterval(()=>this.tick(),15000);
     setInterval(()=>this.fetchRoster(),15000);
     setInterval(()=>{this.now=Date.now()},1000);
-    window.addEventListener('resize',()=>this.drawEquity());
+    window.addEventListener('resize',()=>{ this.drawEquity(); this.drawMinis() });
+    this.$watch(()=>[this.acct,this.riskpct],z=>{ try{ localStorage.setItem('sd-size',JSON.stringify(z)) }catch(e){} });
     window.addEventListener('keydown',e=>{
       if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
       const i='123456789'.indexOf(e.key);
-      const all=Object.keys(this.names); if(i>=0) this.switchSym(all[i]);
+      const all=Object.keys(this.names); if(i>=0) this.pick(all[i]);
+      const step={ArrowRight:1,ArrowLeft:-1}[e.key]; if(step&&(this.tab==='desk'||this.tab==='analysis')){ const n=(all.indexOf(this.sym)+step+all.length)%all.length; this.pick(all[n]) }
       if(e.key==='Escape'){ this.closeAuth(); this.pushOpen=this.menuOpen=false }
     });
-    const s=document.createElement('script'); s.src='https://s3.tradingview.com/tv.js';
-    s.onload=()=>this.mountChart(); document.head.appendChild(s);
+
   },
 }).mount('#app');
 </script></body></html>
