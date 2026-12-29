@@ -592,6 +592,10 @@ height:clamp(408px,calc(100vh - 176px),680px)}
 @media(max-width:900px){.cockpit .chartbox{order:2}.setups{order:3}.st-row.nr.far{display:none}}
 @media(max-width:700px){.appbar{gap:8px}.instr{grid-row:2;grid-column:1/3}.head-sync{grid-row:2;grid-column:3/-1;justify-self:end}.symsel{padding:9px 10px}}
 @media(max-width:480px){.chartbox .ph .q span:last-child{display:none}.chartbox .seg button{padding:8px 9px}}
+.tk-verdict.v-stop span{display:block!important;color:var(--tx)}
+@media(min-width:901px) and (max-width:1180px){.dots9{gap:2px}.dots9 i{width:7px}.st-near{gap:7px}.st-near b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media(min-width:901px) and (min-height:780px) and (max-height:839px){.ticket .seg{display:none}.tk-part.off{display:block}.tk-h{display:block;margin-top:9px}.tk-part{order:2}.tk-part.first{order:1}.tk-part.first .tk-h{margin-top:0}
+  .ticket{padding:9px 12px}.tk-verdict{padding:5px 10px;margin-bottom:6px}.tk-dir{margin:0 0 5px;font-size:27px}.nine li{padding:1px 2px;font-size:12px}.tk-rows{gap:4px}.tk-row{padding:4px 10px}.tk-foot{margin-top:5px}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style></head><body>
 
@@ -642,29 +646,28 @@ height:clamp(408px,calc(100vh - 176px),680px)}
   </header>
 
   <div class="note" v-if="err" role="status"><div>{{ err }}</div></div>
-  <div class="note" v-else-if="gov.halted" role="status"><div>The desk has stopped for today. Do not open new trades{{ gov.reason?': '+gov.reason:'' }}.</div></div>
   <div v-if="!d.price && !err" class="loadwrap"><p class="loadmsg">Connecting to the signal engine…</p>
     <div class="loadgrid"><div class="sk" v-for="n in 3" :key="n"><div class="sk-line w60"></div><div class="sk-line w80"></div><div class="sk-line tall"></div></div></div></div>
 
   <template v-if="d.price">
   <!-- ============ first screen: the plan, the chart, the A+ setups ============ -->
   <div class="cockpit" :class="{busy:d.sym!==sym}">
-    <section class="ticket" :class="live?(d.direction==='LONG'?'is-buy':'is-sell'):''" aria-label="Trade plan">
+    <section class="ticket" :class="go?(d.direction==='LONG'?'is-buy':'is-sell'):''" aria-label="Trade plan">
       <div class="tk-head"><div><div class="tk-lab">Trade plan</div><div class="tk-sym">{{ d.sym }} <span class="mut">{{ names[d.sym] }}</span></div></div>
         <div class="tk-grade" :style="{color:gradeColor,borderColor:gradeColor}" title="Setup grade">{{ d.grade||'-' }}</div></div>
-      <div class="tk-dir" :class="live?dirClass:'w'">{{ live?(d.direction==='LONG'?'BUY':'SELL'):'WAIT' }}<span class="tk-conf">{{ live?'1:'+bestRr+' reward to risk':ap.hit+' of '+ap.of+' A+ checks' }}</span></div>
+      <div class="tk-dir" :class="go?dirClass:'w'">{{ go?(d.direction==='LONG'?'BUY':'SELL'):halted?'NO TRADE':'WAIT' }}<span class="tk-conf">{{ go?'1:'+bestRr+' reward to risk':halted&&live?(d.direction==='LONG'?'Buy':'Sell')+' setup':ap.hit+' of '+ap.of+' A+ checks' }}</span></div>
       <div class="tk-verdict" :class="'v-'+verdict.k"><b>{{ verdict.t }}</b><span v-if="verdict.why">{{ verdict.why }}</span></div>
       <div class="seg" role="group" aria-label="Plan or checks"><button type="button" :class="{on:side==='plan'}" @click="setSide('plan')">Entry and exits</button><button type="button" :class="{on:side==='checks'}" @click="setSide('checks')">Nine checks</button></div>
       <div class="tk-body">
         <div class="tk-part" :class="{off:side!=='plan',first:live}"><div class="tk-h">{{ live?'Entry and exits':'Entry and exits if it gets there' }}</div>
-          <div class="tk-rows num" v-if="d.levels && d.direction!=='NEUTRAL'" :class="{idle:!live}">
+          <div class="tk-rows num" v-if="d.levels && d.direction!=='NEUTRAL'" :class="{idle:!go}">
             <div class="tk-row en"><span>Entry<em>{{ entryGap }}</em></span><b>{{ fmt(d.levels.entry) }}</b></div>
             <div class="tk-row sl"><span>Stop<em>-1R</em></span><b>{{ fmt(d.levels.sl) }}</b></div>
             <div class="tk-row tp"><span>Exit 1, bank half<em>+{{ rMult(d.levels,'tp1') }}R</em></span><b>{{ fmt(d.levels.tp1) }}</b></div>
             <div class="tk-row tp"><span>Exit 2, the rest<em>+{{ rMult(d.levels,'tp2') }}R</em></span><b>{{ fmt(d.levels.tp2) }}</b></div>
           </div>
           <div v-else class="tk-wait">No direction yet, so there are no levels to plan.</div>
-          <div class="tk-foot num" v-if="d.levels && d.direction!=='NEUTRAL'">{{ live?sizeText:"Don't trade these yet. They move until the setup reaches A+." }}</div>
+          <div class="tk-foot num" v-if="d.levels && d.direction!=='NEUTRAL'">{{ go?sizeText:halted?'For study only, not to trade.':"Don't trade these yet. They move until the setup reaches A+." }}</div>
         </div>
         <div class="tk-part" :class="{off:side!=='checks',first:!live}"><div class="tk-h">Nine checks for an A+</div>
           <ul class="nine"><li v-for="c in ap.checks" :key="c[0]" :class="{no:!c[1]}"><i aria-hidden="true">{{ c[1]?'✓':'✗' }}</i><span>{{ c[0] }}<span class="sr">{{ c[1]?', passed':', not yet' }}</span></span><small v-if="!c[1]">{{ short(c[2]) }}</small></li></ul></div>
@@ -701,7 +704,7 @@ height:clamp(408px,calc(100vh - 176px),680px)}
     <div class="pb"><div class="pulse num">
       <button type="button" class="pc" v-for="r in roster" :key="r.sym" :class="{on:sym===r.sym,hot:r.grade==='A+'&&r.mode!=='CLOSED',idle:r.status!=='ok'||r.mode==='CLOSED'||!(r.direction==='LONG'||r.direction==='SHORT')}" @click="switchSym(r.sym)">
         <div class="nm">{{ r.sym }}</div>
-        <div class="px" :class="r.status!=='ok'||r.mode==='CLOSED'?'mut':r.direction==='LONG'?'up':r.direction==='SHORT'?'dn':'mut'">{{ r.status!=='ok'?'No data':r.mode==='CLOSED'?'Closed':r.direction==='LONG'?'Buy':r.direction==='SHORT'?'Sell':'Wait' }}</div>
+        <div class="px" :class="r.status!=='ok'||r.mode==='CLOSED'?'mut':r.direction==='LONG'?'up':r.direction==='SHORT'?'dn':'mut'">{{ r.status==='starting'?'Loading':r.status!=='ok'?'No data':r.mode==='CLOSED'?'Closed':r.direction==='LONG'?'Buy':r.direction==='SHORT'?'Sell':'Wait' }}</div>
         <div class="meta"><template v-if="r.grade&&/[A-D]/.test(r.grade)&&r.mode!=='CLOSED'"><span class="gw">Grade </span>{{ r.grade }}</template><template v-else>&nbsp;</template></div>
       </button>
     </div></div>
@@ -1131,11 +1134,13 @@ createApp({
     // a plan is live only when the market is open and the desk graded it A+ or A, or cleared the trade
     live(){ const d=this.d, m=(d.desk_action||{}).mode; if(d.direction!=='LONG'&&d.direction!=='SHORT') return false;
       return m!=='CLOSED'&&(d.grade==='A+'||d.grade==='A'||m==='PREPARE'||(m==='EXECUTE'&&!!d.tradeable)) },
+    halted(){ return !!this.gov.halted||(this.d.desk_action||{}).mode==='HALT' },
+    go(){ return this.live&&!this.halted },
     side(){ return this.sideWant||(this.live?'plan':'checks') },
     // one plain verdict for the selected market, from the desk's own action and checks
     verdict(){ const d=this.d, m=(d.desk_action||{}).mode, no=this.ap.checks.filter(c=>!c[1]).length, lean=d.direction==='LONG'?'Leaning buy':d.direction==='SHORT'?'Leaning sell':'No direction yet';
       if(m==='CLOSED') return {k:'wait',t:'Market closed',why:'Prices are from the last session.'};
-      if(m==='HALT'||this.gov.halted) return {k:'stop',t:'Desk stopped for today',why:'No new trades until tomorrow.'};
+      if(this.halted) return {k:'stop',t:'Desk stopped',why:this.gov.halt_why||(d.desk_action||{}).detail||'No new trades until tomorrow.'};
       if(!this.live) return {k:'watch',t:lean+", don't trade yet",why:'Grade '+(/[A-D]/.test(d.grade||'')?d.grade:'none')+'. '+no+' check'+(no===1?'':'s')+' still to pass.'};
       if(m==='EXECUTE'&&d.tradeable) return {k:'go',t:'Take it',why:'Every desk check passes.'};
       if(m==='PREPARE') return {k:'prep',t:'Set the order at the entry',why:'Wait for price to reach it.'};
@@ -1194,7 +1199,7 @@ createApp({
     setTf(t){ this.tf=t; try{ localStorage.setItem('sd-tf',t) }catch(e){} this.$nextTick(()=>this.mountChart()) },
     r2(v){ return (v>0?'+':'')+(+v).toFixed(2)+'R' },
     signed(v){ return v==null?'--':(v>0?'+':'')+v },
-    setupState(r){ if(r.mode==='PAPER') return {k:'paper',t:'Paper only'}; if(r.mode==='CLOSED') return {k:'watch',t:'No live price'};
+    setupState(r){ if(r.mode==='HALT') return {k:'paper',t:'Desk stopped'}; if(r.mode==='PAPER') return {k:'paper',t:'Paper only'}; if(r.mode==='CLOSED') return {k:'watch',t:'No live price'};
       if(r.mode==='EXECUTE'&&r.tradeable) return {k:'go',t:'Take it'};
       if(r.mode==='PREPARE') return {k:'prep',t:'Set order'}; return {k:'watch',t:'Watch only'} },
     // ---- A+ "Take it" alerts (Web Push through the service worker; server side in desk_push.py)
