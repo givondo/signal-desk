@@ -1199,7 +1199,7 @@ createApp({
     setTf(t){ this.tf=t; try{ localStorage.setItem('sd-tf',t) }catch(e){} this.$nextTick(()=>this.mountChart()) },
     r2(v){ return (v>0?'+':'')+(+v).toFixed(2)+'R' },
     signed(v){ return v==null?'--':(v>0?'+':'')+v },
-    setupState(r){ if(r.mode==='HALT') return {k:'paper',t:'Desk stopped'}; if(r.mode==='PAPER') return {k:'paper',t:'Paper only'}; if(r.mode==='CLOSED') return {k:'watch',t:'No live price'};
+    setupState(r){ if(r.mode==='HALT') return {k:'paper',t:'Stopped'}; if(r.mode==='PAPER') return {k:'paper',t:'Paper only'}; if(r.mode==='CLOSED') return {k:'watch',t:'No live price'};
       if(r.mode==='EXECUTE'&&r.tradeable) return {k:'go',t:'Take it'};
       if(r.mode==='PREPARE') return {k:'prep',t:'Set order'}; return {k:'watch',t:'Watch only'} },
     // ---- A+ "Take it" alerts (Web Push through the service worker; server side in desk_push.py)
