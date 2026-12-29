@@ -415,7 +415,7 @@ createApp({
     goTab(t){ location.hash=t },
     hc(v){ return v>0?'u':v<0?'d':'f' },
     wheel(e){ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&this.$refs.strip.scrollWidth>this.$refs.strip.clientWidth){ this.$refs.strip.scrollLeft+=e.deltaY; e.preventDefault() } },
-    setSide(v){ this.side=v; try{ localStorage.setItem('sd-side',v?'1':'0') }catch(e){} },
+    setSide(v){ this.side=v; setTimeout(()=>this.margins(),60); try{ localStorage.setItem('sd-side',v?'1':'0') }catch(e){} },
     // choose a market, and which of its two plans to draw
     pick(s,view){ this.viewPick=view||null; if(this.tab!=='desk'&&this.tab!=='analysis') this.goTab('desk'); if(s!==this.sym) this.switchSym(s); this.autoView(); this.levelsChanged();
       this.$nextTick(()=>{ const b=this.$refs.strip&&this.$refs.strip.querySelector('[data-s='+s+']'); if(b) b.scrollIntoView({block:'nearest',inline:'nearest'}) }) },
@@ -502,6 +502,7 @@ createApp({
         L.series=L.chart.addSeries(LightweightCharts.CandlestickSeries,{priceLineStyle:3,autoscaleInfoProvider:o=>{ const r=o(), p=L.lines.map(x=>x.v); if(r&&r.priceRange&&p.length){ r.priceRange.minValue=Math.min(r.priceRange.minValue,...p); r.priceRange.maxValue=Math.max(r.priceRange.maxValue,...p) } return r }});
         this.styleChart(); const loop=()=>{ if(this.tab==='desk'&&this.chartMode==='desk') this.placeZones(); requestAnimationFrame(loop) }; loop() }
       this.loadBars() },
+    margins(){ if(L.chart&&this.$refs.lw) L.chart.priceScale('right').applyOptions({scaleMargins:{top:.2,bottom:this.$refs.lw.clientWidth<600?.2:.08}}) },
     async getBars(s,tf){ const k=s+tf, c=L.bars[k]; if(c&&Date.now()-c.at<180000) return c.b;
       const j=await (await fetch('/api/bars?sym='+s+'&tf='+tf)).json(); if(!j.bars||!j.bars.length) throw new Error(j.error||'empty'); L.bars[k]={at:Date.now(),b:j.bars}; return j.bars },
     async loadBars(){ if(!L.chart||this.chartMode!=='desk') return; const s=this.sym, tf=this.tf, k=s+tf, fresh=L.key!==k;
@@ -510,7 +511,7 @@ createApp({
       try{ const b=await this.getBars(s,tf); if(k!==this.sym+this.tf) return; const dp=(this.roster.find(r=>r.sym===s)||{}).dp??2;
         L.series.applyOptions({priceFormat:{type:'price',precision:dp,minMove:10**-dp}});
         L.series.setData(b.map(x=>({time:x[0]+10800,open:x[1],high:x[2],low:x[3],close:x[4]}))); const z=b[b.length-1]; L.last={time:z[0]+10800,open:z[1],high:z[2],low:z[3],close:z[4]};
-        if(fresh){ const n=b.length, w=Math.max(40,Math.round(this.$refs.lw.clientWidth/8.5)); L.chart.timeScale().setVisibleLogicalRange({from:n-w+16,to:n+16}); L.chart.priceScale('right').applyOptions({autoScale:true}) }
+        if(fresh){ const n=b.length, w=Math.max(40,Math.round(this.$refs.lw.clientWidth/8.5)); L.chart.timeScale().setVisibleLogicalRange({from:n-w+16,to:n+16}); L.chart.priceScale('right').applyOptions({autoScale:true}); this.margins() }
         this.chartMsg=''; L.sig=''; this.levelsChanged(); this.livePrice()
       }catch(e){ if(k===this.sym+this.tf&&!L.last) this.chartMsg='No candles for this market right now. Use the TradingView button.'; } },
     livePrice(){ const p=this.d.price; if(!L.last||p==null||L.key!==this.sym+this.tf||this.d.sym!==this.sym) return; const b=L.last; b.close=p; b.high=Math.max(b.high,p); b.low=Math.min(b.low,p); L.series.update({...b}) },
