@@ -299,11 +299,11 @@ canvas{width:100%;display:block}
         <tr v-for="p in proofRows" :key="p.name"><td><b>{{ p.name }}</b></td><td>{{ p.v.n }}</td><td class="opt">{{ p.v.win!=null?p.v.win+'%':'' }}</td><td :class="rClass(p.v.avg_r)">{{ p.v.avg_r!=null?r2(p.v.avg_r):'' }}</td><td class="opt" :class="rClass(p.v.total_r)">{{ p.v.n?r2(p.v.total_r):'' }}</td><td :class="'k-'+p.v.k">{{ p.v.t }}</td></tr></tbody></table></div>
       <p class="lede" style="margin-top:12px" v-if="proof">On two years of prices, looking only at the last ten months, the desk grades made {{ r2(proof.test.desk.holdout.avg_r) }} a trade and trend trades {{ r2(proof.test.trend.holdout.avg_r) }}. 1R is the amount risked on one trade.</p>
       <h2>Every desk trade, added up</h2>
-      <p class="lede"><b style="color:var(--b)">Checked on real candles</b> against <span>what the desk first wrote down</span> (grey).</p>
+      <p class="lede"><b style="color:var(--b)">Checked on real candles</b> against <span>what the desk first wrote down</span> (grey).<template v-if="uncounted">{{ ' '+uncounted }} trades are left out: the market was shut, or they are too old to check.</template></p>
       <canvas ref="equity" height="240"></canvas>
       <h2>Latest trades</h2>
       <div class="scroll"><table class="num sm"><thead><tr><th>Market</th><th>Closed</th><th>Side</th><th>Grade</th><th class="opt">Entry</th><th class="opt">Exit</th><th>How it ended</th><th>Result</th></tr></thead><tbody>
-        <tr v-for="t in recentTrades" :key="t.sym+t.id"><td>{{ names[t.sym] }}</td><td>{{ tstr(t.closed) }}</td><td>{{ t.dir==='LONG'?'Buy':'Sell' }}</td><td>{{ t.grade }}</td><td class="opt">{{ fmt(t.entry,t.dp) }}</td><td class="opt">{{ fmt(t.exit,t.dp) }}</td><td>{{ endText(t.outcome) }}</td><td :class="rClass(t.r)">{{ t.outcome==='VOID'?'Not counted':r2(t.r) }}</td></tr></tbody></table></div>
+        <tr v-for="t in recentTrades" :key="t.sym+t.id"><td>{{ names[t.sym] }}</td><td>{{ tstr(t.closed) }}</td><td>{{ t.dir==='LONG'?'Buy':'Sell' }}</td><td>{{ t.grade }}</td><td class="opt">{{ fmt(t.entry,t.dp) }}</td><td class="opt">{{ fmt(t.exit,t.dp) }}</td><td>{{ endText(t.outcome) }}</td><td :class="t.ok?rClass(t.r):''">{{ t.ok?r2(t.r):'Not counted' }}</td></tr></tbody></table></div>
       <p v-if="!recentTrades.length" class="mut">No closed trades yet.</p>
     </div>
 
@@ -397,6 +397,7 @@ createApp({
     sizeText(){ const sl=this.d.sl_dist||0, pp=this.d.per_point||100, usd=this.acct*this.riskpct/100; if(!sl||!usd) return 'Enter an account and a risk to see the size.';
       const lots=Math.floor(usd/(sl*pp)*100+1e-9)/100;
       return lots>=0.01?lots.toFixed(2)+' lots. You lose about $'+Math.round(lots*sl*pp)+' if the stop is hit.':'The smallest size, 0.01 lots, risks $'+Math.round(sl*pp/100)+'. That is above your $'+Math.round(usd)+'.' },
+    uncounted(){ return this.record.desk.filter(t=>!t.ok).length },
     recentTrades(){ return this.record.desk.slice(-40).reverse() },
   },
   methods:{
@@ -558,14 +559,15 @@ createApp({
       ctx.scale(devicePixelRatio,devicePixelRatio);
       ctx.clearRect(0,0,cv.clientWidth,h); return [ctx,cv.clientWidth,h]; },
     // two lines: every desk trade re-checked on candles, and as first booked
-    drawEquity(){ const c=this.cv('equity',240); if(!c) return; const [ctx,w,h]=c, T=this.record.desk.filter(t=>t.outcome!=='VOID'), v=n=>this.cssVar(n);
+    drawEquity(){ const c=this.cv('equity',240); if(!c) return; const [ctx,w,h]=c, T=this.record.desk.filter(t=>t.ok), v=n=>this.cssVar(n);
       ctx.font='13px '+(this.cssVar('--font')||'sans-serif'); if(!T.length){ ctx.fillStyle=v('--dim'); ctx.fillText('The curve starts with the first closed trade.',2,h/2); return }
       const sum=k=>{ let s=0; return [0].concat(T.map(t=>s+=t[k])) }, a=sum('r'), b=sum('booked'), all=a.concat(b), mn=Math.min(0,...all), mx=Math.max(0,...all), rg=(mx-mn)||1;
-      const L=44, x=i=>L+i/(a.length-1||1)*(w-L-56), y=z=>10+(mx-z)/rg*(h-24), step=[1,2,5,10,20,50].find(s=>rg/s<=6)||100;
+      const L=44, x=i=>L+i/(a.length-1||1)*(w-L-56), y=z=>10+(mx-z)/rg*(h-24), step=[1,2,5,10,20,50,100,200,500].find(s=>rg/s<=6)||1000;
       ctx.lineWidth=1; for(let g=Math.ceil(mn/step)*step;g<=mx;g+=step){ ctx.strokeStyle=v(g===0?'--bd2':'--bd'); ctx.beginPath(); ctx.moveTo(L,y(g)); ctx.lineTo(w-56,y(g)); ctx.stroke(); ctx.fillStyle=v('--dim'); ctx.fillText((g>0?'+':'')+g+'R',0,y(g)+4) }
       const line=(s,col,wd)=>{ ctx.beginPath(); s.forEach((z,i)=>i?ctx.lineTo(x(i),y(z)):ctx.moveTo(x(i),y(z))); ctx.strokeStyle=col; ctx.lineWidth=wd; ctx.lineJoin='round'; ctx.stroke() };
       line(b,v('--dim2'),1.5); line(a,v('--b'),2.5); const n=a.length-1; ctx.fillStyle=v('--tx');
-      let ya=y(a[n])+4, yb=y(b[n])+4; if(Math.abs(ya-yb)<15) yb=ya+(yb>=ya?15:-15); ctx.fillText(this.r2(a[n]).replace(/\.\d+/,m=>m.slice(0,2)),x(n)+6,ya); ctx.fillStyle=v('--dim'); ctx.fillText(this.r2(b[n]).replace(/\.\d+/,m=>m.slice(0,2)),x(n)+6,yb) },
+      const end=z=>this.r2(z).replace(/\.\d+/,m=>Math.abs(z)<100?m.slice(0,2):'');
+      let ya=y(a[n])+4, yb=y(b[n])+4; if(Math.abs(ya-yb)<15) yb=ya+(yb>=ya?15:-15); ctx.fillText(end(a[n]),x(n)+6,ya); ctx.fillStyle=v('--dim'); ctx.fillText(end(b[n]),x(n)+6,yb) },
     async tvpost(p){ const r=await fetch('/api/tv_login',{method:'POST',
       headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}); return r.json() },
     openAuth(){ this.authOpen=true; this.authStep='signin'; this.tverrMsg='' },

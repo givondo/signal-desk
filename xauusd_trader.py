@@ -344,7 +344,7 @@ def _tracker_module():
 
 
 def _paper_tickets():
-    return {s: list(t.resolved) for s, t in trackers.items()}
+    return {s: [p for p in t.resolved if p.get("chk") != "none"] for s, t in trackers.items()}
 
 state_lock = threading.Lock()
 latest = {s: {"status": "starting"} for s in SYMBOLS}
@@ -1772,7 +1772,8 @@ class Tracker:
                        f"#{self.active['id']} {d} {verb} @ {lv['entry']}")
 
     def perf(self):
-        resolved = [p for p in self.resolved if p.get("outcome") != "VOID"]
+        # tickets too old to check on candles were often booked at stale prices: leave them out
+        resolved = [p for p in self.resolved if desk_proof.counted(p)]
         rs = [p["r"] for p in resolved]
         wins = [r for r in rs if r > 0.05]
         losses = [r for r in rs if r < -0.05]
@@ -2091,6 +2092,7 @@ def closed_tickets():
                         "grade": p.get("grade"), "opened": p.get("opened"),
                         "closed": p.get("closed"), "entry": p.get("entry"),
                         "exit": p.get("exit"), "outcome": p.get("outcome"), "r": p.get("r"),
+                        "ok": desk_proof.counted(p),
                         "booked": (p.get("booked") or p).get("r"), "dp": SYMBOLS[s]["dp"]})
     return sorted(out, key=lambda p: p["closed"] or 0)
 

@@ -251,6 +251,17 @@ class Pages(unittest.TestCase):
         self.assertEqual([(p["id"], p["r"], p["booked"]) for p in rows],
                          [(2, 2.1, 2.1), (1, -1.0, 2.2)])
 
+    def test_tickets_that_cannot_be_checked_never_count(self):
+        t = sd.Tracker.__new__(sd.Tracker)
+        base = {"dir": "LONG", "grade": "A", "opened": 1, "closed": 2, "outcome": "TP2", "dur_min": 0}
+        t.active, t.cancelled = None, 0
+        t.resolved = [dict(base, id=1, r=1.5, chk="none"), dict(base, id=2, r=-1.0, chk="candles")]
+        self.assertEqual((t.perf()["n"], t.perf()["total_r"]), (1, -1.0))
+        with mock.patch.dict(sd.trackers, {"XAUUSD": t}, clear=True):
+            self.assertEqual([p["ok"] for p in sd.closed_tickets()], [False, True])
+            self.assertEqual([p["id"] for p in sd._paper_tickets()["XAUUSD"]], [2])
+            self.assertEqual(sd.desk_proof.desk_groups(sd.trackers)["A"]["n"], 1)
+
     def test_pages_ship_with_the_desk(self):
         for f in (sd.DASH_FILE, sd.LEARN_FILE):
             with open(f, encoding="utf-8") as h:

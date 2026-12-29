@@ -32,4 +32,7 @@ charged. March to December 2026 was kept back and looked at once, after the rule
 - Yahoo's futures candles are wrong on 22 June and 6 July 2026 (the high and low stop resetting). Leaving
   those hours out moves the metals result on unseen data from -0.01R to -0.04R a trade; the overall
   +0.05R does not change.
+- The online desk's own record agrees. Of 2,971 trades booked since 5 October 2026 (+2,261R), 1,800 can be
+  judged on 5-minute candles. They were booked at +1,314R and really made -354R: A+ 237 trades 0.00R,
+  A 988 trades -0.29R, B 575 trades -0.12R. Since 13 November: 290 trades, +0.03R.
 - Costs, not direction, sink the desk rules: about +0.05R a trade before costs, 0.09R paid.
