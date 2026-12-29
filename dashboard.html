@@ -691,8 +691,6 @@ button{font-family:var(--font)}
 @media(max-width:1100px){.today .lim,.clockline{display:none}}
 @media(min-width:901px) and (max-width:1180px){.cockpit{grid-template-columns:268px minmax(0,1fr) 272px;gap:8px;padding:8px 12px 0}.pulse .nm{font-size:12px}.pulse .px{font-size:11.5px;gap:4px}.pulse .g{font-size:10.5px;height:16px;min-width:19px;padding:0 3px}
   .st-head,.st-row,.st-row.nr,.st-row.ap,.st-row.on,.st-row.ap.on{padding-left:13px;padding-right:13px}.dots9{width:62px}.dots9 i{width:auto}.st-lv{font-size:13px}.ticket{padding:12px 13px 10px}.three,.duo2{padding:0 12px!important}}
-@media(min-width:901px) and (min-height:800px){.ticket .seg{display:none}.tk-part.off,.tk-h{display:block}.tk-part{order:2}.tk-part.first{order:1}.tk-part.first .tk-h{margin-top:0}}
-@media(min-width:901px) and (max-height:799px){.ticket .seg{display:flex;margin-bottom:4px}.tk-part.off,.tk-h{display:none}.tk-part{order:0}}
 @media(min-width:901px) and (max-height:559px){.cockpit{height:clamp(332px,calc(100vh - 112px),420px)}.ticket{padding:9px 13px 8px}.setups{padding-top:9px}.tk-dir{font-size:26px;margin:0}.tk-say span{display:inline!important}.bar9{margin:7px 0 7px}.tk-row,.tk-rows.idle .tk-row{padding:4px 0}.nine li{padding:4px 0;font-size:13px}.tk-foot{margin-top:4px;font-size:12.5px}.pulse .pc{min-height:42px;padding:3px 2px 5px}.passed{margin-top:3px}
   .tk-head{margin:0}.chartbox .ph{padding:7px 8px 3px 13px}.chartbox .ph .q b{font-size:19px}.st-row,.st-row.ap,.st-row.on,.st-row.ap.on{padding-top:7px;padding-bottom:7px}}
 @media(max-width:900px){
@@ -708,7 +706,6 @@ button{font-family:var(--font)}
 .dots9 i{background:var(--bd)}
 .mine{display:none}.mine .tk-row b{font-size:15px;font-weight:600;color:var(--tx)}
 @media(min-width:901px){.cockpit{height:clamp(338px,calc(100vh - 150px),700px)}}
-@media(min-width:901px) and (min-height:820px),(max-width:900px){.mine{display:block;order:3}.mine .tk-h{display:block}.tk-foot.z{display:none}.mine .tk-row{padding:7px 0}}
 @media(min-width:901px) and (max-height:559px){.cockpit{height:clamp(332px,calc(100vh - 112px),420px)}.passed.m{display:none}.tk-say:not(.v-stop) span{display:none!important}}
 .riskgrid{background:none!important;gap:0 24px!important}.riskgrid>div{background:none!important}
 .three .panel>.pb{padding:6px 16px 14px!important}
@@ -726,6 +723,13 @@ button{font-family:var(--font)}
 .led th,.mdl th{text-transform:none}.led th::first-letter,.mdl th::first-letter{text-transform:none}.three.two .sc .k{text-transform:none}
 @media(max-width:700px){.head-actions .tvlink.tv{display:none}}
 @media(min-width:901px) and (max-width:1000px){.head-sync{display:none}}
+/* the plan shows both lists whenever they fit (class set in script), tabs when they do not */
+.tk-h{display:none}.tk-part.off{display:none}
+.both .seg{display:none}.both .tk-part.off,.both .tk-h{display:block}.both .tk-part{order:2}.both .tk-part.first{order:1}.both .tk-part.first .tk-h{margin-top:0}
+.ticket.roomy .mine{display:block;order:3}.mine .tk-row{padding:7px 0}.ticket.roomy .tk-foot.z{display:none}
+.tk-body,.st-scroll{scrollbar-width:none}.tk-body::-webkit-scrollbar,.st-scroll::-webkit-scrollbar{display:none}
+@media(min-width:901px){.st-scroll{mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}}
+@media(min-width:901px) and (max-width:1240px){.chartbox .ph .q .nm2{display:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style></head><body>
 
@@ -790,7 +794,7 @@ button{font-family:var(--font)}
   <template v-if="d.price">
   <!-- ============ first screen: the plan, the chart, the A+ setups ============ -->
   <div class="cockpit" :class="{busy:d.sym!==sym}">
-    <section class="ticket" :class="go?(d.direction==='LONG'?'is-buy':'is-sell'):''" aria-label="Trade plan">
+    <section class="ticket" :class="{both:room>=0,roomy:room>=1}" aria-label="Trade plan">
       <div class="tk-head"><div class="tk-sym">{{ names[d.sym] }}<span class="mut">{{ d.sym }}</span></div><span class="g" :class="gcls(d.grade)" title="Setup grade">{{ /[A-D]/.test(d.grade||'')?d.grade:'-' }}</span></div>
       <div class="tk-dir" :class="go?dirClass:'w'">{{ go?(d.direction==='LONG'?'Buy':'Sell'):halted?'No trade':'Wait' }}</div>
       <div class="tk-say" :class="'v-'+verdict.k"><b>{{ verdict.t }}.</b> <span v-if="verdict.why">{{ verdict.why }}</span></div>
@@ -1204,7 +1208,7 @@ createApp({
     installEvt:null, pushState:'off', pushOpen:false, pushBusy:false, pushDevices:0, pushRecent:[], full:(function(){try{return localStorage.getItem('sd-full')==='1'}catch(e){return false}})(), cpQ:'', cpLog:[], quickQs:['Why this bias?','Should I wait?','How strong is this trend?','Is this a fake breakout?','Where are institutions positioned?','Safest entry?',"Summarize today's market"],
     tvu:'',tvp:'',tvsid:'',tvsign:'',tverrMsg:'',authOpen:false,authStep:'signin',authLoading:false,
     tvWidgetSym:null, curvePts:[], macroHelp:false,
-    darkMode:false, err:'', sideWant:null, tf:(function(){try{return localStorage.getItem('sd-tf')||'15m'}catch(e){return '15m'}})(), chartMsg:'', roster:[], refreshing:false, proof:null, trend:[],
+    darkMode:false, err:'', sideWant:null, tf:(function(){try{return localStorage.getItem('sd-tf')||'15m'}catch(e){return '15m'}})(), chartMsg:'', vh:innerHeight, vw:innerWidth, roster:[], refreshing:false, proof:null, trend:[],
   }},
   computed:{
     perf(){ return this.d.perf||{} },
@@ -1271,6 +1275,8 @@ createApp({
     tab(){ return {NAS100:'Nasdaq',US30:'Dow'} },
     missing(){ return this.ap.checks.filter(c=>!c[1]) },
     passed(){ const t=this.ap.checks.filter(c=>c[1]).map(c=>c[0]).join(', ').replace(/, ([A-Z])(?=[a-z])/g,(m,x)=>', '+x.toLowerCase()); return t },
+    // -1: tabs, 0: both lists fit, 1: there is room for the size and payoff too
+    room(){ if(this.vw<=900) return 1; const m=this.missing.length, free=Math.min(700,Math.max(338,this.vh-150))-26-(196+(this.d.levels?226:60)+32+34*m+(m===this.ap.of?0:m?66:104)); return free<0?-1:free<118?0:1 },
     fullRows(){ return this.board.filter(r=>r.full) },
     sameState(){ const s=[...new Set(this.fullRows.map(r=>this.setupState(r).t))]; return s.length===1?s[0]:'' },
     stLine(){ const n=this.hotN, s=this.sameState, st=this.fullRows.map(r=>this.setupState(r).k), x=st.includes('paper')&&!st.includes('go')&&!st.includes('prep')&&s!=='Stopped'?', paper trades only':s==='Stopped'?', desk stopped':s==='Watch only'?', watch only':''; return (n?n+' right now':'None right now')+(this.fullRows.length?x:'') },
@@ -1336,7 +1342,7 @@ createApp({
       return a+(t.trial?'.':', not counted in the trial.') },
     trendSize(t){ if(!t.risk||!t.per_point) return ''; const usd=this.acct*this.riskpct/100, lots=Math.floor(usd/(t.risk*t.per_point)*100)/100;
       return lots>=0.01?lots.toFixed(2)+' lots risks $'+Math.round(usd)+'.':'The smallest size, 0.01 lots, risks $'+Math.round(t.risk*t.per_point/100)+', above your $'+Math.round(usd)+'.' },
-    short(t){ return String(t||'').replace(/ hourly moves from average, limit 2/,'x stretched') },
+    short(t){ return String(t||'').replace(/ hourly moves from average, limit 2/,'x, limit 2x') },
     plain(w){ return String(w).replace(/^MTF agreement weak \((\d+)%\)/,'Only $1% of timeframes agree') },
     gcls(g){ return g==='A+'?'ap':g==='A'?'a':'' },
     setSide(s){ this.sideWant=s },
@@ -1614,7 +1620,7 @@ createApp({
     setInterval(()=>this.tick(),15000);
     setInterval(()=>this.fetchRoster(),15000);
     setInterval(()=>{this.now=Date.now()},1000);
-    window.addEventListener('resize',()=>{this.drawSpark();this.drawEquity();this.drawDaily()});
+    window.addEventListener('resize',()=>{this.vh=innerHeight;this.vw=innerWidth;this.drawSpark();this.drawEquity();this.drawDaily()});
     window.addEventListener('keydown',e=>{
       if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
       const i='123456789'.indexOf(e.key);
