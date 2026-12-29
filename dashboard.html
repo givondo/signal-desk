@@ -730,6 +730,9 @@ button{font-family:var(--font)}
 .tk-body,.st-scroll{scrollbar-width:none}.tk-body::-webkit-scrollbar,.st-scroll::-webkit-scrollbar{display:none}
 @media(min-width:901px){.st-scroll{mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}}
 @media(min-width:901px) and (max-width:1240px){.chartbox .ph .q .nm2{display:none}}
+.note{margin-bottom:0}.down{margin:12px 16px 0;background:var(--p1);border:1px solid var(--bd);border-radius:12px;min-height:calc(100vh - 190px);display:grid;place-content:center;justify-items:center;text-align:center;padding:32px 24px;order:0}
+.down h1{font-size:34px;letter-spacing:-.6px;font-weight:700}.down p{font-size:15px;color:var(--dim);max-width:44ch;line-height:1.5;margin:6px 0 18px}
+.down button{border:0;border-radius:9px;background:var(--gb);color:var(--gt2);font-weight:600;font-size:14px;padding:11px 20px;cursor:pointer}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style></head><body>
 
@@ -780,7 +783,7 @@ button{font-family:var(--font)}
     </div>
   </header>
 
-  <div class="note" v-if="err" role="status"><div>{{ err }}</div></div>
+  <div class="note" v-if="err&&d.price" role="status"><div>{{ err }}</div></div>
   <div v-if="!d.price && !err" class="loadwrap"><p class="loadmsg">Connecting to the signal engine…</p>
     <div class="loadgrid"><div class="sk" v-for="n in 3" :key="n"><div class="sk-line w60"></div><div class="sk-line w80"></div><div class="sk-line tall"></div></div></div></div>
 
@@ -791,6 +794,7 @@ button{font-family:var(--font)}
       <div class="px" :class="r.status!=='ok'||r.mode==='CLOSED'?'mut':r.direction==='LONG'?'up':r.direction==='SHORT'?'dn':'mut'">{{ r.status==='starting'?'Loading':r.status!=='ok'?'No data':r.mode==='CLOSED'?'Closed':r.direction==='LONG'?'Buy':r.direction==='SHORT'?'Sell':'Wait' }}<i class="g" v-if="/^A/.test(r.grade||'')&&r.mode!=='CLOSED'" :class="gcls(r.grade)">{{ r.grade }}</i></div>
     </button>
   </div></nav>
+  <section class="down" v-if="err&&!d.price" role="status"><h1>No prices</h1><p>{{ err }}</p><button type="button" @click="refreshNow" :disabled="refreshing">{{ refreshing?'Trying…':'Try now' }}</button></section>
   <template v-if="d.price">
   <!-- ============ first screen: the plan, the chart, the A+ setups ============ -->
   <div class="cockpit" :class="{busy:d.sym!==sym}">
@@ -1433,7 +1437,7 @@ createApp({
         const r=await fetch('/api/signal?sym='+sym); const d=await r.json();
         if(sym!==this.sym) return;
         if(d.status!=='ok'){ const at=d.paused_until?new Date(d.paused_until*1000).toTimeString().slice(0,5):'';
-          this.err=d.status==='starting'?'The desk is starting. Prices appear in a moment.':at?'TradingView is refusing requests from this desk. It tries again at '+at+'.':'The price feed is down. It tries again every 15 seconds.';
+          this.err=d.status==='starting'?'The desk is starting. Prices appear in a moment.':at?'TradingView is refusing requests from this desk. It tries again at '+at+'.':/timed out|getaddrinfo|unreachable|reset|refused|resolve/i.test(d.error||'')?'The desk cannot reach TradingView. Check the internet connection. It tries again every 15 seconds.':'The price feed is down. It tries again every 15 seconds.';
           if(this.d.sym!==sym) this.d={status:'loading'}; else if(this.d.ts) this.err+=' Prices below are from '+this.d.ts.slice(11,16)+'.'; return }
         this.err='';
         if(d.status==='ok'){
