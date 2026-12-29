@@ -14,17 +14,16 @@
 <title>Learn to trade by evidence</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Signal Desk, blue and white. Blue means action and direction, red only ever means
    a loss or a stop, green only ever means a gain. Everything else is ink on white. */
 :root{
 --bg:#fff;--p1:#fff;--p2:#f6f9fe;--p3:#e9eef6;--bd:#dde3ec;--bd2:#c4cddb;
 --tx:#1f2430;--dim:#566072;--dim2:#7a8496;
---b:#1a73e8;--bh:#1765cc;--bt:#e8f0fe;--navy:#174ea6;--on:#fff;
+--b:#2563eb;--bh:#1765cc;--bt:#e8f0fe;--navy:#174ea6;--on:#fff;
 --g:#137a3b;--gt:#e3f4e9;--r:#c5221f;--rt:#fce8e6;--a:#9a5b00;--at:#fef3dc;
---spark:#1a73e8;--spark-fill:rgba(26,115,232,.10);
+--spark:#2563eb;--spark-fill:rgba(26,115,232,.10);
 --shadow-lg:0 2px 6px rgba(23,78,166,.12),0 12px 32px rgba(23,78,166,.16);
 --font:"Google Sans Flex","Google Sans",Roboto,Helvetica,Arial,sans-serif}
 html[data-theme="dark"]{
@@ -213,9 +212,39 @@ main table{font-size:15px}main td,main th{padding:8px 8px}.lft td,.lft th{text-a
 @media(max-width:1060px){.lay{grid-template-columns:minmax(0,1fr);padding:0 16px 60px}.toc{min-width:0;position:static;max-height:none;border:0;padding:14px 0 0;overflow:visible}.brand{min-height:40px}.toc ol{display:flex;overflow-x:auto;scrollbar-width:none;gap:4px;padding-bottom:6px}.toc a{display:block;white-space:nowrap;padding:6px 12px;border:1px solid var(--bd);border-radius:18px;font-size:14px}.toc a span{margin-right:6px}main{font-size:16px;padding-top:18px}main h1{font-size:28px}}
 @media(max-width:640px){.lab{padding:16px}.hide{display:none}.tabs a{padding:0 9px}}
 #tr{scroll-margin-top:130px}
+
+/* the classic desk's colours and type */
+:root{
+--bg:#ffffff;--p1:#ffffff;--p2:#F9FAFB;--p3:#F3F4F6;
+--bd:#E5E7EB;--bd2:#D1D5DB;
+--tx:#111827;--dim:#6B7280;--dim2:#9CA3AF;
+--g:#0d9b6e;--r:#d04438;--a:#b8860b;--gold:#c9a227;--b:#2563eb;
+--gt:rgba(13,155,110,.12);--rt:rgba(208,68,56,.12);--at:rgba(184,134,11,.14);--bt:rgba(37,99,235,.12);
+--shadow:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);
+--shadow-lg:0 8px 32px rgba(16,24,40,.12);
+--radius:10px;--radius-sm:6px;
+--font:'DM Sans',system-ui,-apple-system,sans-serif;--mono:'JetBrains Mono',Consolas,monospace;
+--chart-bg:#ffffff;--spark:#c9a227;--spark-fill:rgba(201,162,39,.12);
+--header-bg:rgba(255,255,255,.94)}
+html[data-theme="dark"]{
+--bg:#0b0d10;--p1:#12161d;--p2:#181e28;--p3:#222a36;
+--bd:rgba(255,255,255,.08);--bd2:rgba(255,255,255,.14);
+--tx:#f0f2f5;--dim:#98a2b3;--dim2:#667085;
+--g:#34d399;--r:#f87171;--a:#fbbf24;--gold:#e4c04a;--b:#60a5fa;
+--gt:rgba(52,211,153,.14);--rt:rgba(248,113,113,.14);--at:rgba(251,191,36,.16);--bt:rgba(96,165,250,.14);
+--shadow:0 1px 2px rgba(0,0,0,.25),0 4px 20px rgba(0,0,0,.35);
+--shadow-lg:0 12px 40px rgba(0,0,0,.5);
+--chart-bg:#12161d;--spark:#e4c04a;--spark-fill:rgba(228,192,74,.1);
+--header-bg:rgba(18,22,29,.92)}
+:root{--on:#fff;--navy:#1e40af;--bh:#1d4ed8;--dim2:#6B7280}html[data-theme="dark"]{--on:#0b0d10;--navy:#93c5fd;--bh:#93c5fd;--dim2:#98a2b3}
+.apphead{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--bd)}.appbar{display:flex;align-items:center;gap:12px;padding:8px 12px}
+.brand{font-size:15px;color:var(--tx)}.brand:hover{text-decoration:none}.brand-mark{width:36px;height:36px;border-radius:8px;background:#0b0d10;color:#c9a227;display:grid;place-items:center;font:800 13px var(--mono);box-shadow:inset 0 0 0 1px rgba(201,162,39,.35)}
+.back{margin-left:auto;font-size:13px;font-weight:600;color:var(--dim);border:1px solid var(--bd2);background:var(--p2);border-radius:6px;padding:7px 14px}.back:hover{color:var(--tx);text-decoration:none}
+.lab{border-radius:10px;box-shadow:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06)}.opt,.toc a,.keep{border-radius:8px}.keep{border-left-color:var(--gold);background:var(--at)}.keep b{color:var(--tx)}
+.toc a.on{background:var(--at);color:var(--tx);box-shadow:inset 3px 0 0 var(--gold)}main h1,main h2{font-weight:800}
+.btn{border-radius:8px}
 </style></head><body>
-<header class="top"><div class="bar"><a class="brand" href="/" style="color:inherit;text-decoration:none"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1a73e8"/><path d="M7 21l6-6 4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Signal Desk</a>
-<nav class="tabs" aria-label="Sections"><a href="/#desk">Desk</a><a href="/#trend">Trend trades</a><a href="/#record">Track record</a><a href="/#analysis">Analysis</a><a href="/learn" class="on" aria-current="page">Learn</a></nav></div></header>
+<header class="apphead"><div class="appbar"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">SD</span>Signal Desk</a><a class="back" href="/">Back to the desk</a></div></header>
 <div class="lay"><nav class="toc" aria-label="Lessons"><div class="prog"><b id="pn"></b><div class="meter"><i id="pb"></i></div></div><ol id="toc"></ol></nav><main id="main" tabindex="-1"></main></div>
 <script>
 const ONE=[-1.12,-0.61,-1.05,1.93,2.07,-1.07,-1.03,-0.83,4.13,-1.07,0.28,0.53,-1.02,-0.28,-0.88,0.3,-1.05,-1.03,-1.02,-0.65,1.21,6.53,-1.03,0.32,-1.03,-1.02,-1.01,-0.94,-1.01,-1.03,-1.09,0.49,-1.02,-1.04,-0.43,5.63,5.48,-1.01,-0.19,-0.65,0.67,-1.03,-1.05,-1.03,-1.02,-0.83,-1.02,-0.76,7.98,-0.67,-0.53,-1.01,1.39,1.21,-1.03,-1.03,-0.11,-1.12,-0.67,1.95,4.05,-1.07,-0.25,4.0,4.3,-1.03,-1.06,-1.05,-0.63,-1.06,-1.1,-1.04,-0.7,0.99,1.68,5.67,-1.09,-1.02,-1.09,-1.03,-1.04,-1.01,0.37,0.71,-0.81,-1.05,-0.08,-1.01,-1.04,-0.52,-0.09,0.36,-1.06,-1.06,1.41,0.17,-0.74,-0.26,-0.37,0.83,1.53,0.49,-0.82,-1.1,-0.08,0.24,-1.12,5.53,1.16,-1.04,5.25,1.22,-1.03,-0.76,-1.03,0.3,-1.09,10.95,-0.76,-1.03,-1.02,0.6,-1.11,-0.58,6.31,-1.02,-0.13,-1.03,-1.04,0.25,9.91,0.83,-0.89,-1.05,-0.78,5.58,0.58,-1.07,-1.04,1.74,-1.08,-1.03,0.81,-0.68,6.93,2.52,0.61,-1.01,-1.03,-0.29,1.43,-1.07,3.39,-1.07,-1.07,-1.03,3.06,-0.81,8.26,-1.05,-0.49,1.47,1.9,-0.43,0.71,-1.04,2.45,-0.39,-0.68,1.04,-0.44,-1.01,-1.04,-0.11,-1.02,-1.04,-1.04,-1.05,-0.52,-0.32,-1.03,3.94,-1.04,-1.04,-1.05,-1.06,-0.0,0.36,0.34,-1.01,3.42,0.23,-1.01,5.5,-1.01,-1.01,3.69,-0.43,-1.03,0.12,-1.04,-1.04,-1.03,-1.04,1.51,0.11,-0.01,-1.06,0.81,-0.94,1.19,-0.42,-1.09,-0.15,-0.71,1.4,-1.02,-1.11,-0.29,-1.0,-0.78,-1.06,-0.82,-1.01,0.07,-0.47,-0.08,-1.02,-1.1,-0.17,-0.59,-1.0,0.19,-1.02,-0.74,-0.67,-1.01,-1.02,-0.33,1.64,-1.04,0.45,0.27,-0.61,6.67,-1.02,3.84,-1.03,-1.03,-1.03,2.94,0.16,1.29,-1.03,-1.01,-1.05,-1.02,0.06,-0.34,-1.09,-0.7,-0.5,-1.07,-0.62,-0.17,-1.03,-1.34,0.65,0.74,-0.9,-1.02,-0.72,1.2,-0.01,-0.1,-1.21,-1.1,25.18,-1.02,2.67,-0.25,-0.56,-0.99,-1.03,-0.42,0.3,-1.06,-1.06,-1.03,-1.02,-0.24,2.72,-1.07,-0.02,-1.03,-0.07,-1.03,-1.02,-1.04,-1.03,-1.04,-1.09,-0.39,-1.05,-1.04,2.32,-1.06,2.14,-0.63,-0.66,-1.03,0.92,0.03,-1.06,-1.06,-1.04,4.13,-1.04,6.04,1.32,-0.45,-1.03,-1.03,-1.02,-1.01,9.93,-1.05,-1.01,0.39,0.22,1.62,-0.72,-0.41,-1.07];

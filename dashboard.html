@@ -13,359 +13,1148 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <title>Signal Desk</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-/* Signal Desk, blue and white. Blue means action and direction, red only ever means
-   a loss or a stop, green only ever means a gain. Everything else is ink on white. */
 :root{
---bg:#fff;--p1:#fff;--p2:#f6f9fe;--p3:#e9eef6;--bd:#dde3ec;--bd2:#c4cddb;
---tx:#1f2430;--dim:#566072;--dim2:#7a8496;
---b:#1a73e8;--bh:#1765cc;--bt:#e8f0fe;--navy:#174ea6;--on:#fff;
---g:#137a3b;--gt:#e3f4e9;--r:#c5221f;--rt:#fce8e6;--a:#9a5b00;--at:#fef3dc;
---spark:#1a73e8;--spark-fill:rgba(26,115,232,.10);
---shadow-lg:0 2px 6px rgba(23,78,166,.12),0 12px 32px rgba(23,78,166,.16);
---font:"Google Sans Flex","Google Sans",Roboto,Helvetica,Arial,sans-serif}
+--bg:#ffffff;--p1:#ffffff;--p2:#F9FAFB;--p3:#F3F4F6;
+--bd:#E5E7EB;--bd2:#D1D5DB;
+--tx:#111827;--dim:#6B7280;--dim2:#9CA3AF;
+--g:#0d9b6e;--r:#d04438;--a:#b8860b;--gold:#c9a227;--b:#2563eb;
+--gt:rgba(13,155,110,.12);--rt:rgba(208,68,56,.12);--at:rgba(184,134,11,.14);--bt:rgba(37,99,235,.12);
+--shadow:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);
+--shadow-lg:0 8px 32px rgba(16,24,40,.12);
+--radius:10px;--radius-sm:6px;
+--font:'DM Sans',system-ui,-apple-system,sans-serif;--mono:'JetBrains Mono',Consolas,monospace;
+--chart-bg:#ffffff;--spark:#c9a227;--spark-fill:rgba(201,162,39,.12);
+--header-bg:rgba(255,255,255,.94)}
 html[data-theme="dark"]{
---bg:#10141c;--p1:#10141c;--p2:#181e2a;--p3:#242c3b;--bd:#2a3344;--bd2:#3d485d;
---tx:#e6eaf2;--dim:#a4aec0;--dim2:#8590a4;
---b:#8ab4f8;--bh:#aecbfa;--bt:#1c2f52;--navy:#aecbfa;--on:#0d1a33;
---g:#6fcf97;--gt:#173524;--r:#f28b82;--rt:#43201f;--a:#fdd06a;--at:#3b2e10;
---spark:#8ab4f8;--spark-fill:rgba(138,180,248,.12);--shadow-lg:0 12px 32px rgba(0,0,0,.5)}
-*{margin:0;box-sizing:border-box}ul{padding:0}[v-cloak]{display:none}
-body{background:var(--bg);color:var(--tx);font:400 14px/1.5 var(--font);min-height:100vh;padding-bottom:env(safe-area-inset-bottom);-webkit-font-smoothing:antialiased}
-button,input,select{font:inherit;color:inherit}button{cursor:pointer}
-a{color:var(--b);text-decoration:none}a:hover{text-decoration:underline}
-:focus-visible{outline:2px solid var(--b);outline-offset:2px;border-radius:4px}
+--bg:#0b0d10;--p1:#12161d;--p2:#181e28;--p3:#222a36;
+--bd:rgba(255,255,255,.08);--bd2:rgba(255,255,255,.14);
+--tx:#f0f2f5;--dim:#98a2b3;--dim2:#667085;
+--g:#34d399;--r:#f87171;--a:#fbbf24;--gold:#e4c04a;--b:#60a5fa;
+--gt:rgba(52,211,153,.14);--rt:rgba(248,113,113,.14);--at:rgba(251,191,36,.16);--bt:rgba(96,165,250,.14);
+--shadow:0 1px 2px rgba(0,0,0,.25),0 4px 20px rgba(0,0,0,.35);
+--shadow-lg:0 12px 40px rgba(0,0,0,.5);
+--chart-bg:#12161d;--spark:#e4c04a;--spark-fill:rgba(228,192,74,.1);
+--header-bg:rgba(18,22,29,.92)}
+*{margin:0;box-sizing:border-box}
+[v-cloak]{display:none}
+body{background:var(--bg);color:var(--tx);font-size:13px;min-height:100vh;font-family:var(--font);
+-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;line-height:1.45}
+.num,td.n,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:99px}
+a{color:var(--b);text-decoration:none;transition:color .15s}a:hover{color:var(--gold)}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-.num{font-variant-numeric:tabular-nums}
+
+/* ---------- app header ---------- */
+.apphead{position:relative;z-index:40;background:var(--header-bg);backdrop-filter:blur(12px) saturate(1.2);
+border-bottom:1px solid var(--bd);box-shadow:0 1px 0 rgba(255,255,255,.04)}
+.appbar{display:flex;align-items:center;gap:12px;padding:10px 14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:36px;height:36px;border-radius:8px;background:#0b0d10;display:flex;align-items:center;justify-content:center;
+font-family:var(--mono);font-weight:800;font-size:13px;color:var(--gold);letter-spacing:-.5px;flex-shrink:0;
+box-shadow:inset 0 0 0 1px rgba(201,162,39,.35)}
+.brand-txt .name{font-size:15px;font-weight:800;letter-spacing:.6px;line-height:1.1}
+.brand-txt .sub{font-size:10px;color:var(--dim);letter-spacing:.3px;margin-top:1px}
+.instr{flex:1;min-width:180px;max-width:320px}
+.symsel{width:100%;background:var(--p2);border:1px solid var(--bd2);color:var(--tx);font-size:13px;font-weight:600;
+padding:8px 10px;border-radius:var(--radius-sm);cursor:pointer;font-family:var(--mono);transition:border-color .15s,box-shadow .15s}
+.symsel:hover{border-color:var(--gold)}
+.symsel:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--at)}
+.head-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+.iconbtn{background:var(--p2);border:1px solid var(--bd2);color:var(--dim);width:36px;height:36px;border-radius:var(--radius-sm);
+cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:all .15s}
+.iconbtn:hover{color:var(--tx);border-color:var(--bd2);background:var(--p3)}
+.clusters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:10px}
+.clusters .cl{padding:2px 7px;border-radius:var(--radius-sm);border:1px solid var(--bd);color:var(--dim)}
+.clusters .cl.full{border-color:var(--a);color:var(--a)}
+.clusters .cl small{color:var(--dim2);margin-left:3px}
+.inboxbadge{display:inline-block;margin-left:6px;min-width:16px;padding:0 5px;border-radius:8px;background:var(--a);color:#fff;font-size:10px;line-height:16px;text-align:center;font-weight:600}
+.tvlink{font-size:11px;color:var(--dim);padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--bd);
+background:var(--p2);cursor:pointer;transition:all .15s;white-space:nowrap}
+.tvlink:hover{color:var(--tx);border-color:var(--bd2)}
+.tvlink.on{color:var(--g);border-color:rgba(13,155,110,.35);background:var(--gt)}
+.clockline{font-size:11px;color:var(--dim2);font-family:var(--mono);white-space:nowrap}
+
+/* ---------- metrics strip ---------- */
+.strip{display:flex;align-items:stretch;gap:0;overflow-x:auto;border-top:1px solid var(--bd);
+scrollbar-width:thin;padding:0 4px}
+.strip>div{padding:8px 16px;border-right:1px solid var(--bd);display:flex;flex-direction:column;justify-content:center;white-space:nowrap;min-height:58px}
+.strip>div:last-child{border-right:none}
+.strip .lb{font-size:9px;color:var(--dim);letter-spacing:1.1px;text-transform:uppercase;font-weight:600}
+.strip .v{font-size:15px;font-weight:700}
+.strip .big{font-size:22px;font-weight:800;letter-spacing:-.3px}
+.strip .big small{font-size:11px;font-weight:600;color:var(--dim);margin-left:2px}
+.scorepill{display:inline-flex;align-items:center;gap:8px}
+.scorering{width:34px;height:34px;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--pct,0)*1%),var(--p3) 0);
+display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.scorering i{width:26px;height:26px;border-radius:50%;background:var(--p1);font-size:10px;font-weight:800;
+display:flex;align-items:center;justify-content:center;font-family:var(--mono)}
+.factors{display:flex;gap:6px;padding:6px 14px 10px;flex-wrap:wrap;border-top:1px solid var(--bd)}
+.fchip{background:var(--p2);border:1px solid var(--bd);border-radius:999px;padding:4px 10px;font-size:10px;
+display:flex;align-items:center;gap:6px;color:var(--dim)}
+.fchip b{color:var(--tx);font-weight:600;font-size:10px}
+.fchip .stars{color:var(--gold);font-size:10px;letter-spacing:.5px}
+.fchip .stars .off{color:var(--dim2);opacity:.45}
+.stars{color:var(--gold);font-size:11px;letter-spacing:1px}
+.stars .off{color:var(--dim2);opacity:.45}
+.rtbadge{font-size:8px;font-weight:700;letter-spacing:.6px;padding:2px 7px;border-radius:999px;text-transform:uppercase}
+.rtlive{color:var(--g);background:var(--gt)}
+.rtdelay{color:var(--a);background:var(--at)}
+.dirL{color:var(--g)}.dirS{color:var(--r)}.dirN{color:var(--a)}
+.live{width:7px;height:7px;border-radius:50%;background:var(--g);display:inline-block;margin-right:5px;animation:bl 2s infinite;box-shadow:0 0 0 2px var(--gt)}
+@keyframes bl{50%{opacity:.3;transform:scale(.92)}}
+
+/* ---------- layout ---------- */
+.main{display:grid;grid-template-columns:300px 1fr 340px;gap:10px;padding:10px 12px 16px;max-width:1920px;margin:0 auto;align-items:start}
+@media(max-width:1250px){.main{grid-template-columns:280px 1fr}.colR{grid-column:span 2;display:grid;grid-template-columns:1fr 1fr;gap:10px}}
+@media(max-width:900px){.main{grid-template-columns:1fr;padding:8px}.colR{grid-column:auto;display:flex;flex-direction:column}}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+@media(max-width:1100px){.duo{grid-template-columns:1fr}}
+.panel{background:var(--p1);border:1px solid var(--bd);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.ph{padding:8px 12px;border-bottom:1px solid var(--bd);font-size:10px;letter-spacing:1.2px;
+color:var(--dim);text-transform:uppercase;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--p2)}
+.pb{padding:10px 12px}
+.panel-chart{border-radius:var(--radius);overflow:hidden;border:1px solid var(--bd);box-shadow:var(--shadow);background:var(--chart-bg)}
+.panel-chart .ph{background:var(--p2)}
+.kv{display:flex;justify-content:space-between;padding:3px 0;font-size:12px}
+.kv .k{color:var(--dim)}
 .up{color:var(--g)}.dn{color:var(--r)}.nt{color:var(--a)}.mut{color:var(--dim)}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-h1,h2,h3{font-weight:600;letter-spacing:-.01em;line-height:1.25}
 
-/* top bar */
-.top{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--bd);padding-top:env(safe-area-inset-top)}
-.bar{display:flex;align-items:center;gap:20px;height:60px;padding:0 24px;max-width:1720px;margin:0 auto}
-.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
-.brand svg{width:30px;height:30px;flex:none}
-.tabs{display:flex;align-self:stretch;gap:2px;margin-left:12px}
-.tabs a{display:flex;align-items:center;padding:0 14px;color:var(--dim);font-weight:500;border-bottom:3px solid transparent;border-top:3px solid transparent;white-space:nowrap}
-.tabs a:hover{color:var(--tx);background:var(--p2);text-decoration:none}
-.tabs a.on{color:var(--b);border-bottom-color:var(--b)}
-.acts{margin-left:auto;display:flex;align-items:center;gap:6px}
-.sync{color:var(--dim);font-size:13px;margin-right:6px;white-space:nowrap}
-.sync i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);margin-right:6px}
-.sync.off i{background:var(--r)}
-.ic{width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--dim);display:grid;place-items:center;position:relative}
-.ic:hover{background:var(--p3);color:var(--tx)}.ic svg{width:21px;height:21px}
-.ic.on{color:var(--b);background:var(--bt)}
-.btn{border:1px solid var(--bd2);background:var(--p1);border-radius:20px;padding:7px 16px;font-weight:500;color:var(--b);white-space:nowrap}
-.btn:hover{background:var(--bt)}.btn.pri{background:var(--b);border-color:var(--b);color:var(--on)}.btn.pri:hover{background:var(--bh)}
-.btn:disabled{opacity:.55;cursor:default}
-.popwrap{position:relative}
-.pop{position:absolute;right:0;top:48px;z-index:60;width:320px;background:var(--p1);border:1px solid var(--bd);border-radius:12px;padding:18px;box-shadow:var(--shadow-lg)}
-.pop h3{font-size:15px;margin-bottom:6px}.pop p{color:var(--dim);margin-bottom:12px}.pop .row{display:flex;gap:8px}
-.pop .recent{margin-top:14px;border-top:1px solid var(--bd);padding-top:10px;font-size:13px;color:var(--dim)}
-.pop .recent div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.menu{padding:8px;width:240px}.menu button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:10px 12px}.menu button:hover{background:var(--p2)}
+.morebar{max-width:1896px;margin:4px auto 0;padding:0 12px;text-align:center}
+.morebar button{font:600 12px var(--font);color:var(--dim);background:var(--p1);border:1px solid var(--bd);border-radius:999px;padding:8px 18px;cursor:pointer}.morebar button:hover{color:var(--tx);border-color:var(--bd2)}
+/* ---------- clarity pass (14 Dec 2026) ---------- */
+.tk-verdict{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;margin:0 0 10px;border:1px solid var(--bd);background:var(--p2)}
+.tk-verdict b{font-size:14px;font-weight:800}.tk-verdict span{font-size:12px;color:var(--dim);line-height:1.45}
+.tk-verdict.v-go{background:var(--gt);border-color:var(--g)}.tk-verdict.v-go b{color:var(--g)}
+.tk-verdict.v-prep{background:var(--bt);border-color:var(--b)}.tk-verdict.v-prep b{color:var(--b)}
+.tk-verdict.v-watch{background:var(--at);border-color:var(--a)}.tk-verdict.v-watch b{color:var(--a)}
+.tk-verdict.v-stop{background:var(--rt);border-color:var(--r)}.tk-verdict.v-stop b{color:var(--r)}
+.tk-rows span,.tk-rows em,.tk-foot,.st-id,.st-lv i,.st-st,.st-rr,.pulse .meta,.pulse .px{font-family:var(--font)!important}
+.st-st{font-size:11px;font-weight:700;text-align:center;padding:5px 8px;border-radius:999px;white-space:nowrap}
+.st-st.s-go{background:var(--g);color:#fff}.st-st.s-prep{background:var(--bt);color:var(--b)}.st-st.s-watch{background:var(--at);color:var(--a)}
+.st-st.s-paper{background:var(--p3);color:var(--dim)}
+.tk-verdict.v-paper{background:var(--p3);border-color:var(--bd2)}
+/* trend trades and the evidence card */
+.duo2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;max-width:1896px;margin:10px auto 0;padding:0 12px}
+@media(max-width:1000px){.duo2{grid-template-columns:1fr;padding:0 8px;gap:8px}}
+.card2{background:var(--p1);border:1px solid var(--bd);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;min-width:0}
+.card2 h2{font-size:14px;font-weight:800;margin:0}.card2 .sub2{font-size:12px;color:var(--dim);line-height:1.5;margin:2px 0 10px}
+.tr-row{display:grid;grid-template-columns:112px minmax(0,1fr) 64px;gap:4px 12px;align-items:center;width:100%;padding:9px 10px;border:0;border-top:1px solid var(--bd);
+background:none;color:var(--tx);text-align:left;font-family:var(--font);cursor:pointer}
+.tr-row:hover{background:var(--p2)}
+.tr-row b{font-size:13px}.tr-row small{display:block;font-size:11px;font-weight:700}
+.tr-tx{font-size:12.5px;line-height:1.45;color:var(--dim)}.tr-tx b{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--tx);font-size:12.5px}
+.tr-r{font-family:var(--mono);font-size:14px;font-weight:800;text-align:right;white-space:nowrap}
+@media(max-width:700px){.card2{padding:12px}.tr-row{grid-template-columns:1fr auto;padding:9px 4px}.tr-row .tr-tx{grid-column:1/3;grid-row:2}}
+.pf{width:100%;border-collapse:collapse;font-size:12.5px}
+.pf th{font-size:11px;font-weight:600;color:var(--dim);text-align:right;padding:4px 6px}.pf td{padding:8px 6px;border-top:1px solid var(--bd);text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.pf th:first-child,.pf td:first-child{text-align:left;font-family:var(--font);font-weight:700;padding-left:0}
+.pf .vd{font-family:var(--font);font-weight:700;font-size:11.5px;white-space:normal;padding-right:0}
+.pf .k-proven{color:var(--g)}.pf .k-losing{color:var(--r)}.pf .k-none,.pf .k-promising{color:var(--a)}.pf .k-early{color:var(--dim)}
+@media(max-width:480px){.pf .opt{display:none}}
+.pulse .pc.idle{opacity:.5}.pulse .pc.idle:hover,.pulse .pc.idle.on{opacity:1}
+.pulse .meta{font-size:10px}
+@media(max-width:700px){.st-row .st-st{grid-column:span 2}}
+/* ---------- focus row: entry and exit + A+ setups (14 Dec 2026) ---------- */
+.focus{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:10px;max-width:1896px;margin:10px auto 0;padding:0 12px}
+@media(max-width:900px){.focus{grid-template-columns:1fr;padding:0 8px}}
+.ticket,.setups{background:var(--p1);border:1px solid var(--bd);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
+.ticket{border-top:3px solid var(--dim2)}
+.ticket.tk-LONG{border-top-color:var(--g)}.ticket.tk-SHORT{border-top-color:var(--r)}
+.tk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.tk-lab,.st-head b{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;color:var(--dim)}
+.tk-sym{font-size:13px;font-weight:700;margin-top:2px}.tk-sym .mut{font-weight:500;font-size:11px}
+.tk-grade{min-width:46px;height:46px;padding:0 6px;border-radius:12px;border:2px solid;display:grid;place-items:center;font-size:20px;font-weight:800}
+.tk-dir{font-size:30px;font-weight:800;letter-spacing:-.5px;margin:6px 0 10px;display:flex;align-items:baseline;gap:10px}
+.tk-conf{font-size:12px;font-weight:600;color:var(--dim)}
+.tk-rows{display:flex;flex-direction:column;gap:6px}
+.tk-row{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:baseline;column-gap:10px;padding:8px 12px;border-radius:10px;background:var(--p2);border-left:4px solid var(--dim2)}
+.tk-row span{font-size:11px;color:var(--dim);font-weight:600}
+.tk-row b{grid-row:span 2;font-size:20px;font-weight:800;align-self:center;font-family:var(--mono)}
+.tk-row em{font-style:normal;font-size:10.5px;color:var(--dim2)}
+.tk-row.en{border-left-color:var(--b)}.tk-row.sl{border-left-color:var(--r)}.tk-row.sl b{color:var(--r)}
+.tk-row.tp{border-left-color:var(--g)}.tk-row.tp b{color:var(--g)}
+.tk-foot{margin-top:10px;font-size:11.5px;color:var(--dim)}.tk-foot b{color:var(--tx)}
+.tk-warn{display:block;margin-top:4px;color:var(--a);font-weight:600}
+.tk-wait{font-size:13px;color:var(--dim);line-height:1.5;padding:4px 0}
+.st-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.st-head b{color:var(--tx);font-size:12px}.st-head .mut{font-size:11px}
+.st-takeable{display:inline-block;margin-right:8px;padding:2px 9px;border-radius:999px;background:var(--g);color:#fff;font-weight:700}
+.st-empty{font-size:12px;color:var(--dim);background:var(--p2);border-radius:10px;padding:8px 12px;margin-bottom:8px}
+.st-list{display:flex;flex-direction:column;gap:6px}
+.st-row{display:grid;grid-template-columns:42px minmax(90px,1.2fr) repeat(3,minmax(70px,1fr)) 44px 92px;align-items:center;gap:10px;width:100%;
+text-align:left;font:inherit;color:var(--tx);background:var(--p2);border:1px solid transparent;border-radius:10px;padding:8px 12px;cursor:pointer}
+.st-row:hover{border-color:var(--bd2)}.st-row.on{border-color:var(--gold);background:var(--p1)}
+.st-row.ap{box-shadow:inset 3px 0 0 var(--g)}
+.st-g{height:28px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--p3);color:var(--dim)}
+.st-g.gAp{background:var(--g);color:#fff}.st-g.gA{background:var(--gt);color:var(--g)}.st-g.gB{background:var(--at);color:var(--a)}
+.st-id{display:flex;flex-direction:column;line-height:1.25}.st-id b{font-size:13px}.st-id small{font-size:10.5px;font-weight:700}
+.st-lv{display:flex;flex-direction:column;font-weight:700;font-size:13px;font-family:var(--mono)}
+.st-lv i{font-style:normal;font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);font-weight:600;font-family:var(--font)}
+.st-rr{font-size:12px;font-weight:700;color:var(--dim);text-align:right}
+@media(max-width:700px){.st-row{grid-template-columns:38px 1fr 1fr 1fr;row-gap:6px}.st-row .st-rr{display:none}.st-id{grid-column:span 3}}
 
-/* the one-line answer */
-.wrap{max-width:1720px;margin:0 auto;padding:0 24px 40px}
-.answer{padding:26px 0 22px;display:flex;align-items:flex-end;gap:12px 40px;flex-wrap:wrap}
-.answer h1{font-size:30px;letter-spacing:-.02em;max-width:22ch;text-wrap:balance;flex:1 1 380px}
-.answer h1.stop{color:var(--r)}
-.facts{display:flex;gap:28px;flex-wrap:wrap}
-.facts div{min-width:92px}.facts span{display:block;color:var(--dim);font-size:13px}.facts b{font-size:18px;font-weight:600}
+.govbar{height:5px;background:var(--p3);border-radius:99px;overflow:hidden;margin:8px 0 2px}
+.govbar i{display:block;height:100%;transition:width .5s;border-radius:99px}
+.pill.pp{color:var(--b);border-color:var(--b);background:var(--bt)}
+.splitbar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--p3);margin:10px 0 4px;gap:1px}
+.splitbar i{height:100%;transition:width .5s ease;min-width:0}
+.splitbar .tech{background:var(--b)}.splitbar .macro{background:var(--gold)}
+.splitlbl{display:flex;justify-content:space-between;font-size:10px;color:var(--dim)}
+tr.row-best td{background:var(--at);border-top:1px solid rgba(184,134,11,.25)}
+tr.row-best td:first-child::after{content:' ★';color:var(--gold);font-size:9px}
+.mtx-sum{display:flex;justify-content:space-between;align-items:center;padding:6px 4px 2px;font-size:10px;color:var(--dim)}
+.mtx-bar{flex:1;height:5px;background:var(--p3);border-radius:99px;margin:0 8px;overflow:hidden}
+.mtx-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--r),var(--g));transition:width .5s}
+.pulse{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px}
+.pulse .pc{background:var(--p2);border:1px solid var(--bd);border-radius:var(--radius-sm);padding:6px 8px;cursor:pointer;
+transition:border-color .15s,transform .1s}
+.pulse .pc:hover{border-color:var(--gold)}
+.pulse .pc.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.pulse .nm{font-size:9px;color:var(--dim);letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pulse .px{font-size:12px;font-weight:700;margin:2px 0}
+.pulse .meta{font-size:9px;color:var(--dim2)}
+.cscore{margin:8px 0 2px}
+.cscore .track{height:10px;background:var(--p3);border-radius:99px;position:relative;overflow:hidden}
+.cscore .track::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--bd2);z-index:1}
+.cscore .fill{position:absolute;top:0;bottom:0;transition:all .5s ease;border-radius:99px}
+.cscore .fill.long{left:50%;background:linear-gradient(90deg,var(--g),rgba(13,155,110,.5))}
+.cscore .fill.short{right:50%;background:linear-gradient(270deg,var(--r),rgba(208,68,56,.5))}
+.cscore .lbl{display:flex;justify-content:space-between;font-size:9px;color:var(--dim);margin-top:3px}
+.head-sync{font-size:10px;color:var(--dim2);display:flex;align-items:center;gap:6px}
+.head-sync button{background:none;border:1px solid var(--bd2);color:var(--dim);border-radius:4px;padding:2px 8px;font-size:10px;cursor:pointer}
+.head-sync button:hover{color:var(--tx);border-color:var(--gold)}
 
-/* desk layout */
-.desk{display:grid;grid-template-columns:264px minmax(0,1fr) 360px;gap:0 32px;align-items:start}
-.markets{border-right:1px solid var(--bd);padding-right:16px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto}
-.markets h2{font-size:13px;color:var(--dim);font-weight:500;padding:10px 10px 4px}
-.mk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;width:100%;border:0;background:none;text-align:left;padding:7px 10px;border-radius:10px}
-.mk:hover{background:var(--p2)}.mk.on{background:var(--bt)}
-.mk b{font-weight:500}.mk .px{text-align:right}.mk small{font-size:12px;color:var(--dim)}.mk small.up{color:var(--g)}.mk small.dn{color:var(--r)}
-.mk .bias{font-size:12px;color:var(--dim)}.mk .bias.act{color:var(--b);font-weight:500}
-.quote{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin-bottom:12px}
-.quote h2{font-size:18px;width:100%;font-weight:500;color:var(--dim)}
-.quote .big{font-size:40px;font-weight:500;letter-spacing:-.025em;line-height:1.1}
-.quote .chg{font-weight:500}
-#tvchart{height:470px;border:1px solid var(--bd);border-radius:12px;overflow:hidden;background:var(--p2)}
-.why{display:grid;grid-template-columns:1fr 1fr;gap:8px 32px;margin-top:22px}
-.why h3{font-size:15px;margin-bottom:6px}
-.why li{list-style:none;padding:5px 0 5px 24px;position:relative;color:var(--tx)}
-.why li::before{content:"";position:absolute;left:3px;top:11px;width:10px;height:6px;border-left:2px solid var(--b);border-bottom:2px solid var(--b);transform:rotate(-45deg)}
-.why .no li{color:var(--dim)}.why .no li::before{border:0;width:10px;height:2px;top:14px;left:4px;background:var(--dim2);transform:none}
-
-/* plan */
-.plan{border:1px solid var(--bd);border-radius:16px;padding:20px}
-.plan.live{border-color:var(--b);box-shadow:0 0 0 1px var(--b)}
-.side{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.side h2{font-size:26px;letter-spacing:-.02em}
-.tag{display:inline-block;border-radius:6px;padding:2px 9px;font-size:13px;font-weight:500;background:var(--p3);color:var(--dim);white-space:nowrap}
-.tag.go{background:var(--b);color:var(--on)}.tag.paper{background:var(--bt);color:var(--navy)}.tag.stop{background:var(--rt);color:var(--r)}
-.verdict{margin:10px 0 4px;color:var(--dim)}.verdict b{color:var(--tx);font-weight:600}
-/* price ladder: true to scale, so the eye sees the risk against the reward */
-.ladder{position:relative;height:268px;margin:20px 0 26px 16px}
-.ladder .rail{position:absolute;left:0;width:8px;border-radius:4px}
-.ladder .rail.win{background:var(--g);opacity:.85}.ladder .rail.lose{background:var(--r);opacity:.85}
-.ladder .lv{position:absolute;left:0;right:0;transform:translateY(-50%);display:flex;align-items:baseline;gap:8px;padding-left:24px}
-.ladder .lv::before{content:"";position:absolute;left:-4px;top:50%;width:16px;height:2px;background:var(--tx)}
-.ladder .lv span{color:var(--dim)}.ladder .lv b{margin-left:auto;font-size:17px;font-weight:600}.ladder .lv em{font-style:normal;font-size:13px;width:46px;text-align:right;color:var(--dim)}
-.ladder .now{position:absolute;left:-13px;transform:translateY(-50%);width:0;height:0;border:6px solid transparent;border-left:9px solid var(--b)}
-.size{border-top:1px solid var(--bd);padding-top:14px}
-.size label{color:var(--dim);font-size:13px}.size .in{display:flex;gap:12px;margin-bottom:10px}
-.size input{display:block;width:100%;margin-top:2px;border:1px solid var(--bd2);border-radius:8px;padding:7px 10px;background:var(--p1)}
-.size input:focus{outline:2px solid var(--b);border-color:var(--b)}
-.size p{font-size:15px}
-.queue{margin-top:22px}.queue h3{font-size:15px;margin-bottom:4px}
-.q{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--bd);background:none;text-align:left;padding:10px 4px}
-.q:hover{background:var(--p2)}.q b{font-weight:500}.q .tag{margin-left:auto}.q .gr{width:30px;font-weight:600;color:var(--b)}
-
-/* other tabs */
-.page{max-width:1120px;padding-top:8px}
-.page>h2{font-size:22px;margin:30px 0 4px}.lede{color:var(--dim);max-width:72ch;margin-bottom:14px}
-.tr{display:grid;grid-template-columns:150px minmax(0,1fr) 150px 84px;gap:4px 24px;align-items:center;padding:16px 4px;border-top:1px solid var(--bd)}
-.tr h3{font-size:16px}.tr .do{line-height:1.5}.tr .do b{font-weight:600}
-.tr .res{font-size:20px;font-weight:600;text-align:right}
-.meter{position:relative;height:8px;border-radius:4px;background:var(--p3)}
-.meter i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--b)}
-.meter-l{font-size:12px;color:var(--dim);margin-top:4px}
-table{width:100%;border-collapse:collapse}
-th{font-weight:500;color:var(--dim);font-size:13px;text-align:right;padding:8px 10px;border-bottom:1px solid var(--bd2);white-space:nowrap}
-td{text-align:right;padding:10px;border-bottom:1px solid var(--bd);font-variant-numeric:tabular-nums}
-th:first-child,td:first-child{text-align:left;padding-left:4px}
-.scroll{overflow-x:auto}
-.k-proven{color:var(--g)}.k-losing{color:var(--r)}.k-none,.k-promising{color:var(--a)}.k-early{color:var(--dim)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:18px 24px;margin:14px 0 22px}
-.tiles span{display:block;color:var(--dim);font-size:13px}.tiles b{font-size:20px;font-weight:600}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+/* ---------- price ---------- */
+.bigpx{font-size:32px;font-weight:800;letter-spacing:-.8px;transition:color .35s,color .35s}
+.bigpx.fu{color:var(--g)}.bigpx.fd{color:var(--r)}
+.pxrow{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px}
+.chgpill{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--p2);border:1px solid var(--bd)}
+.chgpill.up{color:var(--g);background:var(--gt);border-color:rgba(13,155,110,.25)}
+.chgpill.dn{color:var(--r);background:var(--rt);border-color:rgba(208,68,56,.25)}
+.chgpill.mut{color:var(--dim)}
+.rng{height:6px;background:var(--p3);border-radius:99px;position:relative;margin:10px 0 4px;overflow:hidden}
+.rng::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--r),var(--a) 50%,var(--g));opacity:.35;border-radius:99px}
+.rng i{position:absolute;top:50%;width:10px;height:10px;background:var(--gold);border:2px solid var(--p1);border-radius:50%;
+transform:translate(-50%,-50%);transition:left .5s ease;box-shadow:0 1px 4px rgba(0,0,0,.2);z-index:1}
+.rlb{display:flex;justify-content:space-between;font-size:10px;color:var(--dim)}
 canvas{width:100%;display:block}
-.cols{columns:3 340px;column-gap:36px}.blk{break-inside:avoid;padding:18px 0 22px;border-top:2px solid var(--b);margin-bottom:10px}
-.blk h3{font-size:16px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}.blk h3 span{font-weight:400;color:var(--dim);font-size:13px}
-.kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.kv span:first-child{color:var(--dim)}
-.sc{display:grid;grid-template-columns:104px 1fr 40px;gap:10px;align-items:center;padding:4px 0}.sc .t{height:6px;border-radius:3px;background:var(--p3);position:relative}
-.sc .t i{position:absolute;top:0;bottom:0;border-radius:3px}.sc b{font-weight:500;text-align:right}.sc span{color:var(--dim)}
-.mx td,.mx th{text-align:center;padding:5px 3px;font-size:12.5px}.mx td:first-child{color:var(--dim)}
-.h1{color:var(--b);font-weight:600}.h-1{color:var(--tx);font-weight:600}.h0{color:var(--dim2)}
-.sm td,.sm th{padding:6px 6px;font-size:13px}.best td{background:var(--bt)}
-.news a{display:block;color:var(--tx);padding:7px 0;border-top:1px solid var(--bd)}.news small{color:var(--dim)}
-.al{padding:5px 0;border-top:1px solid var(--bd);font-size:13px}.al small{color:var(--dim);margin-right:8px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{border:1px solid var(--bd2);background:none;border-radius:16px;padding:4px 12px;font-size:13px;color:var(--b)}.chips button:hover{background:var(--bt)}
-.ask{display:flex;gap:8px;margin-top:10px}.ask input{flex:1;min-width:0;border:1px solid var(--bd2);border-radius:20px;padding:8px 14px;background:var(--p1)}
-.log{max-height:260px;overflow:auto}.log dt{font-weight:500;margin-top:8px}.log dd{color:var(--dim)}
 
-/* messages */
-.load{padding:80px 24px;text-align:center;color:var(--dim)}
-.err{margin:16px 0;border-radius:10px;background:var(--rt);color:var(--r);padding:12px 16px}
-.toastwrap{position:fixed;bottom:20px;left:20px;z-index:70;display:grid;gap:8px}
-.toast{background:var(--tx);color:var(--bg);border-radius:8px;padding:12px 18px;max-width:min(380px,90vw)}
-.toast-enter-from,.toast-leave-to{opacity:0}.toast-enter-active,.toast-leave-active{transition:opacity .2s}
-.overlay{position:fixed;inset:0;background:rgba(15,25,50,.5);z-index:80;display:grid;place-items:center;padding:20px}
-.modal{background:var(--p1);width:100%;max-width:420px;border-radius:16px;padding:26px;position:relative;box-shadow:var(--shadow-lg)}
-.modal h2{font-size:18px;margin-bottom:14px}.modal .x{position:absolute;top:12px;right:12px}
-.modal label{display:block;color:var(--dim);font-size:13px;margin-bottom:10px}
-.modal input{display:block;width:100%;margin-top:3px;border:1px solid var(--bd2);border-radius:8px;padding:9px 12px;background:var(--p1)}
-.modal .btn{width:100%;padding:10px;margin-top:6px}.modal p{color:var(--dim);font-size:13px;margin-top:12px}
-.foot{border-top:1px solid var(--bd);margin-top:36px;padding-top:16px;color:var(--dim);font-size:13px}
-.pick{display:none;border:1px solid var(--bd2);border-radius:10px;padding:9px 12px;background:var(--p1)}
+/* ---------- matrix ---------- */
+table{width:100%;border-collapse:collapse}
+.mtx th{font-size:9px;color:var(--dim);letter-spacing:.6px;padding:3px 2px;text-align:center;font-weight:600}
+.mtx td{padding:0;text-align:center;border:1px solid var(--p2)}
+.mtx td:first-child{color:var(--dim);font-size:10px;padding:0 4px;text-align:left;font-weight:700}
+.hc{display:block;height:22px;line-height:22px;font-size:9.5px;font-weight:700;border-radius:3px;margin:1px}
+.h1{background:var(--gt);color:var(--g)}.h-1{background:var(--rt);color:var(--r)}
+.h0{background:var(--p3);color:var(--dim)}
 
-@media(max-width:1280px){.desk{grid-template-columns:220px minmax(0,1fr) 330px;gap:0 22px}}
-@media(max-width:1060px){
- .bar{gap:10px;padding:0 16px;flex-wrap:wrap;height:auto;padding-top:8px}.tabs{order:9;flex:1 0 100%;margin:0 -16px;padding:0 8px;overflow-x:auto;height:44px;scrollbar-width:none}
- .wrap{padding:0 16px 32px}.desk{grid-template-columns:1fr;gap:24px}
- .markets{position:static;max-height:none;border:0;padding:0;order:3}.mid{order:2}.right{order:1}
- .pick{display:block;width:100%;border:1px solid var(--bd2);border-radius:10px;padding:10px 12px;background:var(--p1);margin-bottom:14px;font-size:16px}
- .mklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 16px}.markets section{break-inside:avoid}
- .answer{padding:18px 0 16px}.answer h1{font-size:25px;flex-basis:100%}#tvchart{height:360px}}
-@media(max-width:640px){
- .sync,.btn.inst{display:none}.brand{font-size:17px}.why,.two{grid-template-columns:1fr}.facts{display:grid;grid-template-columns:repeat(4,auto);gap:10px 16px;width:100%}.facts div{min-width:0}.facts span{font-size:12px}.facts b{font-size:16px}.tabs a{padding:0 9px}.quote .big{font-size:34px}
- .tr{grid-template-columns:1fr auto}.tr .do{grid-column:1/3;order:3}.tr .mt{grid-column:1/3;order:4}
- .pop{position:fixed;left:12px;right:12px;top:64px;width:auto}input,select{font-size:16px!important}
- .opt{display:none}#tvchart{height:300px}.page>h2{font-size:20px}}
+/* ---------- scores ---------- */
+.sc{display:flex;align-items:center;gap:7px;padding:2.5px 0}
+.sc .k{width:92px;font-size:10px;color:var(--dim);letter-spacing:.4px}
+.sc .tr{flex:1;height:6px;background:var(--bd2);position:relative}
+.sc .tr i{position:absolute;top:0;bottom:0;transition:all .5s}
+.sc .v{width:36px;text-align:right;font-size:11px;font-weight:700}
+
+/* ---------- center ---------- */
+#tvchart{height:460px;width:100%}
+.qrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.qbtn{background:var(--p2);border:1px solid var(--bd2);color:var(--dim);font-size:10.5px;padding:5px 10px;cursor:pointer;
+border-radius:var(--radius-sm);transition:all .15s;font-weight:500}
+.qbtn:hover{color:var(--tx);border-color:var(--b);background:var(--bt)}
+.qbtn:active{transform:translateY(1px)}
+.cplog{max-height:170px;overflow-y:auto;font-size:11.5px;line-height:1.55}
+.cpq{color:var(--b);margin-top:7px}
+.cpa{color:var(--tx);border-left:2px solid var(--bd2);padding-left:8px;margin-top:3px}
+.cpin{display:flex;gap:6px;margin-top:8px}
+.cpin input{flex:1;background:var(--p2);border:1px solid var(--bd2);color:var(--tx);padding:8px 11px;font-size:12px;border-radius:var(--radius-sm)}
+.cpin input:focus{border-color:var(--b);outline:none;box-shadow:0 0 0 3px var(--bt)}
+.cpin button{background:var(--b);border:none;color:#fff;padding:8px 14px;cursor:pointer;font-weight:700;font-size:11px;
+border-radius:var(--radius-sm);transition:filter .15s,transform .1s}
+.cpin button:hover{filter:brightness(1.08)}.cpin button:active{transform:translateY(1px)}
+
+/* ---------- right ---------- */
+.mdl th{font-size:9px;color:var(--dim);text-align:right;padding:3px 4px;letter-spacing:.5px}
+.mdl td{font-size:10.5px;padding:3px 4px;text-align:right;border-top:1px solid var(--p2)}
+.mdl td:first-child,.mdl th:first-child{text-align:left}
+.mdl .mn{font-weight:700;color:var(--tx);font-size:10px}
+.macrow{display:grid;grid-template-columns:86px 62px 56px 20px 1fr;gap:4px;align-items:center;
+padding:3px 0;border-bottom:1px solid var(--p2);font-size:10.5px}
+.macrow:last-child{border-bottom:none}
+.macrow .nm{color:var(--dim);font-size:9.5px;letter-spacing:.3px}
+.macrow .why{color:var(--dim2);font-size:9px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.imp1{color:var(--g)}.imp-1{color:var(--r)}.imp0{color:var(--dim2)}
+.mexp{font-size:10px;color:var(--dim);line-height:1.55;padding:1px 0 6px 2px}
+.mexp b{color:var(--tx);font-weight:600}
+.chk{display:flex;gap:7px;padding:2.5px 0;font-size:11.5px;line-height:1.45}
+.chk .c{width:13px;flex-shrink:0}
+.newsit{padding:5px 0;border-bottom:1px solid var(--p2);font-size:11px;line-height:1.45}
+.newsit:last-child{border-bottom:none}
+.tag{font-size:8.5px;padding:1px 6px;border:1px solid var(--bd2);color:var(--dim);letter-spacing:.6px;margin-right:5px}
+.tag.BULLISH{color:var(--g);border-color:var(--g)}
+.tag.BEARISH{color:var(--r);border-color:var(--r)}
+.alrow{display:flex;gap:8px;padding:3px 0;font-size:11px;border-bottom:1px solid var(--p2)}
+.alrow:last-child{border-bottom:none}
+.alrow .t{color:var(--dim2);flex-shrink:0}
+.alrow .ty{color:var(--b);font-size:9px;letter-spacing:.8px;flex-shrink:0;width:52px;padding-top:1px}
+.riskgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--bd)}
+.riskgrid>div{background:var(--p1);padding:5px 8px}
+.riskgrid .lb{font-size:9px;color:var(--dim);letter-spacing:.6px;text-transform:uppercase}
+.riskgrid .vv{font-size:12.5px;font-weight:700}
+.rin{display:flex;gap:8px;margin-bottom:8px;align-items:center;font-size:11px;color:var(--dim)}
+.rin input{width:84px;background:var(--p2);border:1px solid var(--bd2);color:var(--tx);padding:5px 8px;font-size:12px}
+
+/* ---------- analytics ---------- */
+.wide{grid-column:1/-1}
+.tilerow{display:flex;flex-wrap:wrap;gap:1px;background:var(--bd)}
+.tilerow>div{background:var(--p1);padding:7px 10px;flex:1 1 96px}
+.tilerow .lb{font-size:8.5px;color:var(--dim);letter-spacing:.8px;text-transform:uppercase}
+.tilerow .vv{font-size:15px;font-weight:800;margin-top:1px}
+.anal{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+@media(max-width:1100px){.anal{grid-template-columns:1fr}}
+.led th{font-size:9px;color:var(--dim);text-align:right;padding:4px 6px;letter-spacing:.6px;border-bottom:1px solid var(--bd)}
+.led td{font-size:11px;padding:3px 6px;text-align:right;border-bottom:1px solid var(--p2)}
+.led td:first-child,.led th:first-child{text-align:left}
+.led tr:hover td{background:var(--p2)}
+.pill{font-size:9px;font-weight:700;padding:1px 7px;border:1px solid}
+.pl{color:var(--g);border-color:var(--g);background:var(--gt)}
+.ps{color:var(--r);border-color:var(--r);background:var(--rt)}
+.pn{color:var(--dim);border-color:var(--bd2)}
+
+/* ---------- toasts / modal ---------- */
+.toastwrap{position:fixed;bottom:16px;right:16px;z-index:60;display:flex;flex-direction:column;gap:6px}
+.toast{background:var(--p1);border:1px solid var(--bd2);border-left:3px solid var(--gold);color:var(--tx);
+padding:10px 14px;font-size:12px;box-shadow:var(--shadow-lg);border-radius:var(--radius-sm);max-width:min(360px,92vw)}
+.toast-enter-from,.toast-leave-to{opacity:0;transform:translateY(6px)}
+.toast-enter-active,.toast-leave-active{transition:all .25s}
+.overlay{position:fixed;inset:0;background:rgba(16,24,40,.55);z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;
+backdrop-filter:blur(4px);animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--p1);border:1px solid var(--bd2);width:100%;max-width:400px;padding:26px 28px;position:relative;
+border-radius:14px;box-shadow:var(--shadow-lg);animation:modalIn .25s ease}
+@keyframes modalIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.modal .x{position:absolute;top:8px;right:12px;background:none;border:none;color:var(--dim);font-size:16px;cursor:pointer}
+.modal h2{font-size:14px;font-weight:600;text-align:center;margin-bottom:16px;color:var(--tx)}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:10px;color:var(--dim);margin-bottom:3px;letter-spacing:.5px;text-transform:uppercase}
+.field input{width:100%;background:var(--p2);border:1px solid var(--bd2);color:var(--tx);padding:9px 11px;font-size:12.5px;border-radius:var(--radius-sm)}
+.field input:focus{border-color:var(--b);outline:none;box-shadow:0 0 0 3px var(--bt)}
+.mbtn{width:100%;background:var(--b);border:none;color:#fff;padding:10px;font-weight:700;cursor:pointer;font-size:12px;margin-top:4px;
+border-radius:var(--radius-sm);transition:filter .15s}
+.mbtn:hover:not(:disabled){filter:brightness(1.06)}.mbtn:disabled{opacity:.55;cursor:not-allowed}
+.gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--p1);color:var(--tx);
+border:1px solid var(--bd2);padding:9px;font-weight:600;font-size:12.5px;cursor:pointer;border-radius:var(--radius-sm);transition:background .15s}
+.gbtn:hover{background:var(--p2)}
+.divider{display:flex;align-items:center;gap:10px;color:var(--dim2);font-size:10px;margin:12px 0}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--bd)}
+.merr{border:1px solid var(--r);background:var(--rt);color:var(--r);padding:7px 10px;font-size:11px;margin-bottom:10px}
+.mnote{font-size:9.5px;color:var(--dim2);text-align:center;margin-top:12px;line-height:1.5}
+.blink{border:none;background:none;color:var(--b);font-size:11px;cursor:pointer;padding:6px 0 0}
+.gsteps{background:var(--p2);border:1px solid var(--bd);padding:9px 11px;font-size:11px;line-height:1.7;color:var(--dim);margin-bottom:10px}
+.spin{display:inline-block;width:11px;height:11px;border:2px solid rgba(77,127,209,.35);border-top-color:var(--b);border-radius:50%;animation:rot .7s linear infinite;margin-right:6px;vertical-align:-1px}
+@keyframes rot{to{transform:rotate(360deg)}}
+.loadwrap{padding:12px;max-width:1920px;margin:0 auto}
+.loadgrid{display:grid;grid-template-columns:300px 1fr 340px;gap:10px}
+@media(max-width:1250px){.loadgrid{grid-template-columns:1fr 1fr}.loadgrid .sk:nth-child(3){grid-column:span 2}}
+@media(max-width:700px){.loadgrid{grid-template-columns:1fr}}
+.sk{background:var(--p1);border:1px solid var(--bd);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.sk-line{height:10px;border-radius:4px;background:linear-gradient(90deg,var(--p3) 0%,var(--p2) 50%,var(--p3) 100%);
+background-size:200% 100%;animation:shim 1.2s ease-in-out infinite;margin-bottom:10px}
+.sk-line.w40{width:40%}.sk-line.w60{width:60%}.sk-line.w80{width:80%}.sk-line.tall{height:120px;margin-top:8px}
+@keyframes shim{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.loadmsg{text-align:center;color:var(--dim);font-size:12px;padding:8px 0 4px;letter-spacing:.3px}
+.errbanner{margin:10px 12px 0;padding:12px 14px;border-radius:var(--radius);background:var(--rt);border:1px solid rgba(208,68,56,.3);
+color:var(--r);font-size:12px;text-align:center}
+/* ---------- mobile ---------- */
+@media(max-width:700px){
+  body{font-size:12.5px}
+  .appbar{padding:8px 10px}
+  .instr{max-width:none;flex:1 1 100%;order:3}
+  .strip>div{padding:6px 12px;min-height:52px}
+  .strip .big{font-size:18px}
+  .factors{padding:6px 10px}
+  .main{grid-template-columns:1fr;padding:8px;gap:8px}
+  .colR{grid-column:auto;display:flex!important}
+  #tvchart{height:280px}
+  .bigpx{font-size:26px}
+  .recdir{font-size:22px}
+  .duo{grid-template-columns:1fr}
+  .qbtn{padding:8px 12px;font-size:11.5px}
+  .mtx .hc{height:24px;line-height:24px}
+  .foot{padding-bottom:max(20px,env(safe-area-inset-bottom))}
+}
+.foot{color:var(--dim2);font-size:10px;text-align:center;padding:14px 16px 20px;line-height:1.65;max-width:920px;margin:0 auto}
+kbd{background:var(--p2);border:1px solid var(--bd2);padding:1px 6px;font-size:10px;font-family:var(--mono);border-radius:4px}
+
+/* ---------- phone and desktop polish (15 Dec 2026) ---------- */
+.apphead{padding-top:env(safe-area-inset-top)}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.tvlink.install{color:#fff;background:var(--g);border-color:var(--g);font-weight:700}
+/* A+ "Take it" alerts (desk_push) */
+.alertwrap{position:relative;display:inline-flex}
+.alertbtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 11px;border-radius:var(--radius-sm);border:1px solid var(--bd2);background:var(--p2);color:var(--dim);font-size:12px;font-weight:600;cursor:pointer}
+.alertbtn .bell{font-size:15px;line-height:1}
+.alertbtn.on{color:var(--g);border-color:rgba(13,155,110,.45);background:var(--gt)}
+.alertbtn.on .dot{width:7px;height:7px;border-radius:50%;background:var(--g)}
+.alertpop{position:absolute;right:0;top:44px;z-index:60;width:290px;background:var(--p1,var(--p2));border:1px solid var(--bd2);border-radius:12px;padding:14px;box-shadow:0 12px 32px rgba(0,0,0,.18);font-size:12px;color:var(--tx);line-height:1.5}
+.alertpop h4{margin:0 0 4px;font-size:13px}
+.alertpop p{margin:0 0 10px;color:var(--dim)}
+.alertpop .row{display:flex;gap:8px}
+.alertpop button{flex:1;height:34px;border-radius:8px;border:1px solid var(--bd2);background:var(--p2);color:var(--tx);font-weight:600;cursor:pointer;font-size:12px}
+.alertpop button.pri{background:var(--g);border-color:var(--g);color:#fff}
+.alertpop .recent{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px;color:var(--dim);font-size:11px}
+.alertpop .recent div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-sync,.clockline{color:var(--dim)}
+@media(max-width:700px){
+  .appbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;padding:10px 12px}
+  .brand{grid-column:1;grid-row:1}
+  .head-actions{display:contents}
+  .head-actions .tvlink{grid-row:1;align-self:center;padding:8px 10px}
+  .head-actions .alertwrap{grid-row:1;grid-column:3;align-self:center}
+  .alertbtn .lbl{display:none}
+  .alertpop{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));width:auto}
+  .head-actions .iconbtn{grid-row:1;grid-column:4}
+  .instr{grid-column:1/-1;grid-row:2;max-width:none;min-width:0}
+  .head-sync{grid-column:1;grid-row:3;font-size:11px}
+  .clockline{grid-column:2/-1;grid-row:3;justify-self:end;font-size:11px}
+  .head-actions .tvlink.install{grid-column:1/-1;grid-row:4;justify-self:stretch;text-align:center;padding:10px}
+  .symsel,input,select,textarea{font-size:16px!important}
+  .focus{padding:0 8px;gap:8px}
+  .ticket,.setups{padding:12px}
+  .tk-dir{font-size:26px}
+  .tk-row b{font-size:18px}
+  .st-head{flex-wrap:wrap}
+  .st-row{grid-template-columns:36px repeat(3,minmax(0,1fr));grid-template-rows:auto auto;gap:8px 10px;padding:10px}
+  .st-row .st-g{grid-column:1;grid-row:1}
+  .st-row .st-id{grid-column:2/4;grid-row:1}
+  .st-row .st-st{grid-column:4;grid-row:1;justify-self:end;align-self:center}
+  .st-row .st-lv:nth-child(3){grid-column:1/3;grid-row:2}
+  .st-row .st-lv:nth-child(4){grid-column:3;grid-row:2}
+  .st-row .st-lv:nth-child(5){grid-column:4;grid-row:2}
+  .st-row .st-rr{display:none}
+  .st-lv{font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .pulse{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .morebar button{width:100%;padding:12px}
+}
+@media(min-width:1500px){.tk-row b{font-size:22px}.st-lv{font-size:14px}}
+
+/* ---------- classic desk, improved (29 Dec 2026) ----------
+   Plan, chart and A+ setups share the first screen. Everything the classic desk had is still here. */
+body{font-size:13px}
+.ph{font-size:11px;letter-spacing:.9px;min-height:36px;padding:6px 12px}
+.appbar{padding:8px 12px;max-width:1920px;margin:0 auto}
+.brand-txt .name{letter-spacing:.2px}.brand-txt .sub{font-size:11px}
+.instr{max-width:270px}
+.symsel{font-family:var(--font);font-size:14px}
+.tvlink{font-size:12px;height:36px;display:inline-flex;align-items:center;padding:0 12px;border-color:var(--bd2);font-weight:600}
+.tvlink:hover{color:var(--tx)}
+.iconbtn svg,.alertbtn svg{width:17px;height:17px;flex:none}
+.head-sync{font-size:12px}.clockline{font-size:12px;font-family:var(--font);font-variant-numeric:tabular-nums}
+.live.off{background:var(--r);box-shadow:0 0 0 2px var(--rt);animation:none}
+.note{max-width:1896px;margin:10px auto 0;padding:0 12px}
+.note div{padding:10px 14px;border-radius:var(--radius);background:var(--at);border:1px solid var(--a);color:var(--tx);font-weight:500}
+
+/* first screen */
+.cockpit{display:grid;grid-template-columns:300px minmax(0,1fr) 336px;gap:10px;max-width:1920px;margin:0 auto;padding:10px 12px 0;
+height:clamp(408px,calc(100vh - 176px),680px)}
+.cockpit>*{min-height:0;min-width:0}
+.cockpit.busy .ticket{opacity:.55}
+.ticket,.setups{padding:12px 14px;display:flex;flex-direction:column;overflow:hidden}
+.ticket{border-top-color:var(--gold)!important}
+.ticket.is-buy{border-top-color:var(--g)!important}.ticket.is-sell{border-top-color:var(--r)!important}
+.tk-lab{font-size:11px;letter-spacing:.9px}
+.tk-sym{font-size:14px;margin:0}.tk-sym .mut{font-size:12px}
+.tk-grade{height:40px;min-width:44px;font-size:19px;border-radius:10px}
+.tk-dir{margin:4px 0 8px;font-size:30px;line-height:1.1;gap:8px;flex-wrap:nowrap;white-space:nowrap}
+.tk-dir.w{color:var(--tx)}
+.tk-conf{letter-spacing:0}
+.tk-verdict{padding:8px 11px;margin-bottom:8px;gap:0}
+.tk-verdict b{font-size:13.5px}.tk-verdict span{line-height:1.4}
+.seg{display:flex;gap:2px;background:var(--p3);border-radius:8px;padding:2px;margin-bottom:8px;flex:none}
+.seg button{flex:1;border:0;background:none;border-radius:6px;padding:4px 8px;font-size:12px;font-weight:600;color:var(--dim);cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--p1);color:var(--tx);box-shadow:0 1px 2px rgba(16,24,40,.14)}
+.tk-body{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.tk-rows{gap:5px}
+.tk-row{grid-template-rows:auto;grid-template-columns:1fr auto;padding:6px 11px;align-items:center;border-radius:8px}
+.tk-row span{font-size:12px;line-height:1.25}.tk-row b{grid-row:auto;font-size:18px}
+.tk-row span em{display:block;font-size:11px;color:var(--dim);font-weight:500}
+.tk-rows.idle .tk-row{border-left-color:var(--bd2)}.tk-rows.idle .tk-row b{color:var(--tx);font-weight:600}
+.tk-foot{margin-top:8px;font-size:12px;flex:none;line-height:1.45}
+.nine{list-style:none;padding:0;display:grid;gap:0}
+.nine li{display:grid;grid-template-columns:18px 1fr auto;gap:4px;align-items:baseline;padding:3px 2px;font-size:12.5px;line-height:1.35}
+.nine i{font-style:normal;font-weight:800;color:var(--g)}.nine .no i{color:var(--r)}
+.nine .no{color:var(--tx);font-weight:600}.nine li:not(.no){color:var(--dim)}
+.nine small{font-size:11px;color:var(--dim);font-weight:500;text-align:right}
+
+/* chart */
+.chartbox{display:flex;flex-direction:column}
+.chartbox .ph{flex-wrap:nowrap;text-transform:none;letter-spacing:0;font-size:13px;color:var(--tx);padding:5px 8px 5px 12px}
+.chartbox .ph .q{display:flex;gap:9px;align-items:baseline;white-space:nowrap;overflow:hidden;min-width:0}
+.chartbox .ph .q b{font-family:var(--mono);font-size:16px;font-weight:700;transition:color .35s}
+.chartbox .ph .q .fu{color:var(--g)}.chartbox .ph .q .fd{color:var(--r)}
+.chartbox .seg{margin:0;flex:none}
+.chartbox .seg button{padding:4px 10px}
+.stagebox{flex:1;min-height:0;position:relative}
+.stagebox>div,#tvchart{position:absolute;inset:0;height:auto}
+.stagebox>p{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);background:var(--chart-bg);z-index:3;padding:20px;text-align:center}
+
+/* A+ setups */
+.st-head{align-items:center;margin-bottom:8px;flex:none}
+.st-head b{font-size:11px;letter-spacing:.9px}.st-head .mut{font-size:12px}
+.st-takeable{margin:0}
+.st-scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:6px;padding-right:1px}
+.st-sub{font-size:11px;font-weight:700;color:var(--dim);margin:4px 0 0;letter-spacing:.2px}
+.st-row{display:block;padding:8px 10px;flex:none;border-color:var(--bd)}
+.st-row.ap{box-shadow:none;border-left:3px solid var(--g);padding-left:8px}
+.st-row.on{border-color:var(--gold);background:var(--at)}
+.st-row.ap.on{border-left-color:var(--g)}
+.st-top{display:grid;grid-template-columns:auto 1fr auto;gap:9px;align-items:center}
+.st-g{height:24px;min-width:32px;padding:0 6px;border-radius:6px;font-size:12.5px}
+.st-id{flex-direction:row;gap:7px;align-items:baseline;white-space:nowrap}.st-id b{font-size:13.5px}.st-id small{font-size:12px}
+.st-st{padding:3px 9px}
+.st-lvs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.st-lv{font-size:13px;line-height:1.3}.st-lv i{font-size:11px;letter-spacing:0;text-transform:none;font-weight:500}
+.dots9{display:inline-flex;gap:3px;vertical-align:middle}.dots9 i{width:9px;height:9px;border-radius:2px;background:var(--p3);box-shadow:inset 0 0 0 1px var(--bd2)}
+.dots9 i.y{background:var(--g);box-shadow:none}
+.st-near{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--dim)}
+.st-near b{font-size:13px;color:var(--tx);flex:1;text-align:left}
+.st-near b small{font-weight:600;font-size:12px;margin-left:5px}
+.st-row.nr{padding:6px 10px}
+
+/* pulse: one row of fifteen */
+.pulsebox{max-width:1920px;margin:10px auto 0;padding:0 12px}
+.pulse{grid-template-columns:repeat(15,minmax(0,1fr));gap:5px}
+.pulse .pc{padding:6px 4px;text-align:center;font:inherit;color:inherit;min-width:0}
+.pulse .nm{font-size:11px;letter-spacing:0;font-weight:600;text-transform:none}
+.pulse .px{font-size:13px;margin:1px 0}.pulse .meta{font-size:11px;color:var(--dim)}
+.pulse .pc.hot{background:var(--gt);border-color:var(--g)}.pulse .pc.hot .meta{color:var(--g);font-weight:700}
+.pulse .pc.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.pulse .pc.idle{opacity:.62}
+
+/* detail rows */
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:1920px;margin:10px auto 0;padding:0 12px;align-items:stretch}
+.three .wide{grid-column:1/-1}
+.three>.panel{display:flex;flex-direction:column}.three>.panel>.pb{flex:1;min-height:0}
+.duo2{max-width:1920px}
+.kv{font-size:13px;padding:4px 0}.kv .k{font-size:12px}
+.chk{font-size:13px;padding:3px 0}
+.riskgrid .lb,.tilerow .lb{font-size:11px;letter-spacing:0;text-transform:none}
+.riskgrid .vv{font-size:14px}.rin{font-size:12px}.rin input{border-radius:6px}
+.rlb,.splitlbl{font-size:11px}.clusters{font-size:11px}
+.sc .k{font-size:11px;letter-spacing:0;width:100px}.sc .v{font-size:12px}
+.mtx th{font-size:11px;letter-spacing:0}.mtx td:first-child{font-size:12px}.hc{font-size:11px;height:24px;line-height:24px}
+.mdl th,.led th{font-size:11px;letter-spacing:0}.mdl td{font-size:12px;padding:5px 4px}.mdl .mn{font-size:12px;font-family:var(--font)}.led td{font-size:12px;padding:5px 6px}
+.macrow{font-size:12px;grid-template-columns:96px 66px 60px 18px 1fr}.macrow .nm,.macrow .why{font-size:11px}
+.mexp,.newsit,.alrow{font-size:12px}.alrow .ty{font-size:11px;letter-spacing:0;width:64px}.tag{font-size:11px;letter-spacing:0;border-radius:4px}
+.qbtn{font-size:12px}.cplog{font-size:12.5px}.pill{font-size:11px;border-radius:4px}
+.small{font-size:11px;color:var(--dim);margin-top:6px;line-height:1.5}
+.strip .lb{font-size:11px;letter-spacing:0;text-transform:none}
+.sumbar{max-width:1896px;margin:10px auto 0;background:var(--p1);border:1px solid var(--bd);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.sumbar .strip{border:0}.fchip,.fchip b{font-size:12px}
+.morebar{margin-top:14px}.morebar button{font-size:13px;padding:9px 20px;border-color:var(--bd2)}
+.foot{font-size:11px;color:var(--dim)}
+.field label{font-size:12px;letter-spacing:0;text-transform:none}.mnote{font-size:11px;color:var(--dim)}
+.three.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:1920px){.sumbar{margin-left:12px;margin-right:12px}}
+@media(max-width:1180px){.cockpit{grid-template-columns:270px minmax(0,1fr) 270px;gap:8px}.clockline{display:none}.brand-txt .sub{display:none}
+  .pulse .nm{font-size:10.5px}.pulse .meta .gw{display:none}.st-lvs{gap:4px}.st-lv{font-size:12.5px}.three{gap:8px}}
+@media(max-width:1100px){.three.t2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){
+  .cockpit{height:auto;grid-template-columns:minmax(0,1fr);padding:8px 8px 0}
+  .cockpit .chartbox{height:360px;order:3}.setups{order:2}.tk-body,.st-scroll{overflow:visible;max-height:none}
+  .pulsebox,.three,.duo2,.note{padding:0 8px}.pulse{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .three,.three.t2,.three.two{grid-template-columns:minmax(0,1fr)}.sumbar{margin-left:8px;margin-right:8px}
+  .tk-row{padding:9px 12px}.nine li{padding:5px 2px}.seg button{padding:8px 10px}.st-row{padding:10px 12px}}
+@media(max-width:700px){
+  .appbar{grid-template-columns:minmax(0,1fr) auto auto auto auto}
+  .head-actions .tvlink{padding:0 10px}.head-actions .tvlink.tv{display:none}
+  .head-actions .tvlink.learn{grid-column:3}.head-actions .alertwrap{grid-column:4}.head-actions .iconbtn{grid-column:5}
+  .chartbox .ph .q .nm2{display:none}.brand-txt .name{font-size:15px}
+  .instr{grid-row:2;grid-column:1/-1}.head-sync{grid-row:3;grid-column:1/-1}}
+.st-near,.st-near b,.st-near span,.st-sub,.st-top{font-family:var(--font)}.st-near span{white-space:nowrap}
+.tk-h{font-size:12px;font-weight:700;color:var(--dim);margin:12px 0 4px;display:none}
+.tk-part.off{display:none}
+.tk-body{display:flex;flex-direction:column}
+@media(min-width:901px) and (max-height:559px){.cockpit{height:384px}.ticket,.setups{padding:9px 12px}.tk-verdict{padding:5px 10px;margin-bottom:6px}.tk-verdict span{display:none}.tk-dir{font-size:25px;margin:0 0 5px}.tk-grade{height:36px}.seg{margin-bottom:5px}.nine li{padding:2px;font-size:12px}
+  .tk-row{padding:4px 10px}.tk-rows{gap:4px}.tk-foot{margin-top:6px}}
+@media(min-width:901px) and (min-height:840px),(max-width:900px){.ticket .seg{display:none}.tk-part.off{display:block}.tk-h{display:block}.tk-part{order:2}.tk-part.first{order:1}.tk-part.first .tk-h{margin-top:0}}
+.lb,.riskgrid .lb,.tilerow .lb,.strip .lb{font-family:var(--font)}
+@media(min-width:901px) and (min-height:560px) and (max-height:680px){.ticket{padding:9px 12px}.tk-verdict{padding:5px 10px;margin-bottom:6px}.tk-dir{margin:0 0 6px;font-size:27px}.seg{margin-bottom:6px}.nine li{padding:2px;font-size:12px}.tk-row{padding:5px 10px}}
+.st-top .st-id,.st-lvs .st-lv,.st-top .st-st{grid-column:auto!important;grid-row:auto!important}
+@media(max-width:900px){.cockpit .chartbox{order:2}.setups{order:3}.st-row.nr.far{display:none}}
+@media(max-width:700px){.appbar{gap:8px}.instr{grid-row:2;grid-column:1/3}.head-sync{grid-row:2;grid-column:3/-1;justify-self:end}.symsel{padding:9px 10px}}
+@media(max-width:480px){.chartbox .ph .q span:last-child{display:none}.chartbox .seg button{padding:8px 9px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style></head><body>
+
 <div id="app" v-cloak>
-  <header class="top"><div class="bar">
-    <a class="brand" href="#desk" style="color:inherit;text-decoration:none" @click="tab='desk'">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1a73e8"/><path d="M7 21l6-6 4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Signal Desk</a>
-    <nav class="tabs" aria-label="Sections">
-      <a v-for="t in tabs" :key="t[0]" :href="'#'+t[0]" :class="{on:tab===t[0]}" :aria-current="tab===t[0]?'page':null">{{ t[1] }}</a>
-      <a href="/learn">Learn</a>
-    </nav>
-    <div class="acts">
-      <span class="sync" :class="{off:d.status==='error'}"><i></i>{{ d.status==='error'?'Reconnecting':'Updated '+((d.ts||'').slice(11,16)||'just now') }}</span>
-      <button type="button" class="btn inst" v-if="installEvt" @click="installApp">Install app</button>
-      <span class="popwrap">
-        <button type="button" class="ic" :class="{on:pushState==='on'}" @click="pushOpen=!pushOpen;menuOpen=false" :aria-expanded="pushOpen" :aria-label="pushState==='on'?'Alerts are on':'Turn on alerts'">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0112 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 004 0"/></svg></button>
-        <div class="pop" v-if="pushOpen" role="dialog" aria-label="Alerts">
-          <h3>{{ pushState==='on'?'Alerts are on':'Alerts' }}</h3>
-          <template v-if="pushState==='on'"><p>One alert for each A+ setup and trend trade. It says "Paper only" until that setup is proven.</p>
-            <div class="row"><button type="button" class="btn pri" @click="pushTest" :disabled="pushBusy">Send a test</button><button type="button" class="btn" @click="pushDisable" :disabled="pushBusy">Turn off</button></div></template>
-          <p v-else-if="pushState==='ios'">On iPhone, tap Share, then Add to Home Screen. Open Signal Desk from there and turn alerts on.</p>
-          <p v-else-if="pushState==='denied'">Notifications are blocked for this site. Allow them in your browser or phone settings, then come back.</p>
-          <p v-else-if="pushState==='unsupported'">This browser can't receive alerts. Use Chrome, Edge or the installed app.</p>
-          <template v-else><p>Get one alert for each A+ setup and trend trade, even when the app is closed. It says "Paper only" until that setup is proven.</p>
-            <button type="button" class="btn pri" @click="pushEnable" :disabled="pushBusy">{{ pushBusy?'Turning on…':'Turn on alerts' }}</button></template>
-          <div class="recent" v-if="pushRecent.length"><div v-for="a in pushRecent.slice(0,4)" :key="a.ts+a.title">{{ a.ts.slice(5,16) }} {{ a.title }}</div></div>
-        </div></span>
-      <button type="button" class="ic" @click="toggleTheme" :aria-label="darkMode?'Switch to light mode':'Switch to dark mode'">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path v-if="!darkMode" d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.500 10.500z"/><g v-else><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></g></svg></button>
-      <span class="popwrap"><button type="button" class="ic" @click="menuOpen=!menuOpen;pushOpen=false" aria-label="More" :aria-expanded="menuOpen"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
-        <div class="pop menu" v-if="menuOpen"><button type="button" @click="menuOpen=false;refreshNow()">Refresh now</button><button type="button" @click="menuOpen=false;openAuth()">{{ d.tv_user?'TradingView: '+d.tv_user:'Connect TradingView' }}</button><button type="button" v-if="installEvt" @click="menuOpen=false;installApp()">Install app</button></div></span>
+  <header class="apphead">
+    <div class="appbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">SD</div>
+        <div class="brand-txt"><div class="name">Signal Desk</div><div class="sub">Clear trade plans for 15 markets</div></div>
+      </div>
+      <div class="instr">
+        <select id="sym-select" class="symsel" :value="sym" @change="switchSym($event.target.value)" aria-label="Choose a market">
+          <optgroup v-for="g in symGroups" :key="g[0]" :label="g[0]"><option v-for="s in g[1]" :key="s[0]" :value="s[0]">{{ s[1] }}</option></optgroup>
+        </select>
+      </div>
+      <div class="head-actions">
+        <span class="head-sync"><span class="live" :class="{off:!!err}" aria-hidden="true"></span>{{ err?'No live prices':'Live '+((d.ts||'').slice(11,16)||'') }}
+          <button type="button" @click="refreshNow" :disabled="refreshing" aria-label="Refresh now" title="Refresh now">{{ refreshing?'…':'↻' }}</button></span>
+        <span class="clockline">Next 15m candle in {{ countdown }}</span>
+        <a class="tvlink learn" href="/learn">Learn</a>
+        <button type="button" class="tvlink tv" :class="{on:d.tv_user}" @click="openAuth" :title="d.tv_user?'TradingView connected':'Connect TradingView'">TV {{ d.tv_user||'Connect' }}</button>
+        <span class="alertwrap">
+          <button type="button" class="alertbtn" :class="{on:pushState==='on'}" @click="pushOpen=!pushOpen" :aria-expanded="pushOpen?'true':'false'" :title="pushState==='on'?'Trade alerts are on':'Turn on trade alerts'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/></svg><span class="dot" v-if="pushState==='on'"></span>
+            <span class="lbl">{{ pushState==='on'?'Alerts on':'Alerts' }}</span></button>
+<div class="alertpop" v-if="pushOpen" role="dialog" aria-label="A+ setup alerts">
+            <h4>Trade alerts</h4>
+            <template v-if="pushState==='on'">
+              <p>On for this device{{ pushDevices>1?(' and '+(pushDevices-1)+' other'+(pushDevices>2?'s':'')):'' }}. You get one alert for each A+ setup and trend trade. It says "Paper only" until that setup is proven.</p>
+              <div class="row"><button type="button" class="pri" @click="pushTest" :disabled="pushBusy">Send a test</button>
+                <button type="button" @click="pushDisable" :disabled="pushBusy">Turn off</button></div>
+            </template>
+            <template v-else-if="pushState==='ios'"><p>On iPhone, alerts work from the installed app: tap Share, then Add to Home Screen, open Signal Desk from your home screen and turn alerts on there.</p></template>
+            <template v-else-if="pushState==='denied'"><p>Notifications are blocked for this site. Allow them in your browser or phone settings for Signal Desk, then come back here.</p></template>
+            <template v-else-if="pushState==='unsupported'"><p>This browser can't receive alerts. Use Chrome, Edge or the installed app.</p></template>
+            <template v-else>
+              <p>Get one alert on this device for each A+ setup and trend trade, even when the app is closed. It says "Paper only" until that setup is proven.</p>
+              <div class="row"><button type="button" class="pri" @click="pushEnable" :disabled="pushBusy">{{ pushBusy?'Turning on…':'Turn on alerts' }}</button></div>
+            </template>
+            <div class="recent" v-if="pushRecent.length"><b>Recent</b>
+              <div v-for="a in pushRecent.slice(0,4)" :key="a.ts+a.title">{{ a.ts.slice(5,16) }} · {{ a.title }}</div></div>
+          </div>
+        </span>
+        <button type="button" class="tvlink install" v-if="installEvt" @click="installApp" title="Install Signal Desk as an app">Install app</button>
+        <button type="button" class="iconbtn" @click="toggleTheme" :aria-label="darkMode?'Switch to light mode':'Switch to dark mode'" :title="darkMode?'Light mode':'Dark mode'">{{ darkMode?'☀':'☾' }}</button>
+      </div>
     </div>
-  </div></header>
+  </header>
 
-  <div v-if="d.status!=='ok' && d.status!=='error' && !roster.length" class="load">Getting live prices…</div>
-  <main v-else class="wrap">
-    <div v-if="d.status==='error'" class="err">{{ d.paused_until ? 'TradingView is refusing requests from this desk. Next try at '+clock(d.paused_until)+'. Trades keep their levels, and the missed time is checked on candles afterwards.' : "Can't reach the price feed. Trying again every 15 seconds." }}</div>
+  <div class="note" v-if="err" role="status"><div>{{ err }}</div></div>
+  <div class="note" v-else-if="gov.halted" role="status"><div>The desk has stopped for today. Do not open new trades{{ gov.reason?': '+gov.reason:'' }}.</div></div>
+  <div v-if="!d.price && !err" class="loadwrap"><p class="loadmsg">Connecting to the signal engine…</p>
+    <div class="loadgrid"><div class="sk" v-for="n in 3" :key="n"><div class="sk-line w60"></div><div class="sk-line w80"></div><div class="sk-line tall"></div></div></div></div>
 
-    <!-- desk -->
-    <div v-show="tab==='desk'">
-      <div class="answer">
-        <h1 :class="{stop:gov.halted}">{{ headline }}</h1>
-        <div class="facts num">
-          <div><span>Today</span><b :class="rClass(gov.day_r)">{{ r2(gov.day_r||0) }}</b></div>
-          <div><span>This week</span><b :class="rClass(gov.week_r)">{{ r2(gov.week_r||0) }}</b></div>
-          <div><span>Open</span><b>{{ gov.open||0 }} of {{ gov.max_open||4 }}</b></div>
-          <div><span>Daily stop</span><b>-{{ gov.daily_stop_r||2 }}R</b></div>
+  <template v-if="d.price">
+  <!-- ============ first screen: the plan, the chart, the A+ setups ============ -->
+  <div class="cockpit" :class="{busy:d.sym!==sym}">
+    <section class="ticket" :class="live?(d.direction==='LONG'?'is-buy':'is-sell'):''" aria-label="Trade plan">
+      <div class="tk-head"><div><div class="tk-lab">Trade plan</div><div class="tk-sym">{{ d.sym }} <span class="mut">{{ names[d.sym] }}</span></div></div>
+        <div class="tk-grade" :style="{color:gradeColor,borderColor:gradeColor}" title="Setup grade">{{ d.grade||'-' }}</div></div>
+      <div class="tk-dir" :class="live?dirClass:'w'">{{ live?(d.direction==='LONG'?'BUY':'SELL'):'WAIT' }}<span class="tk-conf">{{ live?'1:'+bestRr+' reward to risk':ap.hit+' of '+ap.of+' A+ checks' }}</span></div>
+      <div class="tk-verdict" :class="'v-'+verdict.k"><b>{{ verdict.t }}</b><span v-if="verdict.why">{{ verdict.why }}</span></div>
+      <div class="seg" role="group" aria-label="Plan or checks"><button type="button" :class="{on:side==='plan'}" @click="setSide('plan')">Entry and exits</button><button type="button" :class="{on:side==='checks'}" @click="setSide('checks')">Nine checks</button></div>
+      <div class="tk-body">
+        <div class="tk-part" :class="{off:side!=='plan',first:live}"><div class="tk-h">{{ live?'Entry and exits':'Entry and exits if it gets there' }}</div>
+          <div class="tk-rows num" v-if="d.levels && d.direction!=='NEUTRAL'" :class="{idle:!live}">
+            <div class="tk-row en"><span>Entry<em>{{ entryGap }}</em></span><b>{{ fmt(d.levels.entry) }}</b></div>
+            <div class="tk-row sl"><span>Stop<em>-1R</em></span><b>{{ fmt(d.levels.sl) }}</b></div>
+            <div class="tk-row tp"><span>Exit 1, bank half<em>+{{ rMult(d.levels,'tp1') }}R</em></span><b>{{ fmt(d.levels.tp1) }}</b></div>
+            <div class="tk-row tp"><span>Exit 2, the rest<em>+{{ rMult(d.levels,'tp2') }}R</em></span><b>{{ fmt(d.levels.tp2) }}</b></div>
+          </div>
+          <div v-else class="tk-wait">No direction yet, so there are no levels to plan.</div>
+          <div class="tk-foot num" v-if="d.levels && d.direction!=='NEUTRAL'">{{ live?sizeText:"Don't trade these yet. They move until the setup reaches A+." }}</div>
+        </div>
+        <div class="tk-part" :class="{off:side!=='checks',first:!live}"><div class="tk-h">Nine checks for an A+</div>
+          <ul class="nine"><li v-for="c in ap.checks" :key="c[0]" :class="{no:!c[1]}"><i aria-hidden="true">{{ c[1]?'✓':'✗' }}</i><span>{{ c[0] }}<span class="sr">{{ c[1]?', passed':', not yet' }}</span></span><small v-if="!c[1]">{{ short(c[2]) }}</small></li></ul></div>
+      </div>
+    </section>
+
+    <section class="panel-chart chartbox" aria-label="Price chart">
+      <div class="ph"><span class="q"><span class="nm2">{{ names[sym] }}</span><b class="num" :class="flash">{{ d.sym===sym?fmt(d.price):'' }}</b><span class="num" v-if="d.sym===sym" :class="d.change_pct>0?'up':d.change_pct<0?'dn':'mut'">{{ d.change_pct>0?'+':'' }}{{ (+d.change_pct||0).toFixed(2) }}%</span></span>
+        <div class="seg" role="group" aria-label="Chart"><button type="button" v-for="t in [['15m','15m'],['1h','1h'],['1d','Day'],['tv','TradingView']]" :key="t[0]" :class="{on:tf===t[0]}" @click="setTf(t[0])">{{ t[1] }}</button></div></div>
+      <div class="stagebox"><div ref="lw" v-show="tf!=='tv'"></div><div id="tvchart" v-show="tf==='tv'"></div><p v-if="chartMsg">{{ chartMsg }}</p></div>
+    </section>
+
+    <section class="setups" aria-label="A+ setups">
+      <div class="st-head"><b>A+ setups</b><span :class="hotN?'st-takeable':'mut'">{{ hotN?hotN+' now':'None now' }}</span></div>
+      <div class="st-scroll num">
+        <template v-for="r in board" :key="r.sym">
+          <div class="st-sub" v-if="r.head">{{ r.head }}</div>
+          <button type="button" class="st-row" v-if="r.full" :class="{on:sym===r.sym,ap:r.grade==='A+'}" @click="switchSym(r.sym)">
+            <span class="st-top"><span class="st-g" :class="'g'+r.grade.replace('+','p')">{{ r.grade }}</span>
+              <span class="st-id"><b>{{ names[r.sym] }}</b><small :class="r.direction==='LONG'?'up':'dn'">{{ r.direction==='LONG'?'Buy':'Sell' }}</small></span>
+              <span class="st-st" :class="'s-'+setupState(r).k">{{ setupState(r).t }}</span></span>
+            <span class="st-lvs" v-if="r.levels"><span class="st-lv"><i>Entry</i>{{ fmt(r.levels.entry,r.dp) }}</span><span class="st-lv dn"><i>Stop</i>{{ fmt(r.levels.sl,r.dp) }}</span><span class="st-lv up"><i>Exit 2</i>{{ fmt(r.levels.tp2,r.dp) }}</span></span>
+          </button>
+          <button type="button" class="st-row nr" v-else :class="{on:sym===r.sym,far:r.far}" @click="switchSym(r.sym)"><span class="st-near"><b>{{ names[r.sym] }}<small :class="r.aplus.side==='LONG'?'up':'dn'">{{ r.aplus.side==='LONG'?'Buy':'Sell' }}</small></b>
+            <span class="dots9" aria-hidden="true"><i v-for="n in r.aplus.of" :key="n" :class="{y:n<=r.aplus.hit}"></i></span><span>{{ r.aplus.hit }}/{{ r.aplus.of }}</span></span></button>
+        </template>
+        <div v-if="!board.length" class="st-empty">Loading the markets…</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="pulsebox" v-if="roster.length"><div class="panel">
+    <div class="ph">Desk pulse <span class="mut">{{ rosterOk }} of {{ roster.length }} live</span></div>
+    <div class="pb"><div class="pulse num">
+      <button type="button" class="pc" v-for="r in roster" :key="r.sym" :class="{on:sym===r.sym,hot:r.grade==='A+'&&r.mode!=='CLOSED',idle:r.status!=='ok'||r.mode==='CLOSED'||!(r.direction==='LONG'||r.direction==='SHORT')}" @click="switchSym(r.sym)">
+        <div class="nm">{{ r.sym }}</div>
+        <div class="px" :class="r.status!=='ok'||r.mode==='CLOSED'?'mut':r.direction==='LONG'?'up':r.direction==='SHORT'?'dn':'mut'">{{ r.status!=='ok'?'No data':r.mode==='CLOSED'?'Closed':r.direction==='LONG'?'Buy':r.direction==='SHORT'?'Sell':'Wait' }}</div>
+        <div class="meta"><template v-if="r.grade&&/[A-D]/.test(r.grade)&&r.mode!=='CLOSED'"><span class="gw">Grade </span>{{ r.grade }}</template><template v-else>&nbsp;</template></div>
+      </button>
+    </div></div>
+  </div></div>
+
+  <div class="three t2">
+<div class="panel">
+        <div class="ph">Market Overview
+        <span><span class="rtbadge" :class="d.rt?'rtlive':'rtdelay'">{{ d.rt?'● Live':'● Delayed' }}</span>
+        <span class="mono" style="margin-left:5px">{{ d.symbol }}</span></span></div>
+        <div class="pb">
+          <div class="pxrow">
+            <span class="bigpx num" :class="flash">{{ fmt(d.price) }}</span>
+            <span class="chgpill num" :class="d.change_pct>0?'up':d.change_pct<0?'dn':'mut'">{{ d.change_pct>0?'+':'' }}{{ d.change_pct }}%</span>
+          </div>
+          <div class="rng"><i :style="{left:rangePct+'%'}"></i></div>
+          <div class="rlb num"><span>{{ fmt(d.day_low) }}</span><span>Day range</span><span>{{ fmt(d.day_high) }}</span></div>
+          <div class="kv"><span class="k">Usual move, hour / day</span><span class="num">{{ fmt(d.atr_1h) }} / {{ fmt(d.atr_d) }}</span></div>
+          <div class="kv"><span class="k">Spread, estimated</span><span class="num">{{ fmt(d.spread_est) }}</span></div>
+          <div class="splitlbl"><span>Technicals {{ techPct }}%</span><span>Macro {{ macroPct }}%</span></div>
+          <div class="splitbar" :title="'Composite split · score '+d.score">
+            <i class="tech" :style="{width:techPct+'%'}"></i>
+            <i class="macro" :style="{width:macroPct+'%'}"></i>
+          </div>
+          <canvas ref="spark" height="64"></canvas>
         </div>
       </div>
-      <select class="pick" :value="sym" @change="switchSym($event.target.value)" aria-label="Market"><option v-for="(n,s) in names" :key="s" :value="s">{{ n }}</option></select>
-      <div class="desk">
-        <aside class="markets" aria-label="Markets"><div class="mklist">
-          <section v-for="g in groups" :key="g.name"><h2>{{ g.name }}</h2>
-            <button type="button" class="mk num" v-for="r in g.rows" :key="r.sym" :class="{on:sym===r.sym}" @click="switchSym(r.sym)" :aria-pressed="sym===r.sym">
-              <b>{{ names[r.sym] }}</b><span class="px">{{ fmt(r.price,r.dp) }}</span>
-              <span class="bias" :class="{act:r.mode==='PAPER'||r.mode==='EXECUTE'}">{{ biasText(r) }}</span><small class="px" :class="r.change_pct>0?'up':r.change_pct<0?'dn':''">{{ pct(r.change_pct) }}</small></button></section></div></aside>
-
-        <section class="mid" aria-label="Chart">
-          <template v-if="d.status==='ok'">
-            <div class="quote num"><h2>{{ names[sym] }}</h2><span class="big">{{ fmt(d.price) }}</span>
-              <span class="chg" :class="d.change_pct>0?'up':d.change_pct<0?'dn':'mut'">{{ pct(d.change_pct) }} today</span>
-              <span class="mut">{{ sessionText }}</span></div>
-          </template>
-          <div id="tvchart"></div>
-          <div class="why" v-if="d.status==='ok'">
-            <div><h3>{{ d.direction==='NEUTRAL'?'What the desk is waiting for':'For this trade' }}</h3><ul><li v-for="(i,k) in d.reasons.items.filter(x=>x.ok)" :key="k">{{ plain(i.t) }}</li></ul></div>
-            <div class="no" v-if="d.direction!=='NEUTRAL'||(d.warnings||[]).length"><h3>Against it</h3><ul><li v-for="(t,k) in against" :key="k">{{ t }}</li></ul></div>
+<div class="panel">
+        <div class="ph">{{ whyHead }}<span class="num">{{ d.confidence }}/100</span></div>
+        <div class="pb">
+          <div class="chk" v-for="(it,i) in d.reasons.items" :key="i">
+            <span class="c" :class="it.ok?'up':'mut'">{{ it.ok?'✓':'✗' }}</span>
+            <span :class="it.ok?'':'mut'">{{ it.t }}</span>
           </div>
-        </section>
+          <template v-if="d.reasons.invalidate.length">
+            <div class="ph" style="border:none;padding:8px 0 3px">What would cancel it</div>
+            <div class="chk" v-for="(iv,i) in d.reasons.invalidate" :key="'iv'+i">
+              <span class="c dn">▸</span><span class="mut">{{ iv }}</span>
+            </div>
+          </template>
+          <div class="chk" v-for="(w,i) in d.warnings" :key="'w'+i">
+            <span class="c nt">⚠</span><span class="nt">{{ plain(w) }}</span>
+          </div>
+        </div>
+      </div>
+<div class="panel">
+        <div class="ph">Risk Engine</div>
+        <div class="pb">
+          <div class="rin">Account $<input type="number" v-model.number="acct" class="num"> Risk %<input type="number" v-model.number="riskpct" step="0.05" class="num"></div>
+          <div class="riskgrid num">
+            <div><div class="lb">Position size</div><div class="vv">{{ risk.lots }} lots</div></div>
+            <div><div class="lb">Money at risk</div><div class="vv dn">${{ risk.usd }}</div></div>
+            <div><div class="lb">Loss / gain at exit 2</div><div class="vv">-${{ risk.usd }} / +${{ risk.gain }}</div></div>
+            <div><div class="lb">Kelly</div><div class="vv">{{ perf.kelly!=null?perf.kelly+'%':'n/a' }}</div></div>
+            <div><div class="lb">Desk risk left</div><div class="vv" :class="risk.dayLeft<=1?'dn':''">{{ risk.dayLeft }}R of {{ risk.dayStop }}R</div></div>
+            <div><div class="lb">Exposure</div><div class="vv">{{ risk.expo }}% of acct</div></div>
+            <div><div class="lb">Open trades</div><div class="vv" :class="gov.full?'nt':''">{{ gov.open??0 }} / {{ gov.max_open??'--' }}</div></div>
+            <div><div class="lb">Losses in a row</div><div class="vv" :class="gov.tightened?'dn':''">{{ gov.loss_streak??0 }}{{ gov.tightened?' · A only':'' }}</div></div>
+          </div>
+          <div v-if="clusterList.length" class="clusters" title="Open tickets grouped by the risk they really carry. A second ticket in a full group is blocked.">
+            <span class="lb">Correlated exposure</span>
+            <span v-for="c in clusterList" :key="c.name" class="cl" :class="c.full?'full':''">{{ c.name }} {{ c.n }}/{{ gov.max_per_cluster }} <small>{{ c.syms }}</small></span>
+          </div>
+          <div class="govbar" :title="'Desk day '+signed(gov.day_r)+'R'"><i :style="{width:riskUsedPct+'%',background:riskUsedPct>=75?'var(--r)':riskUsedPct>=40?'var(--a)':'var(--g)'}"></i></div>
+          <div style="font-size:11px;color:var(--dim2);margin-top:5px">{{ d.size_note }} · Kelly from tracked history · desk stops at -{{ gov.daily_stop_r }}R a day, -{{ gov.weekly_stop_r }}R a week or 2 losses in a row · {{ gov.max_per_cluster||1 }} trade per correlated group</div>
+        </div>
+      </div>
+  </div>
 
-        <aside class="right" v-if="d.status==='ok'" aria-label="Trade plan">
-          <div class="plan" :class="{live:verdict.k==='go'}">
-            <div class="side"><h2>{{ d.direction==='LONG'?'Buy '+names[sym]:d.direction==='SHORT'?'Sell '+names[sym]:'No trade' }}</h2>
-              <span class="tag" :class="verdict.k" v-if="d.direction!=='NEUTRAL'">Grade {{ d.grade }}</span></div>
-            <p class="verdict"><b>{{ verdict.t }}.</b> {{ verdict.why }}</p>
-            <template v-if="ladder">
-              <div class="ladder num" role="img" :aria-label="'Entry '+fmt(d.levels.entry)+', stop '+fmt(d.levels.sl)+', targets '+fmt(d.levels.tp1)+' and '+fmt(d.levels.tp2)">
-                <i class="rail win" :style="ladder.win"></i><i class="rail lose" :style="ladder.lose"></i>
-                <i class="now" :style="{top:ladder.now+'%'}" title="Price now"></i>
-                <div class="lv" v-for="l in ladder.lv" :key="l.n" :style="{top:l.y+'%'}"><span>{{ l.n }}</span><b :class="l.c">{{ fmt(l.v) }}</b><em>{{ l.r }}</em></div>
-              </div>
-              <div class="size num"><div class="in"><label>Account, $<input type="number" inputmode="decimal" v-model.number="acct"></label><label>Risk, %<input type="number" inputmode="decimal" step="0.05" v-model.number="riskpct"></label></div>
-                <p>{{ sizeText }}</p></div>
+  <div class="morebar"><button type="button" @click="toggleFull" :aria-expanded="full?'true':'false'">{{ full?'Hide full analysis':'Show full analysis' }}</button></div>
+
+  <template v-if="full">
+    <div class="sumbar">
+<div class="strip num" role="region" aria-label="Live signal summary">
+      <div><span class="lb">Market score</span>
+        <div class="scorepill">
+          <div class="scorering" :style="{'--pct': marketScore==='--'?0:marketScore}"><i>{{ marketScore }}</i></div>
+          <span class="big" :class="dirClass">{{ marketScore }}<small>/100</small></span>
+        </div></div>
+      <div><span class="lb">Bias</span><span class="big" :class="dirClass">{{ d.direction||'--' }}</span></div>
+      <div><span class="lb">Quality</span><span class="v" :class="(d.signal_quality||0)>=65?'dirL':(d.signal_quality||0)>=50?'dirN':'dirS'">{{ d.signal_quality!=null?d.signal_quality+'/100':(d.confidence!=null?d.confidence+'%':'--') }}</span></div>
+      <div><span class="lb">Strength</span><span class="v">{{ d.confidence!=null?d.confidence+'/100':'--' }}</span></div>
+      <div><span class="lb">Grade</span><span class="big" :style="{color:gradeColor}">{{ d.grade||'-' }}</span></div>
+      <div><span class="lb">MTF agree</span><span class="v" :class="(d.mtf_agreement||0)>=70?'dirL':(d.mtf_agreement||0)>=45?'dirN':'dirS'">{{ d.mtf_agreement!=null?d.mtf_agreement+'%':'--' }}</span></div>
+      <div><span class="lb">Aligned</span><span class="v" :class="d.aligned?'dirL':'mut'">{{ d.aligned?'YES':'NO' }}</span></div>
+      <div v-if="gov.daily_stop_r"><span class="lb">Desk day</span><span class="v" :class="gov.halted?'dirS':rClass(gov.day_r)">{{ signed(gov.day_r) }}R <small class="mut" style="font-size:10px">/ -{{ gov.daily_stop_r }}R</small></span></div>
+    </div>
+<div v-if="starRows.length" class="factors" aria-label="Factor strength">
+      <div class="fchip" v-for="st in starRows" :key="st.k"><b>{{ st.k }}</b>
+        <span class="stars">{{ '★'.repeat(st.n) }}<span class="off">{{ '★'.repeat(5-st.n) }}</span></span></div>
+    </div>
+    </div>
+<div v-if="proof" class="duo2">
+    <section class="card2" aria-label="Trend trades">
+      <h2>Trend trades</h2>
+      <p class="sub2">Slow trades that follow the daily trend in metals and crypto. Paper only while they are on trial.
+        <template v-if="cryptoOpen>1">{{ cryptoOpen }} crypto trades in the same direction are one bet, so split one risk between them.</template></p>
+      <button type="button" class="tr-row" v-for="t in trend" :key="t.sym" @click="switchSym(t.sym)">
+        <span><b>{{ t.sym }}</b><small :class="t.dir==='LONG'?'up':t.dir==='SHORT'?'dn':'mut'">{{ trendLabel(t) }}</small></span>
+        <span class="tr-tx" v-if="t.state==='open'">In at <b>{{ fmt(t.entry,t.dp) }}</b>, stop now <b>{{ fmt(t.stop,t.dp) }}</b>. {{ trendAge(t) }}</span>
+        <span class="tr-tx" v-else-if="t.state==='wait'">{{ t.dir==='LONG'?'Buy if an hour closes above':'Sell if an hour closes below' }} <b>{{ fmt(t.trigger,t.dp) }}</b>, stop <b>{{ fmt(t.stop,t.dp) }}</b>. {{ trendSize(t) }}</span>
+        <span class="tr-tx" v-else-if="t.state==='aside'">The daily trend is mixed.</span>
+        <span class="tr-tx" v-else>Reading the last year of prices…</span>
+        <span class="tr-r" :class="rClass(t.r)">{{ t.state==='open'?r2(t.r):'' }}</span>
+      </button>
+    </section>
+    <section class="card2" aria-label="What has earned trust">
+      <h2>What has earned trust</h2>
+      <p class="sub2">A setup says "Take it" only after {{ proof.need }} checked paper trades with a clear profit. {{ provenN?'':'Nothing has earned it yet.' }}</p>
+      <table class="pf"><thead><tr><th>Setup</th><th>Trades</th><th class="opt">Won</th><th>Average</th><th>Verdict</th></tr></thead><tbody>
+        <tr v-for="p in proofRows" :key="p.name"><td>{{ p.name }}</td><td>{{ p.v.n }}</td><td class="opt">{{ p.v.win!=null?p.v.win+'%':'-' }}</td>
+          <td :class="rClass(p.v.avg_r)">{{ p.v.avg_r!=null?r2(p.v.avg_r):'-' }}</td><td class="vd" :class="'k-'+p.v.k">{{ p.v.t }}</td></tr>
+      </tbody></table>
+      <p class="sub2" style="margin:10px 0 0;font-size:12px">Two-year test, last 10 months unseen: desk grades {{ r2(proof.test.desk.holdout.avg_r) }} a trade over {{ proof.test.desk.holdout.n.toLocaleString('en-GB') }} trades, trend trades {{ r2(proof.test.trend.holdout.avg_r) }} over {{ proof.test.trend.holdout.n }}. 1R is the amount risked on one trade.</p>
+    </section>
+  </div>
+    <div class="three">
+<div class="panel">
+        <div class="ph">Market Status</div>
+        <div class="pb">
+          <div class="kv"><span class="k">SESSION</span><span :class="d.session.liq==='high'?'up':d.session.liq==='low'?'dn':'nt'">{{ d.session.name }}</span></div>
+          <div class="kv"><span class="k">LIQUIDITY</span><span class="mono">{{ d.session.liq.toUpperCase() }}</span></div>
+          <div class="kv"><span class="k">VOLATILITY</span><span :class="{HIGH:'dn',EXTREME:'dn',NORMAL:'nt',LOW:'mut'}[d.regime.vol]">{{ d.regime.vol }}</span></div>
+          <div class="kv"><span class="k">TREND REGIME</span><span :class="d.regime.state==='TRENDING'?'up':d.regime.state==='RANGING'?'dn':'nt'">{{ d.regime.state }} <span class="mut num">ADX {{ d.regime.adx }}</span></span></div>
+          <div class="kv"><span class="k">15M CANDLE CLOSE</span><span class="num">{{ countdown }}</span></div>
+          <div class="kv"><span class="k">MTF AGREEMENT</span><span class="num" :class="d.mtf_agreement>=70?'up':d.mtf_agreement>=45?'nt':'dn'">{{ d.mtf_agreement!=null?d.mtf_agreement+'%':'--' }}</span></div>
+          <div class="kv" v-if="d.signal_quality!=null"><span class="k">SIGNAL QUALITY</span><span class="num" :class="d.signal_quality>=65?'up':d.signal_quality>=52?'nt':'dn'">{{ d.signal_quality }}/100</span></div>
+          <div class="kv"><span class="k">TICKET LOGGING</span><span :class="d.tradeable?'up':'dn'">{{ d.tradeable?'ACTIVE':'PAUSED' }}</span></div>
+          <div class="kv" v-if="gov.daily_stop_r"><span class="k">DESK GOVERNOR</span><span class="mono" :class="gov.halted?'dn':gov.tightened||gov.full?'nt':'up'">{{ gov.halted?'HALTED':gov.tightened?'A-GRADE ONLY':gov.full?'RISK CAP FULL':'ARMED' }}</span></div>
+          <div class="kv" v-if="d.engine"><span class="k">ENGINE</span><span class="mono mut">v{{ d.engine.v }} · neutral ±{{ d.engine.band }}</span></div>
+          <div class="kv" v-if="d.levels && d.levels.model"><span class="k">PRIMARY MODEL</span><span class="mono">{{ d.levels.model }}</span></div>
+        </div>
+      </div>
+<div class="panel">
+        <div class="ph">Multi-Timeframe Matrix</div>
+        <div class="pb" style="padding:4px">
+          <table class="mtx num"><thead><tr>
+            <th></th><th>TRND</th><th>MOM</th><th>RSI</th><th>MACD</th><th>ADX</th><th>EMA</th><th>RATE</th>
+          </tr></thead><tbody>
+            <tr v-for="r in d.matrix" :key="r.tf">
+              <td>{{ r.tf }}</td>
+              <td><span :class="['hc','h'+r.trend.s]">{{ {1:'▲','-1':'▼',0:'-'}[r.trend.s] }}</span></td>
+              <td><span :class="['hc','h'+r.mom.s]">{{ {1:'▲','-1':'▼',0:'-'}[r.mom.s] }}</span></td>
+              <td><span :class="['hc','h'+r.rsi.s]">{{ r.rsi.v!=null?Math.round(r.rsi.v):'-' }}</span></td>
+              <td><span :class="['hc','h'+r.macd.s]">{{ {1:'▲','-1':'▼',0:'-'}[r.macd.s] }}</span></td>
+              <td><span :class="['hc','h'+r.adx.s]">{{ r.adx.v!=null?Math.round(r.adx.v):'-' }}</span></td>
+              <td><span :class="['hc','h'+r.ema.s]">{{ {1:'▲','-1':'▼',0:'-'}[r.ema.s] }}</span></td>
+              <td><span :class="['hc','h'+r.rating.s]">{{ {1:'BUY','-1':'SELL',0:'NEUT'}[r.rating.s] }}</span></td>
+            </tr>
+          </tbody></table>
+          <div class="mtx-sum num">
+            <span>TF agreement</span>
+            <div class="mtx-bar"><i :style="{width:(d.mtf_agreement||0)+'%'}"></i></div>
+            <span :class="d.mtf_agreement>=70?'up':d.mtf_agreement>=45?'nt':'dn'">{{ d.mtf_agreement||0 }}%</span>
+          </div>
+          <div class="small">1m is the data floor, sub-minute frames are not served by the scanner</div>
+        </div>
+      </div>
+<div class="panel">
+        <div class="ph">Confluence Scores<span class="mono" :class="dirClass">{{ d.score>0?'+':'' }}{{ d.score }}</span></div>
+        <div class="pb">
+          <div class="cscore num" v-if="d.score!=null">
+            <div class="track">
+              <i v-if="d.score>0" class="fill long" :style="{width:scoreFill+'%'}"></i>
+              <i v-else-if="d.score<0" class="fill short" :style="{width:scoreFill+'%'}"></i>
+            </div>
+            <div class="lbl"><span>SHORT</span><span>composite</span><span>LONG</span></div>
+          </div>
+          <div class="sc" v-for="s in d.scores" :key="s.k">
+            <span class="k">{{ s.k }}</span>
+            <div class="tr"><i :style="scoreBar(s.v)"></i></div>
+            <span class="v num" :class="s.v>15?'up':s.v<-15?'dn':'mut'">{{ s.v>0?'+':'' }}{{ s.v }}</span>
+          </div>
+          <div class="small">From -100 to +100. Volatility and liquidity show good conditions, not direction.</div>
+        </div>
+      </div>
+<div class="panel">
+        <div class="ph">Macro Intelligence
+          <span><button class="qbtn" style="padding:2px 8px" @click="macroHelp=!macroHelp">{{ macroHelp?'Hide notes':'Explain' }}</button>
+          <span class="mono" style="margin-left:6px">{{ macroSource }} {{ d.macro.ts }}</span></span></div>
+        <div class="pb" style="padding:6px 8px">
+          <template v-for="m in d.macro.rows" :key="m.k">
+            <div class="macrow num" style="border-bottom:none">
+              <span class="nm">{{ m.name }}</span>
+              <span>{{ fmt(m.last,2) }}</span>
+              <span :class="m.chg>0?'up':m.chg<0?'dn':'mut'">{{ m.chg>0?'+':'' }}{{ fmt(m.chg,m.unit==='bps'?1:2) }}{{ m.unit==='bps'?'bp':'%' }}</span>
+              <span :class="'imp'+m.impact" style="font-weight:800">{{ m.impact>0?'▲':m.impact<0?'▼':'·' }}</span>
+              <span class="why" v-if="!macroHelp" :title="m.why">{{ m.why }}</span>
+              <span v-else></span>
+            </div>
+            <div v-if="macroHelp" class="mexp">
+              <b>{{ m.why }}.</b> {{ m.note }}
+            </div>
+            <div style="border-bottom:1px solid var(--p2)"></div>
+          </template>
+          <div class="small">▲ pushes {{ assetWord }} up, ▼ pushes it down, a dot means no real effect now. Only the dollar, the 10-year yield and the VIX count in the signal.</div>
+        </div>
+      </div>
+<div class="panel">
+        <div class="ph">News Intelligence</div>
+        <div class="pb" style="max-height:320px;overflow-y:auto">
+          <div v-if="!(d.news||[]).length" class="mut" style="font-size:11px">Waiting for feed…</div>
+          <div class="newsit" v-for="(n,i) in d.news" :key="i">
+            <span class="tag">{{ n.cat }}</span><span class="tag" :class="n.impact">{{ n.impact }}{{ n.conf!=='-'?' '+n.conf:'' }}</span><br>
+            <a :href="n.link" target="_blank" rel="noopener">{{ n.title }}</a>
+            <span style="color:var(--dim2);font-size:11px"> · {{ n.date }}</span>
+          </div>
+        </div>
+      </div>
+<div class="panel">
+        <div class="ph">Desk Copilot<span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">Answers from live readings</span></div>
+        <div class="pb">
+          <div class="qrow">
+            <button class="qbtn" v-for="q in quickQs" :key="q" @click="ask(q)">{{ q }}</button>
+          </div>
+          <div class="cplog" ref="cplog">
+            <template v-for="(m,i) in cpLog" :key="i">
+              <div class="cpq">▸ {{ m.q }}</div>
+              <div class="cpa">{{ m.a }}</div>
             </template>
           </div>
-          <div class="queue"><h3>{{ aSetups.length?'Best setups now':'No A grade setups now' }}</h3>
-            <button type="button" class="q" v-for="r in (aSetups.length?aSetups:bSetups).slice(0,5)" :key="r.sym" @click="switchSym(r.sym)">
-              <span class="gr">{{ r.grade }}</span><b>{{ r.direction==='LONG'?'Buy':'Sell' }} {{ names[r.sym] }}</b><span class="tag" :class="setupState(r).k">{{ setupState(r).t }}</span></button>
-            <p class="mut" v-if="!aSetups.length&&!bSetups.length">Nothing worth watching. The desk checks again every 15 seconds.</p></div>
-        </aside>
+          <div class="cpin">
+            <input v-model="cpQ" placeholder="Ask the desk" @keyup.enter="ask(cpQ)">
+            <button @click="ask(cpQ)">Ask</button>
+          </div>
+        </div>
       </div>
     </div>
-
-    <!-- trend -->
-    <div v-if="tab==='trend'" class="page">
-      <h2>Trend trades</h2>
-      <p class="lede">One slow rule for metals and crypto: go with the daily trend when price breaks its two-day range, then let the stop follow. It is on paper trial. <a href="/learn#8">How the rule works</a></p>
-      <div class="tr num" v-for="t in trend" :key="t.sym">
-        <div><h3>{{ names[t.sym] }}</h3><span class="tag" :class="{paper:t.state==='open'}">{{ trendLabel(t) }}</span></div>
-        <p class="do" v-if="t.state==='open'">{{ t.dir==='LONG'?'Bought':'Sold' }} at <b>{{ fmt(t.entry,t.dp) }}</b>. Stop now <b>{{ fmt(t.stop,t.dp) }}</b>. {{ trendAge(t) }}</p>
-        <p class="do" v-else-if="t.state==='wait'">{{ t.dir==='LONG'?'Buy if an hour closes above':'Sell if an hour closes below' }} <b>{{ fmt(t.trigger,t.dp) }}</b>, stop <b>{{ fmt(t.stop,t.dp) }}</b>. {{ trendSize(t) }}</p>
-        <p class="do mut" v-else-if="t.state==='aside'">The daily trend is mixed, so there is nothing to do.</p><p class="do mut" v-else>Reading the last year of prices…</p>
-        <div class="mt"><template v-if="t.state==='wait'"><div class="meter"><i :style="{left:0,width:near(t)+'%'}"></i></div><div class="meter-l">{{ away(t) }}</div></template><span class="mut" v-else-if="t.price">Now {{ fmt(t.price,t.dp) }}</span></div>
-        <div class="res" :class="rClass(t.r)">{{ t.state==='open'?r2(t.r):'' }}</div>
+    <div class="three two">
+<div class="panel">
+        <div class="ph">Entry Models</div>
+        <div class="pb" style="padding:4px 6px;overflow-x:auto">
+          <table class="mdl num" v-if="(d.models||[]).length"><thead><tr>
+            <th>MODEL</th><th>ENTRY</th><th>STOP</th><th>TP1</th><th>TP2</th><th>RR</th><th>P%</th></tr></thead>
+            <tbody><tr v-for="m in d.models" :key="m.name" :class="{'row-best':m.recommended}" :title="m.note">
+              <td class="mn">{{ m.name }}</td><td>{{ fmt(m.entry) }}</td>
+              <td class="dn">{{ fmt(m.sl) }}</td><td class="up">{{ fmt(m.tp1) }}</td>
+              <td class="up">{{ fmt(m.tp2) }}</td><td>{{ m.rr }}</td><td>{{ m.prob }}</td>
+            </tr></tbody></table>
+          <div v-else class="mut" style="padding:8px;font-size:11px">NEUTRAL, no entries. Standing aside is a position.</div>
+        </div>
       </div>
-      <p class="lede" style="margin-top:18px" v-if="cryptoOpen>1">{{ cryptoOpen }} crypto trades point the same way. These coins move together, so treat them as one bet and split one risk between them.</p>
-    </div>
-
-    <!-- record -->
-    <div v-if="tab==='record'" class="page">
-      <h2>What has earned trust</h2>
-      <p class="lede">A setup says "Take it" only after {{ (proof||{}).need||60 }} checked paper trades with a clear profit. {{ provenN?'':'Nothing has earned it yet.' }}</p>
-      <div class="scroll"><table class="num"><thead><tr><th>Setup</th><th>Trades</th><th class="opt">Won</th><th>Average</th><th class="opt">Total</th><th>Verdict</th></tr></thead><tbody>
-        <tr v-for="p in proofRows" :key="p.name"><td><b>{{ p.name }}</b></td><td>{{ p.v.n }}</td><td class="opt">{{ p.v.win!=null?p.v.win+'%':'' }}</td><td :class="rClass(p.v.avg_r)">{{ p.v.avg_r!=null?r2(p.v.avg_r):'' }}</td><td class="opt" :class="rClass(p.v.total_r)">{{ p.v.n?r2(p.v.total_r):'' }}</td><td :class="'k-'+p.v.k">{{ p.v.t }}</td></tr></tbody></table></div>
-      <p class="lede" style="margin-top:12px" v-if="proof">On two years of prices, looking only at the last ten months, the desk grades made {{ r2(proof.test.desk.holdout.avg_r) }} a trade and trend trades {{ r2(proof.test.trend.holdout.avg_r) }}. 1R is the amount risked on one trade.</p>
-      <h2>Every desk trade, added up</h2>
-      <p class="lede"><b style="color:var(--b)">Checked on real candles</b> against <span>what the desk first wrote down</span> (grey).<template v-if="uncounted">{{ ' '+uncounted }} trades are left out: the market was shut, or they are too old to check.</template></p>
-      <canvas ref="equity" height="240"></canvas>
-      <h2>Latest trades</h2>
-      <div class="scroll"><table class="num sm"><thead><tr><th>Market</th><th>Closed</th><th>Side</th><th>Grade</th><th class="opt">Entry</th><th class="opt">Exit</th><th>How it ended</th><th>Result</th></tr></thead><tbody>
-        <tr v-for="t in recentTrades" :key="t.sym+t.id"><td>{{ names[t.sym] }}</td><td>{{ tstr(t.closed) }}</td><td>{{ t.dir==='LONG'?'Buy':'Sell' }}</td><td>{{ t.grade }}</td><td class="opt">{{ fmt(t.entry,t.dp) }}</td><td class="opt">{{ fmt(t.exit,t.dp) }}</td><td>{{ endText(t.outcome) }}</td><td :class="t.ok?rClass(t.r):''">{{ t.ok?r2(t.r):'Not counted' }}</td></tr></tbody></table></div>
-      <p v-if="!recentTrades.length" class="mut">No closed trades yet.</p>
-    </div>
-
-    <!-- analysis -->
-    <div v-if="tab==='analysis' && d.status==='ok'">
-      <div class="answer" style="padding-bottom:8px"><h1 style="font-size:24px">{{ names[sym] }}, in detail</h1><select class="pick" style="display:block;width:260px;margin:0" :value="sym" @change="switchSym($event.target.value)" aria-label="Market"><option v-for="(n,s) in names" :key="s" :value="s">{{ n }}</option></select></div>
-      <div class="cols num">
-        <section class="blk"><h3>Market now</h3>
-          <div class="kv"><span>Session</span><span>{{ sessionText }}</span></div><div class="kv"><span>Trend on 1h</span><span>{{ low(d.regime.state) }}, ADX {{ d.regime.adx }}</span></div>
-          <div class="kv"><span>Volatility</span><span>{{ low(d.regime.vol) }}</span></div><div class="kv"><span>Usual move, 1h and 1 day</span><span>{{ fmt(d.atr_1h) }} / {{ fmt(d.atr_d) }}</span></div>
-          <div class="kv"><span>Spread, estimated</span><span>{{ fmt(d.spread_est) }}</span></div><div class="kv"><span>Timeframes agreeing</span><span>{{ d.mtf_agreement }}%</span></div>
-          <div class="kv"><span>Setup quality</span><span>{{ d.signal_quality }}/100</span></div><div class="kv"><span>Signal strength</span><span>{{ d.confidence }}/100</span></div></section>
-        <section class="blk"><h3>Timeframes</h3><table class="mx"><thead><tr><th></th><th>Trend</th><th>Mom.</th><th>RSI</th><th>MACD</th><th>ADX</th><th>Rating</th></tr></thead><tbody>
-          <tr v-for="r in d.matrix" :key="r.tf"><td>{{ r.tf }}</td><td :class="'h'+r.trend.s">{{ ud(r.trend.s) }}</td><td :class="'h'+r.mom.s">{{ ud(r.mom.s) }}</td><td :class="'h'+r.rsi.s">{{ r.rsi.v!=null?Math.round(r.rsi.v):'' }}</td><td :class="'h'+r.macd.s">{{ ud(r.macd.s) }}</td><td>{{ r.adx.v!=null?Math.round(r.adx.v):'' }}</td><td :class="'h'+r.rating.s">{{ {1:'Buy','-1':'Sell',0:'Flat'}[r.rating.s] }}</td></tr></tbody></table></section>
-        <section class="blk"><h3>Score by part<span>{{ d.score>0?'+':'' }}{{ d.score }}</span></h3><div class="sc" v-for="s in d.scores" :key="s.k"><span>{{ low(s.k) }}</span><div class="t"><i :style="scoreBar(s.v)"></i></div><b>{{ s.v>0?'+':'' }}{{ s.v }}</b></div></section>
-        <section class="blk"><h3>Ways to enter</h3><div class="scroll" v-if="(d.models||[]).length"><table class="sm"><thead><tr><th>Entry type</th><th>Entry</th><th>Stop</th><th>Target</th></tr></thead><tbody><tr v-for="m in d.models" :key="m.name" :class="{best:m.recommended}" :title="m.note"><td>{{ low(m.name) }}</td><td>{{ fmt(m.entry) }}</td><td>{{ fmt(m.sl) }}</td><td>{{ fmt(m.tp2) }}</td></tr></tbody></table></div><p v-else class="mut">No direction, so no entry.</p></section>
-        <section class="blk"><h3>What would prove it wrong</h3><p v-for="(t,i) in d.reasons.invalidate" :key="i">{{ t }}</p><p v-if="!d.reasons.invalidate.length" class="mut">There is no trade to prove wrong.</p></section>
-        <section class="blk"><h3>Wider markets<span>{{ macroSource==='BLOOMBERG'?'Bloomberg':'Web feeds' }}</span></h3><div class="kv" v-for="m in d.macro.rows" :key="m.k" :title="m.note"><span>{{ low(m.name) }}</span><span>{{ fmt(m.last,2) }} <span :class="m.impact>0?'up':m.impact<0?'dn':'mut'">{{ m.chg>0?'+':'' }}{{ fmt(m.chg,m.unit==='bps'?1:2) }}{{ m.unit==='bps'?' bp':'%' }}</span></span></div><p class="mut" style="font-size:13px;margin-top:6px">Green helps {{ assetWord }} right now, red hurts it.</p></section>
-        <section class="blk"><h3>Ask the desk</h3><div class="chips"><button type="button" v-for="q in quickQs" :key="q" @click="ask(q)">{{ q }}</button></div><dl class="log" ref="cplog"><template v-for="(m,i) in cpLog" :key="i"><dt>{{ m.q }}</dt><dd>{{ m.a }}</dd></template></dl><form class="ask" @submit.prevent="ask(cpQ)"><input v-model="cpQ" placeholder="Ask about this market" aria-label="Ask about this market"><button class="btn pri">Ask</button></form></section>
-        <section class="blk news"><h3>Headlines</h3><a v-for="(n,i) in (d.news||[]).slice(0,8)" :key="i" :href="n.link" target="_blank" rel="noopener">{{ n.title }}<br><small>{{ n.date }}</small></a><p v-if="!(d.news||[]).length" class="mut">No headlines yet.</p></section>
-        <section class="blk"><h3>What changed</h3><div class="al" v-for="(a,i) in (d.alerts||[]).slice(0,12)" :key="i"><small>{{ a.ts }}</small>{{ a.msg }}</div><p v-if="!(d.alerts||[]).length" class="mut">No changes since the desk started.</p></section>
+<div class="panel">
+        <div class="ph">Alerts<span class="mut">{{ (d.alerts||[]).length }}</span></div>
+        <div class="pb" style="max-height:220px;overflow-y:auto">
+          <div v-if="!(d.alerts||[]).length" class="mut" style="font-size:11px">Alert engine armed, direction flips, alignment, regime and macro shifts, volume spikes, A-grade setups, ticket events.</div>
+          <div class="alrow" v-for="(a,i) in d.alerts" :key="i">
+            <span class="t num">{{ a.ts }}</span><span class="ty">{{ a.type }}</span><span>{{ a.msg }}</span>
+          </div>
+        </div>
+      </div>
+<div class="panel wide">
+      <div class="ph">Performance Analytics<span class="mono">{{ perf.n||0 }} TRADES · {{ (perf.basis||'net of costs').toUpperCase() }}</span></div>
+      <div class="pb">
+        <div class="tilerow num">
+          <div><div class="lb">Win Rate</div><div class="vv" :class="(perf.win_rate||0)>=50?'up':'dn'">{{ perf.win_rate!=null?perf.win_rate+'%':'--' }}</div></div>
+          <div><div class="lb">Profit Factor</div><div class="vv">{{ perf.profit_factor??'--' }}</div></div>
+          <div><div class="lb">Sharpe</div><div class="vv">{{ perf.sharpe??'--' }}</div></div>
+          <div><div class="lb">Sortino</div><div class="vv">{{ perf.sortino??'--' }}</div></div>
+          <div><div class="lb">Expectancy</div><div class="vv" :class="rClass(perf.expectancy)">{{ signed(perf.expectancy) }}R</div></div>
+          <div><div class="lb">Total R</div><div class="vv" :class="rClass(perf.total_r)">{{ signed(perf.total_r) }}R</div></div>
+          <div><div class="lb">Max DD</div><div class="vv dn">{{ perf.max_dd!=null?'-'+perf.max_dd+'R':'--' }}</div></div>
+          <div><div class="lb">Avg Hold</div><div class="vv">{{ perf.avg_hold!=null?perf.avg_hold+'m':'--' }}</div></div>
+          <div><div class="lb">Win Streak</div><div class="vv up">{{ perf.streak_w||0 }}</div></div>
+          <div><div class="lb">Loss Streak</div><div class="vv dn">{{ perf.streak_l||0 }}</div></div>
+          <div><div class="lb">Avg MFE / MAE</div><div class="vv" style="font-size:12px"><span class="up">{{ signed(perf.avg_mfe) }}</span> / <span class="dn">{{ signed(perf.avg_mae) }}</span></div></div>
+          <div><div class="lb">Fill Rate</div><div class="vv">{{ perf.fill_rate!=null?perf.fill_rate+'%':'--' }}</div></div>
+          <div><div class="lb">Costs Paid</div><div class="vv dn">{{ perf.cost_r?'-'+perf.cost_r+'R':'--' }}</div></div>
+          <div><div class="lb">Today</div><div class="vv" :class="rClass(perf.today_r)">{{ signed(perf.today_r) }}R</div></div>
+          <div><div class="lb">Active</div><div class="vv" style="font-size:13px">
+            <template v-if="perf.active && perf.active.state==='pending'">#{{ perf.active.id }} {{ perf.active.dir }} <span class="pill pp">{{ perf.active.order }} {{ fmt(perf.active.entry) }}</span></template>
+            <template v-else-if="perf.active">#{{ perf.active.id }} {{ perf.active.dir }}{{ perf.active.state==='runner'?' runner':'' }} <span :class="rClass(perf.active.mtm_r)">{{ signed(perf.active.mtm_r) }}R</span></template>
+            <template v-else>none</template></div></div>
+        </div>
+        <div class="anal">
+          <div><div class="ph" style="border:none;padding:6px 0 3px">Equity Curve (R)</div>
+            <canvas ref="equity" height="130"></canvas></div>
+          <div><div class="ph" style="border:none;padding:6px 0 3px">Daily PnL (R)</div>
+            <canvas ref="daily" height="130"></canvas></div>
+          <div><div class="ph" style="border:none;padding:6px 0 3px">Outcomes</div>
+            <div class="sc" v-for="(n,k) in perf.outcomes" :key="k">
+              <span class="k">{{ k }}</span>
+              <div class="tr"><i :style="{left:0,width:(n/maxOutcome*100)+'%',background:(k==='TP2'||k==='TP1-BE')?'var(--g)':k==='SL'?'var(--r)':'var(--dim)'}"></i></div>
+              <span class="v num">{{ n }}</span>
+            </div>
+            <div class="mut" v-if="!Object.keys(perf.outcomes||{}).length" style="font-size:13px">No resolved predictions yet.</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto;margin-top:8px">
+          <table class="led num"><thead><tr>
+            <th>#</th><th>OPENED</th><th>DIR</th><th>GRADE</th><th>ENTRY</th><th>STOP</th><th>TP1</th><th>TP2</th><th>EXIT</th><th>OUTCOME</th><th>MFE</th><th>MAE</th><th>NET R</th><th>MIN</th>
+          </tr></thead><tbody>
+            <tr v-if="!(perf.recent||[]).length"><td colspan="14" style="text-align:left" class="mut">Collecting. Every tradeable signal is paper-executed: limits wait for a fill, 50% banked at TP1, runner to TP2 with the stop at entry, spread charged.</td></tr>
+            <tr v-for="p in perf.recent" :key="p.id">
+              <td>{{ p.id }}</td><td>{{ tstr(p.opened) }}</td>
+              <td style="text-align:left"><span class="pill" :class="p.dir==='LONG'?'pl':'ps'">{{ p.dir }}</span></td>
+              <td>{{ p.grade||'-' }}</td>
+              <td>{{ fmt(p.entry) }}</td><td>{{ fmt(p.sl) }}</td><td>{{ fmt(p.tp1) }}</td><td>{{ fmt(p.tp2) }}</td>
+              <td>{{ fmt(p.exit) }}</td>
+              <td style="text-align:left"><span class="pill" :class="p.r>0.05?'pl':p.r<-0.05?'ps':'pn'">{{ p.outcome }}</span></td>
+              <td class="up">{{ signed(p.mfe_r) }}</td><td class="dn">{{ signed(p.mae_r) }}</td>
+              <td :class="rClass(p.r)" style="font-weight:700" :title="p.gross_r!=null?'gross '+signed(p.gross_r)+'R, cost '+p.cost_r+'R':''">{{ signed(p.r) }}</td><td>{{ p.dur_min }}</td>
+            </tr>
+          </tbody></table>
+        </div>
       </div>
     </div>
-    <footer class="foot">Prices from TradingView and Yahoo, checked every 15 seconds. The desk never places an order. You do.</footer>
-  </main>
+    </div>
+  </template>
+  </template>
 
-  <div class="overlay" v-if="authOpen" @click.self="closeAuth"><div class="modal" role="dialog" aria-label="Connect TradingView"><button class="ic x" type="button" @click="closeAuth" aria-label="Close">✕</button><h2>Connect TradingView</h2><div v-if="tverrMsg" class="err">{{ tverrMsg }}</div>
-    <template v-if="authStep==='signin'"><button class="btn" type="button" @click="googleFlow">I sign in to TradingView with Google</button><p>Or use your TradingView name and password.</p><label>Username or email<input v-model="tvu" autocomplete="username"></label><label>Password<input v-model="tvp" type="password" autocomplete="current-password" @keyup.enter="tvLogin"></label><button class="btn pri" type="button" :disabled="authLoading" @click="tvLogin">{{ authLoading?'Signing in…':'Sign in' }}</button><button class="btn" type="button" @click="authStep='cookies'">Use session cookies instead</button><button class="btn" type="button" v-if="d.tv_user" @click="tvLogout">Disconnect {{ d.tv_user }}</button></template>
-    <template v-else><p style="margin:0 0 12px">Sign in on the TradingView tab that just opened. Then press F12, open Application, Cookies, tradingview.com, and copy these two values.</p><label>sessionid<input ref="sidbox" v-model="tvsid"></label><label>sessionid_sign<input v-model="tvsign" @keyup.enter="tvCookie"></label><button class="btn pri" type="button" :disabled="authLoading" @click="tvCookie">{{ authLoading?'Connecting…':'Connect' }}</button><button class="btn" type="button" @click="authStep='signin'">Back</button></template><p>Your details go from this computer straight to TradingView. Only the session is saved here, never your password.</p></div></div>
-  <transition-group name="toast" tag="div" class="toastwrap" aria-live="polite"><div class="toast" v-for="t in toasts" :key="t.id">{{ t.msg }}</div></transition-group>
+  <footer class="foot">Keys <kbd>1</kbd> to <kbd>9</kbd> switch market. Updates every 15 seconds from TradingView and Yahoo. Results are after estimated spread.</footer>
+  <!-- auth modal -->
+  <div class="overlay" v-if="authOpen" @click.self="closeAuth">
+    <div class="modal">
+      <button class="x" @click="closeAuth">✕</button>
+      <h2>Connect TradingView</h2>
+      <div v-if="tverrMsg" class="merr">{{ tverrMsg }}</div>
+      <template v-if="authStep==='signin'">
+        <button class="gbtn" @click="googleFlow"><svg width="15" height="15" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg> Continue with Google</button>
+        <div class="divider">OR EMAIL</div>
+        <div class="field"><label>Email / username</label><input v-model="tvu" @keyup.enter="tvLogin"></div>
+        <div class="field"><label>Password</label><input v-model="tvp" type="password" @keyup.enter="tvLogin"></div>
+        <button class="mbtn" :disabled="authLoading" @click="tvLogin"><span v-if="authLoading" class="spin"></span>{{ authLoading?'Signing in…':'Sign in' }}</button>
+        <button class="blink" @click="authStep='cookies';tverrMsg=''">Use session cookies (2FA accounts)</button>
+        <button class="blink" v-if="d.tv_user" @click="tvLogout" style="color:var(--r)">Disconnect {{ d.tv_user }}</button>
+      </template>
+      <template v-else>
+        <div class="gsteps"><b>1.</b> Finish signing in on the tradingview.com tab.<br><b>2.</b> F12 → Application → Cookies → tradingview.com.<br><b>3.</b> Copy both values below.</div>
+        <div class="field"><label>sessionid</label><input ref="sidbox" v-model="tvsid"></div>
+        <div class="field"><label>sessionid_sign</label><input v-model="tvsign" placeholder="v3:…"></div>
+        <button class="mbtn" :disabled="authLoading" @click="tvCookie"><span v-if="authLoading" class="spin"></span>{{ authLoading?'Connecting…':'Connect' }}</button>
+        <button class="blink" @click="authStep='signin';tverrMsg=''">← Back</button>
+      </template>
+      <div class="mnote">Credentials go from this PC directly to tradingview.com.<br>Only the session token is stored locally, never your password.</div>
+    </div>
+  </div>
+
+  <div class="toastwrap"><transition-group name="toast">
+    <div class="toast" v-for="t in toasts" :key="t.id">{{ t.msg }}</div>
+  </transition-group></div>
 </div>
+
 
 <script>
 const {createApp} = Vue;
+const L={bars:{},lines:[],sig:''};   // the chart, kept outside Vue
 createApp({
   data(){return{
     sym:'XAUUSD',
-    names:{XAUUSD:'Gold',XAGUSD:'Silver',BTCUSD:'Bitcoin',ETHUSD:'Ethereum',SOLUSD:'Solana',XRPUSD:'XRP',EURUSD:'EUR/USD',GBPUSD:'GBP/USD',
-      AUDUSD:'AUD/USD',NZDUSD:'NZD/USD',USDJPY:'USD/JPY',USDCAD:'USD/CAD',US30:'Dow 30',NAS100:'Nasdaq 100',USOIL:'Oil (WTI)'},
-    tab:'desk', tabs:[['desk','Desk'],['trend','Trend trades'],['record','Track record'],['analysis','Analysis']], menuOpen:false, record:{desk:[]},
-        d:{status:'loading'}, flash:'', prevPx:null, prevDir:null, alertSeen:0,
+    symGroups:[
+      ['Metals',[['XAUUSD','Gold · XAU/USD'],['XAGUSD','Silver · XAG/USD']]],
+      ['Crypto',[['BTCUSD','Bitcoin · BTC'],['ETHUSD','Ethereum · ETH'],['SOLUSD','Solana · SOL'],['XRPUSD','XRP']]],
+      ['FX Majors',[['EURUSD','EUR / USD'],['GBPUSD','GBP / USD'],['AUDUSD','AUD / USD'],['NZDUSD','NZD / USD'],['USDJPY','USD / JPY'],['USDCAD','USD / CAD']]],
+      ['Indices',[['US30','Dow 30 · US30'],['NAS100','Nasdaq 100 · NAS']]],
+      ['Energy',[['USOIL','WTI Crude · USOIL']]],
+    ],
+    d:{status:'loading'}, flash:'', prevPx:null, prevDir:null, alertSeen:0,
     acct:10000, riskpct:0.25,
     now:Date.now(), toasts:[], tid:0,
-    installEvt:null, pushState:'off', pushOpen:false, pushBusy:false, pushDevices:0, pushRecent:[], cpQ:'', cpLog:[], quickQs:['Why this side?','Should I wait?','How strong is this trend?','Is this a fake breakout?','Safest entry?'],
+    installEvt:null, pushState:'off', pushOpen:false, pushBusy:false, pushDevices:0, pushRecent:[], full:(function(){try{return localStorage.getItem('sd-full')==='1'}catch(e){return false}})(), cpQ:'', cpLog:[], quickQs:['Why this bias?','Should I wait?','How strong is this trend?','Is this a fake breakout?','Where are institutions positioned?','Safest entry?',"Summarize today's market"],
     tvu:'',tvp:'',tvsid:'',tvsign:'',tverrMsg:'',authOpen:false,authStep:'signin',authLoading:false,
     tvWidgetSym:null, curvePts:[], macroHelp:false,
-    darkMode:false, roster:[], refreshing:false, proof:null, trend:[],
+    darkMode:false, err:'', sideWant:null, tf:(function(){try{return localStorage.getItem('sd-tf')||'15m'}catch(e){return '15m'}})(), chartMsg:'', roster:[], refreshing:false, proof:null, trend:[],
   }},
   computed:{
     perf(){ return this.d.perf||{} },
     gov(){ return this.d.governor||{} },
+    clusterList(){
+      const c=this.gov.clusters||{}, cap=this.gov.max_per_cluster||1;
+      return Object.keys(c).sort().map(k=>({name:k,n:c[k].length,full:c[k].length>=cap,
+        syms:c[k].map(x=>x.split(' ')[0]).join(', ')}));
+    },
+    tp2PayoffR(){  // 50% banked at TP1, runner to TP2
+      const l=this.d.levels, sl=this.d.sl_dist;
+      if(!l||!sl) return 2.25;
+      return 0.5*Math.abs(l.tp1-l.entry)/sl + 0.5*Math.abs(l.tp2-l.entry)/sl;
+    },
+    riskUsedPct(){ const g=this.gov; if(!g.daily_stop_r) return 0;
+      return Math.round(Math.min(100,Math.max(0,-(g.day_r||0))/g.daily_stop_r*100)) },
     macroSource(){ return (this.d.macro||{}).source||'--' },
+    flatSyms(){ return this.symGroups.flatMap(g=>g[1]) },
     assetWord(){ return this.d.word || 'the asset' },
-    // one plain verdict for the selected instrument, built from the desk's own action and checks
-    verdict(){ const d=this.d, a=d.desk_action||{}, m=a.mode;
-      if(!d.direction||d.direction==='NEUTRAL') return {k:'wait',t:'Stand aside',why:a.detail||'No directional edge right now.'};
-      if(m==='CLOSED') return {k:'wait',t:'Market closed',why:a.detail||''};
-      if(m==='HALT') return {k:'stop',t:'Desk stopped for today',why:a.detail||''};
-      if(m==='PAPER') return {k:'paper',t:'Paper trade only',why:a.detail||'Not proven yet.'};
-      if(m==='EXECUTE'&&d.tradeable) return {k:'go',t:'Take it',why:a.detail||'Every check passes.'};
-      if(m==='PREPARE') return {k:'prep',t:'Set the order at the entry',why:a.detail||'Wait for price to reach the entry.'};
-      return {k:'watch',t:'Watch only',why:a.detail||'One or more desk checks failed.'} },
+    dirClass(){ return this.d.direction==='LONG'?'dirL':this.d.direction==='SHORT'?'dirS':'dirN' },
+    gradeColor(){ const g=this.d.grade; return g==='A+'||g==='A'?'var(--g)':g==='B'?'var(--a)':g==='C'||g==='D'?'var(--r)':'var(--dim)' },
+    rangePct(){ const p=(this.d.price-this.d.day_low)/((this.d.day_high-this.d.day_low)||1)*100; return Math.max(1,Math.min(99,p)) },
+    clock(){ const d=new Date(this.now); return d.toUTCString().slice(17,25) },
+    countdown(){ const s=900-Math.floor(this.now/1000)%900; return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0') },
+    marketScore(){
+      if(this.d.signal_quality!=null) return this.d.signal_quality;
+      const sc=this.d.scores||[]; if(!sc.length) return '--';
+      const get=k=>{const s=sc.find(x=>x.k===k);return s?s.v:0};
+      const dir=Math.abs(get('TREND')*0.3+get('MOMENTUM')*0.2+get('STRUCTURE')*0.15+get('MACRO')*0.15+get('FLOW (proxy)')*0.2);
+      const fav=(get('VOLATILITY')+get('LIQUIDITY'))/2;
+      return Math.round(Math.max(0,Math.min(100, dir*0.8 + (fav+100)/200*20 )));
+    },
+    starRows(){
+      const sc=this.d.scores||[]; if(!sc.length) return [];
+      const st=v=>Math.max(0,Math.min(5,Math.round((Math.abs(v))/20)));
+      const get=k=>{const s=sc.find(x=>x.k===k);return s?s.v:0};
+      return [
+        {k:'Trend',n:st(get('TREND'))},{k:'Momentum',n:st(get('MOMENTUM'))},
+        {k:'Liquidity',n:Math.max(0,Math.min(5,Math.round((get('LIQUIDITY')+100)/40)))},
+        {k:'Macro',n:st(get('MACRO'))},
+        {k:'Volatility',n:Math.max(0,Math.min(5,Math.round((get('VOLATILITY')+100)/40)))},
+        {k:'Flow',n:st(get('FLOW (proxy)'))},
+      ];
+    },
+    bestProb(){ const m=this.d.models||[]; return m.length?Math.max(...m.map(x=>x.prob)):'--' },
+    bestRr(){
+      const m=this.d.models||[];
+      const rec=m.find(x=>x.recommended)||m[0];
+      return rec&&rec.rr!=null?rec.rr:3;
+    },
+    techPct(){
+      const t=Math.abs(this.d.tech_score||0), m=Math.abs(this.d.macro_score||0), s=t+m||1;
+      return Math.round(t/s*100);
+    },
+    macroPct(){
+      const t=Math.abs(this.d.tech_score||0), m=Math.abs(this.d.macro_score||0), s=t+m||1;
+      return Math.round(m/s*100);
+    },
+    scoreFill(){ return Math.min(50, Math.abs(this.d.score||0)/0.5*50) },
+    rosterOk(){ return this.roster.filter(r=>r.status==='ok').length },
+    names(){ return {XAUUSD:'Gold',XAGUSD:'Silver',BTCUSD:'Bitcoin',ETHUSD:'Ethereum',SOLUSD:'Solana',XRPUSD:'XRP',EURUSD:'EUR/USD',GBPUSD:'GBP/USD',AUDUSD:'AUD/USD',NZDUSD:'NZD/USD',USDJPY:'USD/JPY',USDCAD:'USD/CAD',US30:'Dow 30',NAS100:'Nasdaq 100',USOIL:'Oil'} },
+    ap(){ return this.d.aplus||{hit:0,of:9,checks:[],side:'LONG'} },
+    // a plan is live only when the market is open and the desk graded it A+ or A, or cleared the trade
+    live(){ const d=this.d, m=(d.desk_action||{}).mode; if(d.direction!=='LONG'&&d.direction!=='SHORT') return false;
+      return m!=='CLOSED'&&(d.grade==='A+'||d.grade==='A'||m==='PREPARE'||(m==='EXECUTE'&&!!d.tradeable)) },
+    side(){ return this.sideWant||(this.live?'plan':'checks') },
+    // one plain verdict for the selected market, from the desk's own action and checks
+    verdict(){ const d=this.d, m=(d.desk_action||{}).mode, no=this.ap.checks.filter(c=>!c[1]).length, lean=d.direction==='LONG'?'Leaning buy':d.direction==='SHORT'?'Leaning sell':'No direction yet';
+      if(m==='CLOSED') return {k:'wait',t:'Market closed',why:'Prices are from the last session.'};
+      if(m==='HALT'||this.gov.halted) return {k:'stop',t:'Desk stopped for today',why:'No new trades until tomorrow.'};
+      if(!this.live) return {k:'watch',t:lean+", don't trade yet",why:'Grade '+(/[A-D]/.test(d.grade||'')?d.grade:'none')+'. '+no+' check'+(no===1?'':'s')+' still to pass.'};
+      if(m==='EXECUTE'&&d.tradeable) return {k:'go',t:'Take it',why:'Every desk check passes.'};
+      if(m==='PREPARE') return {k:'prep',t:'Set the order at the entry',why:'Wait for price to reach it.'};
+      if(m==='PAPER') return {k:'paper',t:'Paper trade only',why:'Grade '+d.grade+' setups have not proven themselves yet.'};
+      return {k:'watch',t:'Good setup, but wait',why:d.session&&d.session.liq==='low'?'Trading is too thin right now.':no?no+' check'+(no===1?'':'s')+' still to pass.':'The desk is not taking this one yet.'} },
+    hotN(){ return this.roster.filter(r=>r.status==='ok'&&r.grade==='A+'&&r.mode!=='CLOSED').length },
+    // gold always first, then every A+ and A, then whatever is closest to A+
+    board(){ const ok=this.roster.filter(r=>r.status==='ok'&&r.mode!=='CLOSED'&&r.aplus), g=this.roster.find(r=>r.sym==='XAUUSD'&&r.aplus), out=[];
+      const good=r=>(r.grade==='A+'||r.grade==='A')&&r.levels&&r.mode!=='CLOSED';
+      if(g) out.push({...g,full:good(g)});
+      const S=this.rankedSetups.filter(r=>r.sym!=='XAUUSD'&&good(r)).map(r=>({...r,full:true}));
+      const N=ok.filter(r=>r.sym!=='XAUUSD'&&!good(r)).sort((a,b)=>b.aplus.hit-a.aplus.hit).map((r,i)=>({...r,full:false,far:i>3,head:i?'':'Closest to A+'}));
+      return out.concat(S,N) },
+    whyHead(){ const x=this.d.direction; return x==='LONG'?'Why buy?':x==='SHORT'?'Why sell?':'Why wait?' },
+    sizeText(){ const d=this.d, usd=this.acct*this.riskpct/100, one=(d.sl_dist||0)*(d.per_point||100); if(!one) return ''; const lots=Math.floor(usd/one*100)/100;
+      return lots>=.01?'Size '+lots.toFixed(2)+' lots. A stop costs about $'+Math.round(lots*one)+'.':'The smallest size, 0.01 lots, risks $'+Math.round(one/100)+'. That is above your $'+Math.round(usd)+' limit.' },
+    entryGap(){ const d=this.d, l=d.levels; if(!l||d.price==null||l.entry==null) return '';
+      const g=d.price-l.entry, tol=Math.pow(10,-(d.dp!=null?d.dp:2))*2;
+      return Math.abs(g)<=tol?'At price now':this.fmt(Math.abs(g))+(g>0?' below price':' above price') },
     // only live, directional calls; takeable setups first ("Take it", then "Set order", then "Watch only"), then grade, then confidence
     rankedSetups(){ const rank={'A+':0,'A':1,'B':2,'C':3,'D':4}, st={go:0,prep:1,paper:2,watch:3};
       return this.roster.filter(r=>r.status==='ok'&&(r.direction==='LONG'||r.direction==='SHORT')&&r.grade&&rank[r.grade]!=null)
@@ -378,36 +1167,31 @@ createApp({
     takeableN(){ return this.aSetups.filter(r=>this.setupState(r).k==='go').length },
     aSetups(){ return this.rankedSetups.filter(r=>r.grade==='A+'||r.grade==='A') },
     bSetups(){ return this.rankedSetups.filter(r=>r.grade==='B') },
-    groups(){ const o=[]; for(const r of this.roster){ const n={'FX Majors':'Currencies'}[r.grp]||r.grp; let g=o.find(x=>x.name===n); if(!g) o.push(g={name:n,rows:[]}); g.rows.push(r) } return o },
-    headline(){ if(this.d.status==='error') return 'No live prices right now.';
-      const g=this.gov, n=this.takeableN, p=this.rankedSetups.filter(r=>this.setupState(r).k==='paper').length;
-      if(g.halted) return g.halt_why||'The desk has stopped for today.';
-      if(n) return n===1?'One proven setup to take now.':n+' proven setups to take now.';
-      if(p) return 'Nothing to take. '+(p===1?'One setup is being tested on paper.':p+' setups are being tested on paper.');
-      return 'Nothing to take right now.' },
-    sessionText(){ const s=this.d.session||{}; if(this.d.feed&&!this.d.feed.ok) return 'No live price'; if(s.open===false) return 'Market closed';
-      return {'CRYPTO 24/7':'Open all hours','LDN/NY OVERLAP':'London and New York open','LONDON':'London open','NEW YORK':'New York open','ASIA/PACIFIC':'Asia open, thin trading'}[s.name]||s.name||'' },
-    against(){ const d=this.d, seen={}; return d.reasons.items.filter(x=>!x.ok).map(x=>x.t).concat(d.warnings||[]).map(this.plain).filter(t=>!seen[t]&&(seen[t]=1)) },
-    // stop, entry and targets drawn to scale, highest price at the top
-    ladder(){ const l=this.d.levels; if(!l||this.d.direction==='NEUTRAL'||l.sl==null) return null;
-      const hi=Math.max(l.sl,l.tp2), lo=Math.min(l.sl,l.tp2), rg=(hi-lo)||1, y=v=>(hi-v)/rg*100;
-      const bar=(a,b)=>({top:Math.min(y(a),y(b))+'%',height:Math.abs(y(a)-y(b))+'%'}), R=k=>'+'+this.rMult(l,k)+'R';
-      return {win:bar(l.entry,l.tp2),lose:bar(l.entry,l.sl),now:Math.max(-3,Math.min(103,y(this.d.price))),
-        lv:[{n:'Second exit',v:l.tp2,c:'up',r:R('tp2')},{n:'First exit, half',v:l.tp1,c:'up',r:R('tp1')},{n:'Entry',v:l.entry,c:'',r:''},{n:'Stop',v:l.sl,c:'dn',r:'-1R'}].map(x=>Object.assign(x,{y:y(x.v)}))} },
-    sizeText(){ const sl=this.d.sl_dist||0, pp=this.d.per_point||100, usd=this.acct*this.riskpct/100; if(!sl||!usd) return 'Enter an account and a risk to see the size.';
-      const lots=Math.floor(usd/(sl*pp)*100+1e-9)/100;
-      return lots>=0.01?lots.toFixed(2)+' lots. You lose about $'+Math.round(lots*sl*pp)+' if the stop is hit.':'The smallest size, 0.01 lots, risks $'+Math.round(sl*pp/100)+'. That is above your $'+Math.round(usd)+'.' },
-    uncounted(){ return this.record.desk.filter(t=>!t.ok).length },
-    recentTrades(){ return this.record.desk.slice(-40).reverse() },
+    maxOutcome(){ return Math.max(1,...Object.values(this.perf.outcomes||{})) },
+    risk(){
+      const sl=this.d.sl_dist||0, pp=this.d.per_point||100;
+      const usd=this.acct*this.riskpct/100;
+      const lots=sl?Math.floor(usd/(sl*pp)*100)/100:0;
+      const expo=this.d.price?Math.round(lots*this.d.price*pp/this.acct*100):0;
+      const g=this.gov, dayStop=g.daily_stop_r||4;
+      const dayLeft=(g.risk_left_r!=null?g.risk_left_r:dayStop).toFixed(1);
+      return {lots:sl?(lots>=.01?lots.toFixed(2):'under 0.01'):'--', usd:Math.round(lots*sl*pp), gain:Math.round(lots*sl*pp*this.tp2PayoffR),
+              expo, dayLeft, dayStop};
+    },
   },
   methods:{
     fmt(v,n){ if(n==null) n=(this.d.dp!=null?this.d.dp:2);
       return v==null?'--':(+v).toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}) },
-    trendLabel(t){ return t.state==='open'?(t.dir==='LONG'?'Bought':'Sold'):t.state==='wait'?'Waiting to '+(t.dir==='LONG'?'buy':'sell'):t.state==='aside'?'Stand aside':'Loading' },
+    trendLabel(t){ const side=t.dir==='LONG'?'BUY':'SELL';
+      return t.state==='open'?side+' running':t.state==='wait'?'Waiting to '+(t.dir==='LONG'?'buy':'sell'):t.state==='aside'?'Stand aside':'Loading' },
     trendAge(t){ const h=Math.max(0,(this.now/1000-t.opened)/3600), a=h<1?'Just opened':h<48?'Open '+Math.round(h)+' h':'Open '+Math.round(h/24)+' days';
       return a+(t.trial?'.':', not counted in the trial.') },
     trendSize(t){ if(!t.risk||!t.per_point) return ''; const usd=this.acct*this.riskpct/100, lots=Math.floor(usd/(t.risk*t.per_point)*100)/100;
       return lots>=0.01?lots.toFixed(2)+' lots risks $'+Math.round(usd)+'.':'The smallest size, 0.01 lots, risks $'+Math.round(t.risk*t.per_point/100)+', above your $'+Math.round(usd)+'.' },
+    short(t){ return String(t||'').replace(/ hourly moves from average, limit 2/,'x stretched') },
+    plain(w){ return String(w).replace(/^MTF agreement weak \((\d+)%\)/,'Only $1% of timeframes agree') },
+    setSide(s){ this.sideWant=s },
+    setTf(t){ this.tf=t; try{ localStorage.setItem('sd-tf',t) }catch(e){} this.$nextTick(()=>this.mountChart()) },
     r2(v){ return (v>0?'+':'')+(+v).toFixed(2)+'R' },
     signed(v){ return v==null?'--':(v>0?'+':'')+v },
     setupState(r){ if(r.mode==='PAPER') return {k:'paper',t:'Paper only'}; if(r.mode==='CLOSED') return {k:'watch',t:'No live price'};
@@ -456,59 +1240,47 @@ createApp({
         this.pushState='off'; this.toast('Alerts off on this device');
       }catch(e){} finally{ this.pushBusy=false; this.pushOpen=false } },
     async installApp(){ const e=this.installEvt; if(!e) return; this.installEvt=null; e.prompt(); try{ await e.userChoice }catch(x){} },
-    go(){ const h=location.hash.slice(1); this.tab=this.tabs.some(t=>t[0]===h)?h:'desk'; this.menuOpen=this.pushOpen=false; if(this.tab==='record') this.fetchRecord();
-      this.$nextTick(()=>{ this.mountChart(); this.drawEquity() }) },
-    clock(t){ return new Date(t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) },
-    async fetchRecord(){ try{ this.record=await (await fetch('/api/record')).json(); this.$nextTick(()=>this.drawEquity()) }catch(e){} },
-    pct(v){ return v==null?'':(v>0?'+':'')+(+v).toFixed(2)+'%' },
-    low(s){ if(!s) return ''; s=String(s).replace(' (proxy)',''); return s.charAt(0).toUpperCase()+s.slice(1).toLowerCase() },
-    // engine notes in plain words
-    plain(t){ return String(t).replace(/^.*session - (high|normal) liquidity$/,'Busy trading hours').replace(/^.*session - (low|closed) liquidity$/,'Quiet trading hours').replace(/^Low-liquidity session.*$/,'Quiet trading hours')
-      .replace(/^MACD\(1h\) (negative|positive).*$/,(m,a)=>'1h momentum is '+(a==='negative'?'down':'up')).replace(/^ADX (\S+) - (.*)$/,'$2 on the 1h chart, ADX $1').replace(/^strong/,'Strong').replace(/^weak/,'Weak')
-      .replace('Market structure intact','No recent swing has been broken').replace('Market structure broken down','Broke below the last swing').replace('Market structure broken up','Broke above the last swing').replace('Daily rating supports bias (or neutral)','Daily chart does not disagree').replace('15m and 1h aligned','15m and 1h agree')
-      .replace(' - ',', ') },
-    ud(v){ return v>0?'Up':v<0?'Down':'Flat' },
-    biasText(r){ if(r.status==='error') return 'No live price'; if(r.status!=='ok') return 'Loading'; if(r.mode==='CLOSED') return 'No live price'; if(!r.direction||r.direction==='NEUTRAL') return 'No trade';
-      return (r.direction==='LONG'?'Buy':'Sell')+', '+r.grade },
-    endText(o){ return {SL:'Stopped out',TP2:'Hit second exit','TP1-BE':'Half banked, rest at entry',EXPIRY:'Time ran out',FLIP:'Signal reversed',VOID:'Could not be checked'}[o]||o },
-    // how far price has travelled towards the trigger, on a scale of one risk
-    gapR(t){ return t.risk&&t.price!=null?Math.max(0,(t.dir==='LONG'?t.trigger-t.price:t.price-t.trigger)/t.risk):null },
-    near(t){ const g=this.gapR(t); return g==null?0:Math.round(100*Math.max(0,1-Math.min(1,g/2))) },
-    away(t){ const g=this.gapR(t); return g==null?'':g<0.05?'At the trigger':this.fmt(Math.abs(t.trigger-t.price),t.dp)+' away' },
+    toggleFull(){ this.full=!this.full; try{ localStorage.setItem('sd-full',this.full?'1':'0') }catch(e){} this.$nextTick(()=>{ this.mountChart(); this.drawSpark(); this.drawEquity(); this.drawDaily() }) },
     rMult(l,k){ if(!l||l.entry==null||l.sl==null||l[k]==null) return '--'; const risk=Math.abs(l.entry-l.sl);
       return risk?(Math.abs(l[k]-l.entry)/risk).toFixed(1):'--' },
+    title(s){ return s?String(s).toLowerCase().replace(/(^|\s|_)\w/g,c=>c.toUpperCase()).replace(/_/g,' '):'' },
     rClass(r){ return r>0.05?'up':r<-0.05?'dn':'mut' },
-    tstr(s){ const d=new Date(s*1000); return d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0') },
+    tstr(s){ const d=new Date(s*1000); return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0') },
     scoreBar(v){
       const pct=Math.min(50,Math.abs(v||0)/2);
       return {[v<0?'right':'left']:'50%', width:pct+'%',
-              background:'var(--b)',opacity:Math.abs(v)>15?1:.45};
+              background:v>15?'var(--g)':v<-15?'var(--r)':'var(--dim)'};
     },
     toast(msg){ const id=++this.tid; this.toasts.push({id,msg});
       setTimeout(()=>{this.toasts=this.toasts.filter(t=>t.id!==id)},4500) },
+    chipDir(s){ const r=this.roster.find(x=>x.sym===s); return r&&r.direction==='LONG'?'dirL':r&&r.direction==='SHORT'?'dirS':'mut' },
+    chipDirLabel(s){ const r=this.roster.find(x=>x.sym===s); if(!r||!r.direction)return '·'; return r.direction==='LONG'?'L':r.direction==='SHORT'?'S':'N' },
     async fetchRoster(){ try{
       const r=await fetch('/api/roster'); const j=await r.json(); this.roster=j.symbols||[]; this.proof=j.proof||null; this.trend=j.trend||[];
     }catch(e){} },
     async refreshNow(){ this.refreshing=true; await this.tick(); await this.fetchRoster(); this.refreshing=false },
     switchSym(s){ if(this.sym===s)return; this.sym=s; this.prevPx=null; this.prevDir=null;
-      this.alertSeen=0; this.d={status:'loading'}; this._toFocus=true; this.tick(); },
+      this.alertSeen=0; this.sideWant=null; this._toFocus=true; this.chartMsg=''; this.$nextTick(()=>this.mountChart()); this.tick(); },
     cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim() },
     applyTheme(){
       document.documentElement.setAttribute('data-theme', this.darkMode?'dark':'light');
       const meta=document.getElementById('meta-theme');
-      if(meta) meta.content=this.darkMode?'#10141c':'#ffffff';
+      if(meta) meta.content=this.darkMode?'#0b0d10':'#ffffff';
       try{ localStorage.setItem('sd-theme-v2', this.darkMode?'dark':'light') }catch(e){}
       this.tvWidgetSym=null;
-      this.$nextTick(()=>this.mountChart());
+      this.$nextTick(()=>{ this.styleChart(); this.mountChart() });
     },
     toggleTheme(){ this.darkMode=!this.darkMode; this.applyTheme();
-      this.drawEquity() },
+      this.drawSpark(); this.drawEquity(); this.drawDaily() },
     async tick(){
       try{
         const sym=this.sym;
         const r=await fetch('/api/signal?sym='+sym); const d=await r.json();
         if(sym!==this.sym) return;
-        if(d.status!=='ok'){ this.d=d; return }
+        if(d.status!=='ok'){ const at=d.paused_until?new Date(d.paused_until*1000).toTimeString().slice(0,5):'';
+          this.err=d.status==='starting'?'The desk is starting. Prices appear in a moment.':at?'TradingView is refusing requests from this desk. It tries again at '+at+'.':'The price feed is down. It tries again every 15 seconds.';
+          if(this.d.sym!==sym) this.d={status:'loading'}; else if(this.d.ts) this.err+=' Prices below are from '+this.d.ts.slice(11,16)+'.'; return }
+        this.err='';
         if(d.status==='ok'){
           if(this.prevPx!=null&&d.price!==this.prevPx){
             this.flash=''; requestAnimationFrame(()=>{ this.flash=d.price>this.prevPx?'fu':'fd';
@@ -520,16 +1292,51 @@ createApp({
           const na=(d.alerts||[]).length;
           if(this.alertSeen&&na>this.alertSeen) this.toast(d.alerts[0].type+': '+d.alerts[0].msg);
           this.alertSeen=na;
-          document.title=this.fmt(d.price)+' '+(d.direction==='LONG'?'▲':d.direction==='SHORT'?'▼':'·')+' '+sym;
+          const hot=this.roster.find(r=>r.status==='ok'&&r.grade==='A+'&&r.mode!=='CLOSED'); document.title=(hot?'A+ '+this.names[hot.sym]+' | ':'')+this.fmt(d.price)+' '+(d.direction==='LONG'?'▲':d.direction==='SHORT'?'▼':'·')+' '+sym;
         }
         this.d=d;
-        this.$nextTick(()=>{ this.mountChart(); this.drawEquity();
+        this.$nextTick(()=>{ this.mountChart(); this.drawSpark(); this.drawEquity(); this.drawDaily();
           // after picking another instrument, land on its entry and exit card
-          if(this._toFocus){ this._toFocus=false; if(innerWidth<1060) scrollTo({top:0,behavior:'smooth'}) } });
-      }catch(e){ this.d={status:'error', error:'network'} }
+          if(this._toFocus){ this._toFocus=false; const f=document.querySelector('.cockpit'); if(f&&(f.getBoundingClientRect().top<0||f.getBoundingClientRect().top>innerHeight*.6)) window.scrollTo({top:0,behavior:'smooth'}) } });
+      }catch(e){ this.err='This page cannot reach the desk. It tries again every 15 seconds.'+(this.d.ts?' Prices below are from '+this.d.ts.slice(11,16)+'.':'') }
     },
-    mountChart(){
-      if(this.d.status!=='ok'||this.tab!=='desk'||typeof TradingView==='undefined') return;
+    // ---- the desk's own candles, with the plan drawn on them
+    mountChart(){ if(!this.d.price) return; if(this.tf==='tv') return this.mountTv(); const el=this.$refs.lw; if(!el) return;
+      if(typeof LightweightCharts==='undefined'){ this.chartMsg='The chart could not load. Use the TradingView button.'; return }
+      if(L.el!==el){ if(L.chart) try{ L.chart.remove() }catch(e){} L.el=el; L.key=''; L.sig=''; L.lines=[];
+        L.chart=LightweightCharts.createChart(el,{autoSize:true,timeScale:{timeVisible:true,secondsVisible:false,rightOffset:6},crosshair:{mode:0},rightPriceScale:{scaleMargins:{top:.1,bottom:.08}}});
+        L.series=L.chart.addSeries(LightweightCharts.CandlestickSeries,{priceLineStyle:3,autoscaleInfoProvider:o=>{ const r=o(), p=L.lines.map(x=>x.v); if(r&&r.priceRange&&p.length){ r.priceRange.minValue=Math.min(r.priceRange.minValue,...p); r.priceRange.maxValue=Math.max(r.priceRange.maxValue,...p) } return r }});
+        this.styleChart() }
+      this.loadBars() },
+    styleChart(){ if(!L.chart) return; const v=n=>this.cssVar(n);
+      L.chart.applyOptions({layout:{background:{color:v('--chart-bg')},textColor:v('--dim'),fontFamily:v('--font'),fontSize:12},grid:{vertLines:{color:v('--p3')},horzLines:{color:v('--p3')}},rightPriceScale:{borderColor:v('--bd')},timeScale:{borderColor:v('--bd')}});
+      L.series.applyOptions({upColor:v('--g'),downColor:v('--r'),wickUpColor:v('--g'),wickDownColor:v('--r'),borderVisible:false,priceLineColor:v('--dim')}); L.sig=''; this.drawLevels() },
+    async loadBars(){ const s=this.sym, tf=this.tf, k=s+tf, c=L.bars[k], fresh=L.key!==k;
+      if(fresh){ L.key=k; L.last=null; L.series.setData([]); this.chartMsg='Loading the chart…'; this.drawLevels() }
+      try{ let b=c&&Date.now()-c.at<180000?c.b:null;
+        if(!b){ const j=await (await fetch('/api/bars?sym='+s+'&tf='+tf)).json(); if(!j.bars||!j.bars.length) throw new Error('empty'); b=j.bars; L.bars[k]={at:Date.now(),b,dp:j.dp} }
+        else if(!fresh){ this.livePrice(); this.drawLevels(); return }
+        if(k!==this.sym+this.tf) return; const dp=L.bars[k].dp??2;
+        L.series.applyOptions({priceFormat:{type:'price',precision:dp,minMove:10**-dp}});
+        L.series.setData(b.map(x=>({time:x[0]+10800,open:x[1],high:x[2],low:x[3],close:x[4]})));   // Nairobi time
+        const z=b[b.length-1]; L.last={time:z[0]+10800,open:z[1],high:z[2],low:z[3],close:z[4]}; this.chartMsg='';
+        if(fresh) L.chart.timeScale().setVisibleLogicalRange({from:b.length-Math.max(50,Math.min(120,L.el.clientWidth/8)),to:b.length+6});
+        this.livePrice(); this.drawLevels()
+      }catch(e){ if(k===this.sym+this.tf&&!L.last) this.chartMsg='No candles for this market right now. Try the TradingView button.' } },
+    // the last candle follows the live price; a new one opens when its time comes
+    livePrice(){ const d=this.d, z=L.last; if(!z||d.sym!==this.sym||!d.price||L.key!==this.sym+this.tf) return;
+      const step={'15m':900,'1h':3600,'1d':86400}[this.tf], now=Math.floor(Date.now()/1000)+10800, t=z.time+Math.floor((now-z.time)/step)*step, open=(d.desk_action||{}).mode!=='CLOSED';
+      if(open&&t>z.time&&t-z.time<=step*3) L.last={time:t,open:z.close,high:Math.max(z.close,d.price),low:Math.min(z.close,d.price),close:d.price};
+      else if(open&&t===z.time){ z.close=d.price; z.high=Math.max(z.high,d.price); z.low=Math.min(z.low,d.price) } else return;
+      L.series.update({...L.last}) },
+    drawLevels(){ if(!L.series) return; const d=this.d, l=d.levels, on=this.live&&l&&d.sym===this.sym&&this.tf!=='1d';
+      const P=on?[[l.entry,'Entry','--b',0],[l.sl,'Stop','--r',2],[l.tp1,'Exit 1','--g',2],[l.tp2,'Exit 2','--g',2]].filter(p=>p[0]!=null):[], sig=this.sym+JSON.stringify(P)+this.darkMode;
+      if(sig===L.sig) return; L.sig=sig; L.lines.forEach(x=>L.series.removePriceLine(x.o));
+      L.lines=P.map(([v,t,c,st])=>({v,o:L.series.createPriceLine({price:v,title:t,color:this.cssVar(c),lineWidth:2,lineStyle:st,axisLabelVisible:true,axisLabelTextColor:this.darkMode?'#0b0d10':'#fff'})})) },
+    async mountTv(){
+      if(!this.d.tv_chart||this.d.sym!==this.sym) return;
+      if(typeof TradingView==='undefined'){ this.chartMsg='Loading TradingView…'; L.tv=L.tv||new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='https://s3.tradingview.com/tv.js'; s.onload=ok; s.onerror=no; document.head.appendChild(s) });
+        try{ await L.tv }catch(e){ L.tv=null; this.chartMsg='TradingView did not load. Use the 15m chart.'; return } if(this.tf!=='tv') return; this.chartMsg='' }
       const theme=this.darkMode?'dark':'light';
       const symKey=this.d.tv_chart+'|'+theme;
       if(this.tvWidgetSym===symKey) return;
@@ -538,9 +1345,9 @@ createApp({
       el.innerHTML='';
       new TradingView.widget({
         container_id:'tvchart', autosize:true, symbol:this.d.tv_chart,
-        interval:'15', timezone:'Africa/Nairobi', theme, style:'1', locale:'en',
-        toolbar_bg:this.darkMode?'#10141c':'#ffffff', enable_publishing:false, withdateranges:false,
-        hide_top_toolbar:true, hide_side_toolbar:true, hide_legend:true,
+        interval:'15', timezone:'Etc/UTC', theme, style:'1', locale:'en',
+        toolbar_bg:this.darkMode?'#12161d':'#ffffff', enable_publishing:false, withdateranges:false,
+        hide_top_toolbar:false, hide_side_toolbar:true, hide_legend:true,
         allow_symbol_change:false, save_image:false, details:false,
         studies:[],
       });
@@ -558,16 +1365,67 @@ createApp({
       cv.width=cv.clientWidth*devicePixelRatio; cv.height=h*devicePixelRatio;
       ctx.scale(devicePixelRatio,devicePixelRatio);
       ctx.clearRect(0,0,cv.clientWidth,h); return [ctx,cv.clientWidth,h]; },
-    // two lines: every desk trade re-checked on candles, and as first booked
-    drawEquity(){ const c=this.cv('equity',240); if(!c) return; const [ctx,w,h]=c, T=this.record.desk.filter(t=>t.ok), v=n=>this.cssVar(n);
-      ctx.font='13px '+(this.cssVar('--font')||'sans-serif'); if(!T.length){ ctx.fillStyle=v('--dim'); ctx.fillText('The curve starts with the first closed trade.',2,h/2); return }
-      const sum=k=>{ let s=0; return [0].concat(T.map(t=>s+=t[k])) }, a=sum('r'), b=sum('booked'), all=a.concat(b), mn=Math.min(0,...all), mx=Math.max(0,...all), rg=(mx-mn)||1;
-      const L=44, x=i=>L+i/(a.length-1||1)*(w-L-56), y=z=>10+(mx-z)/rg*(h-24), step=[1,2,5,10,20,50,100,200,500].find(s=>rg/s<=6)||1000;
-      ctx.lineWidth=1; for(let g=Math.ceil(mn/step)*step;g<=mx;g+=step){ ctx.strokeStyle=v(g===0?'--bd2':'--bd'); ctx.beginPath(); ctx.moveTo(L,y(g)); ctx.lineTo(w-56,y(g)); ctx.stroke(); ctx.fillStyle=v('--dim'); ctx.fillText((g>0?'+':'')+g+'R',0,y(g)+4) }
-      const line=(s,col,wd)=>{ ctx.beginPath(); s.forEach((z,i)=>i?ctx.lineTo(x(i),y(z)):ctx.moveTo(x(i),y(z))); ctx.strokeStyle=col; ctx.lineWidth=wd; ctx.lineJoin='round'; ctx.stroke() };
-      line(b,v('--dim2'),1.5); line(a,v('--b'),2.5); const n=a.length-1; ctx.fillStyle=v('--tx');
-      const end=z=>this.r2(z).replace(/\.\d+/,m=>Math.abs(z)<100?m.slice(0,2):'');
-      let ya=y(a[n])+4, yb=y(b[n])+4; if(Math.abs(ya-yb)<15) yb=ya+(yb>=ya?15:-15); ctx.fillText(end(a[n]),x(n)+6,ya); ctx.fillStyle=v('--dim'); ctx.fillText(end(b[n]),x(n)+6,yb) },
+    drawSpark(){
+      const c=this.cv('spark',64); if(!c) return; const [ctx,w,h]=c;
+      const hist=this.d.history||[]; if(hist.length<2) return;
+      const ps=hist.map(p=>p[1]),mn=Math.min(...ps),mx=Math.max(...ps),rg=(mx-mn)||1;
+      const pts=hist.map((p,i)=>({x:i/(hist.length-1)*w,y:h-8-((p[1]-mn)/rg)*(h-16)}));
+      const spark=this.cssVar('--spark')||'#c9a227';
+      const dim=this.cssVar('--dim')||'#667085';
+      ctx.beginPath();
+      pts.forEach((pt,i)=>{ i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y) });
+      ctx.lineTo(pts[pts.length-1].x,h); ctx.lineTo(pts[0].x,h); ctx.closePath();
+      ctx.fillStyle=this.cssVar('--spark-fill')||'rgba(201,162,39,.12)'; ctx.fill();
+      ctx.beginPath();
+      pts.forEach((pt,i)=>{ i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y) });
+      ctx.strokeStyle=spark;ctx.lineWidth=1.8;ctx.lineJoin='round';ctx.stroke();
+      ctx.fillStyle=dim;ctx.font='9px JetBrains Mono,Consolas';
+      ctx.fillText(this.fmt(mx),2,10);ctx.fillText(this.fmt(mn),2,h-2);
+    },
+    drawEquity(){
+      const c=this.cv('equity',130); if(!c) return; const [ctx,w,h]=c;
+      const curve=this.perf.curve||[]; this.curvePts=[];
+      const dim=this.cssVar('--dim')||'#667085';
+      const spark=this.cssVar('--spark')||'#c9a227';
+      const g=this.cssVar('--g')||'#0d9b6e';
+      const r=this.cssVar('--r')||'#d04438';
+      const bd=this.cssVar('--bd')||'#e4e7ec';
+      if(!curve.length){ctx.fillStyle=dim;ctx.font='10px JetBrains Mono,Consolas';
+        ctx.fillText('awaiting first resolved prediction',8,h/2);return}
+      const vals=[0,...curve.map(x=>x.cum)];
+      const mn=Math.min(...vals),mx=Math.max(...vals),rg=(mx-mn)||1;
+      const px=i=>6+(i/(vals.length-1))*(w-12), py=v=>h-14-((v-mn)/rg)*(h-24);
+      ctx.strokeStyle=bd;ctx.setLineDash([3,3]);ctx.beginPath();
+      ctx.moveTo(0,py(0));ctx.lineTo(w,py(0));ctx.stroke();ctx.setLineDash([]);
+      ctx.beginPath();vals.forEach((v,i)=>{i?ctx.lineTo(px(i),py(v)):ctx.moveTo(px(i),py(v))});
+      ctx.strokeStyle=spark;ctx.lineWidth=1.8;ctx.stroke();
+      curve.forEach((x,i)=>{ctx.beginPath();ctx.arc(px(i+1),py(x.cum),2.5,0,7);
+        ctx.fillStyle=x.r>0.05?g:x.r<-0.05?r:dim;ctx.fill()});
+      const lv=vals[vals.length-1];
+      ctx.fillStyle=spark;ctx.font='bold 10px JetBrains Mono,Consolas';
+      ctx.fillText((lv>0?'+':'')+lv.toFixed(1)+'R',Math.min(w-34,px(vals.length-1)+4),py(lv)+3);
+    },
+    drawDaily(){
+      const c=this.cv('daily',130); if(!c) return; const [ctx,w,h]=c;
+      const daily=this.perf.daily||{}; const keys=Object.keys(daily).slice(-14);
+      const dim=this.cssVar('--dim')||'#667085';
+      const g=this.cssVar('--g')||'#0d9b6e';
+      const r=this.cssVar('--r')||'#d04438';
+      const bd=this.cssVar('--bd')||'#e4e7ec';
+      if(!keys.length){ctx.fillStyle=dim;ctx.font='10px JetBrains Mono,Consolas';
+        ctx.fillText('no closed days yet',8,h/2);return}
+      const vals=keys.map(k=>daily[k]);
+      const mx=Math.max(1,...vals.map(Math.abs));
+      const bw=Math.min(34,(w-10)/keys.length-4), mid=h/2-6;
+      keys.forEach((k,i)=>{
+        const v=daily[k], x=6+i*((w-12)/keys.length), bh=Math.abs(v)/mx*(h/2-16);
+        ctx.fillStyle=v>0.05?g:v<-0.05?r:dim;
+        ctx.fillRect(x,v>=0?mid-bh:mid,bw,Math.max(2,bh));
+        ctx.fillStyle=dim;ctx.font='8px JetBrains Mono,Consolas';
+        ctx.fillText(k.slice(3),x,h-2);
+      });
+      ctx.strokeStyle=bd;ctx.beginPath();ctx.moveTo(0,mid);ctx.lineTo(w,mid);ctx.stroke();
+    },
     async tvpost(p){ const r=await fetch('/api/tv_login',{method:'POST',
       headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}); return r.json() },
     openAuth(){ this.authOpen=true; this.authStep='signin'; this.tverrMsg='' },
@@ -600,22 +1458,18 @@ createApp({
     if('serviceWorker' in navigator){ navigator.serviceWorker.register('/sw.js').then(()=>this.pushInit()).catch(()=>{ this.pushState='unsupported' });
       navigator.serviceWorker.addEventListener('message',e=>{ const m=e.data||{}; if(m.type==='open-sym'&&m.sym) this.switchSym(m.sym) }); }
     else this.pushInit();
-    document.addEventListener('click',e=>{ if(!e.target.closest('.popwrap')) this.pushOpen=this.menuOpen=false });
-    window.addEventListener('hashchange',()=>{ this.go(); scrollTo(0,0) }); this.go();
-    this.tick(); this.fetchRoster();
-    setInterval(()=>{ if(this.tab==='record') this.fetchRecord() },60000);
+    document.addEventListener('click',e=>{ if(this.pushOpen&&!e.target.closest('.alertwrap')) this.pushOpen=false });
+    this.tick(); this.fetchRoster(); 
     setInterval(()=>this.tick(),15000);
     setInterval(()=>this.fetchRoster(),15000);
     setInterval(()=>{this.now=Date.now()},1000);
-    window.addEventListener('resize',()=>this.drawEquity());
+    window.addEventListener('resize',()=>{this.drawSpark();this.drawEquity();this.drawDaily()});
     window.addEventListener('keydown',e=>{
       if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
       const i='123456789'.indexOf(e.key);
-      const all=Object.keys(this.names); if(i>=0) this.switchSym(all[i]);
-      if(e.key==='Escape'){ this.closeAuth(); this.pushOpen=this.menuOpen=false }
+      if(i>=0&&this.flatSyms[i])this.switchSym(this.flatSyms[i][0]);
+      if(e.key==='Escape')this.closeAuth();
     });
-    const s=document.createElement('script'); s.src='https://s3.tradingview.com/tv.js';
-    s.onload=()=>this.mountChart(); document.head.appendChild(s);
   },
 }).mount('#app');
 </script></body></html>
